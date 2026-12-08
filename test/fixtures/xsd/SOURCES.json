@@ -1,0 +1,127 @@
+{
+  "format": "ebicskit-xsd-sources/1",
+  "publisher": "EBICS SCRL (ebics.org); schema files are EBICS SC property, redistributed unmodified",
+  "originals": {
+    "H005 (EBICS 3.0) + H000": "https://www.ebics.org/en/technical-information/ebics-schema",
+    "H004 (EBICS 2.5)": "https://www.ebics.org/en/technical-information/archive-ebics/schema"
+  },
+  "retrievedFrom": "The ebics.org download links appear only after the site's terms-of-use form is accepted in a browser (a login-style POST); they are not public URLs and this tooling does not submit that form. The files below are the unmodified copies shipped in the MIT-licensed ebics-client-php at its pinned commit (PROVENANCE.md), which states they are the ebics.org originals. Each file's url is the raw GitHub URL at that commit; sha256 is of the bytes at that URL. `node scripts/gen-fixtures.mjs --fetch-xsd` re-downloads and verifies; `--verify-xsd` checks the committed copies.",
+  "pinnedCommit": "6f6d430c4adb2d93fd485abe36f20767bc8444bd",
+  "todo": "A maintainer who has accepted the ebics.org terms should compare these sha256 values with the files in the official ZIPs and record the result here (open issue of package I).",
+  "files": [
+    {
+      "path": "H000/ebics_hev.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H000/ebics_hev.xsd",
+      "sha256": "c1bf074d7d71da2876cca691704a4dde988379633ab035f087307e1e279ebc6a",
+      "bytes": 6378
+    },
+    {
+      "path": "H004/ebics_H004.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H004/ebics_H004.xsd",
+      "sha256": "b1040fd5d69efeec86bdbce3ca6d251fbabc9f74d29b298c8a8eeb001b7478d3",
+      "bytes": 929
+    },
+    {
+      "path": "H004/ebics_keymgmt_request_H004.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H004/ebics_keymgmt_request_H004.xsd",
+      "sha256": "f878165b0acf4c19997f944aa8e042eb1e9e7d4dac292f0fcbfe7af1163106b5",
+      "bytes": 23196
+    },
+    {
+      "path": "H004/ebics_keymgmt_response_H004.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H004/ebics_keymgmt_response_H004.xsd",
+      "sha256": "657be87838fd3b0b8c759f6e19f4f0f5b3fbf2ee95fda355c04b21d6918df8a2",
+      "bytes": 5712
+    },
+    {
+      "path": "H004/ebics_orders_H004.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H004/ebics_orders_H004.xsd",
+      "sha256": "5ffe510d7e50849bd8e98439bfd530117950914614f1385a367e6ee984b2b949",
+      "bytes": 88992
+    },
+    {
+      "path": "H004/ebics_request_H004.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H004/ebics_request_H004.xsd",
+      "sha256": "40591a1037caf496f85c8a70365ce72ece305b5d8e4f509dd998aaa6acfbbdd5",
+      "bytes": 17710
+    },
+    {
+      "path": "H004/ebics_response_H004.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H004/ebics_response_H004.xsd",
+      "sha256": "8166079248c768732b8f45ff1c34c094b2a1237f00d35be2ab505b197067fdc1",
+      "bytes": 8837
+    },
+    {
+      "path": "H004/ebics_signature_S001.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H004/ebics_signature_S001.xsd",
+      "sha256": "539f07a31acdbf35bd51f1e75066bcb165abe3b954ed41f46842f3144176fd32",
+      "bytes": 9736
+    },
+    {
+      "path": "H004/ebics_types_H004.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H004/ebics_types_H004.xsd",
+      "sha256": "aaa3c8e86d8fe9d9a1678098f6ba9883e181047f94168dea89933201444dd320",
+      "bytes": 85550
+    },
+    {
+      "path": "H004/xmldsig-core-schema.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H004/xmldsig-core-schema.xsd",
+      "sha256": "31b21f230eaf0e355544507bee9c9a50218fe156d4d5086c1f15777dd5bdcd79",
+      "bytes": 10267
+    },
+    {
+      "path": "H005/ebics_H005.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H005/ebics_H005.xsd",
+      "sha256": "5a9e5a734a89c8860b37b861a24adce10a4eee131c2eaa74419ad5621cb22844",
+      "bytes": 929
+    },
+    {
+      "path": "H005/ebics_keymgmt_request_H005.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H005/ebics_keymgmt_request_H005.xsd",
+      "sha256": "a8cbac547279a0c7949ab18996502e0e029cd94eb3f98c662c5ccdc127c121b1",
+      "bytes": 22335
+    },
+    {
+      "path": "H005/ebics_keymgmt_response_H005.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H005/ebics_keymgmt_response_H005.xsd",
+      "sha256": "fc7f09820d145ed378303aa00517529e95bc6cecc1abb495dbf9eed59f2ae4e4",
+      "bytes": 5699
+    },
+    {
+      "path": "H005/ebics_orders_H005.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H005/ebics_orders_H005.xsd",
+      "sha256": "a72d1ab70654b05544686e2d02b03d89870557f3d8d3f0ae7263726e4eb33579",
+      "bytes": 102431
+    },
+    {
+      "path": "H005/ebics_request_H005.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H005/ebics_request_H005.xsd",
+      "sha256": "12b883c7d4ab25d493a3263caeac76baacea207c6399720462537820f560ef9b",
+      "bytes": 17531
+    },
+    {
+      "path": "H005/ebics_response_H005.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H005/ebics_response_H005.xsd",
+      "sha256": "69498c2666fe4f8bf9478db99a4c52ce331de9cbb9b179ceb1d8792f55d82e28",
+      "bytes": 8985
+    },
+    {
+      "path": "H005/ebics_signature_S002.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H005/ebics_signature_S002.xsd",
+      "sha256": "e9daabbcc744c45d84fced1221e49bc31d3529734b6aa84d45b04fecf8b49cf1",
+      "bytes": 8166
+    },
+    {
+      "path": "H005/ebics_types_H005.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H005/ebics_types_H005.xsd",
+      "sha256": "8be6e2b1b79a7eefd53e60d08c9317e5bc96b60779892bcf7662db1a37cb902a",
+      "bytes": 66425
+    },
+    {
+      "path": "H005/xmldsig-core-schema.xsd",
+      "url": "https://raw.githubusercontent.com/ebics-api/ebics-client-php/6f6d430c4adb2d93fd485abe36f20767bc8444bd/doc/schema/H005/xmldsig-core-schema.xsd",
+      "sha256": "31b21f230eaf0e355544507bee9c9a50218fe156d4d5086c1f15777dd5bdcd79",
+      "bytes": 10267
+    }
+  ]
+}

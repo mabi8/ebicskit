@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.052.001.08">
+  <BkToCstmrAcctRpt>
+    <GrpHdr><MsgId>SYNTH-052-s</MsgId><CreDtTm>2026-03-31T00:00:00</CreDtTm></GrpHdr>
+    <Rpt>
+      <Id>SYNTH-052-s-1</Id>
+      <CreDtTm>2026-03-31T00:00:00</CreDtTm>
+      <Acct><Id><Othr><Id>ACCT-0000001</Id></Othr></Id><Ccy>EUR</Ccy><Ownr><Nm>Example Holder GmbH</Nm></Ownr></Acct>
+      <Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">10000.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-03-01</Dt></Dt></Bal>
+      <Ntry>
+        <NtryRef>NTRY000001</NtryRef>
+        <Amt Ccy="EUR">1494.63</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-03-01</Dt></BookgDt>
+        <ValDt><Dt>2026-03-01</Dt></ValDt>
+        <NtryDtls><TxDtls>
+          <Refs><EndToEndId>E2E00000001</EndToEndId></Refs>
+          <RltdPties><Cdtr><Nm>Test Logistik GmbH</Nm></Cdtr></RltdPties>
+          <RmtInf><Ustrd>Example invoice 1000 &amp; reference</Ustrd></RmtInf>
+        </TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>NTRY000002</NtryRef>
+        <Amt Ccy="EUR">4700.23</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-03-02</Dt></BookgDt>
+        <ValDt><Dt>2026-03-02</Dt></ValDt>
+        <NtryDtls><TxDtls>
+          <Refs><EndToEndId>E2E00000002</EndToEndId></Refs>
+          <RltdPties><Dbtr><Nm>Muster Handel AG</Nm></Dbtr></RltdPties>
+          <RmtInf><Ustrd>Example invoice 1001 &amp; reference</Ustrd></RmtInf>
+        </TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>NTRY000003</NtryRef>
+        <Amt Ccy="EUR">1155.03</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-03-03</Dt></BookgDt>
+        <ValDt><Dt>2026-03-03</Dt></ValDt>
+        <NtryDtls><TxDtls>
+          <Refs><EndToEndId>E2E00000003</EndToEndId></Refs>
+          <RltdPties><Cdtr><Nm>Test Logistik GmbH</Nm></Cdtr></RltdPties>
+          <RmtInf><Ustrd>Example invoice 1002 &amp; reference</Ustrd></RmtInf>
+        </TxDtls></NtryDtls>
+      </Ntry>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">12345.67</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-03-31</Dt></Dt></Bal>
+    </Rpt>
+  </BkToCstmrAcctRpt>
+</Document>

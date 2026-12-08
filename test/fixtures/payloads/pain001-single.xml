@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">
+  <CstmrCdtTrfInitn>
+    <GrpHdr><MsgId>SYNTH-PAIN001-single</MsgId><CreDtTm>2026-03-31T00:00:00</CreDtTm><NbOfTxs>1</NbOfTxs><CtrlSum>382.64</CtrlSum><InitgPty><Nm>Example Debtor GmbH</Nm></InitgPty></GrpHdr>
+    <PmtInf>
+      <PmtInfId>PMTINF-single</PmtInfId><PmtMtd>TRF</PmtMtd><BtchBookg>false</BtchBookg><NbOfTxs>1</NbOfTxs><CtrlSum>382.64</CtrlSum>
+      <ReqdExctnDt><Dt>2026-04-01</Dt></ReqdExctnDt>
+      <Dbtr><Nm>Example Debtor GmbH</Nm></Dbtr>
+      <DbtrAcct><Id><Othr><Id>ACCT-0000001</Id></Othr></Id></DbtrAcct>
+        <CdtTrfTxInf>
+          <PmtId><InstrId>INSTR00001</InstrId><EndToEndId>E2E00000001</EndToEndId></PmtId>
+          <Amt><InstdAmt Ccy="EUR">382.64</InstdAmt></Amt>
+          <Cdtr><Nm>Example Payee 1 GmbH</Nm></Cdtr>
+          <CdtrAcct><Id><Othr><Id>PAYEE-ACCT-00001</Id></Othr></Id></CdtrAcct>
+          <RmtInf><Ustrd>Example payment 1</Ustrd></RmtInf>
+        </CdtTrfTxInf>
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document>

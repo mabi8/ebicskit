@@ -1,0 +1,343 @@
+{
+  "format": "ebicskit-fixtures/1",
+  "generator": "scripts/gen-fixtures.mjs",
+  "note": "Every file below is produced by the generator and nothing else. Regenerate: node scripts/gen-fixtures.mjs; verify: node scripts/gen-fixtures.mjs --check. The XSDs under xsd/ are vendored, not generated: see xsd/SOURCES.json.",
+  "files": [
+    {
+      "path": "payloads/camt052-small.xml",
+      "bytes": 2341,
+      "sha256": "e73667397ce2210c1579be36274c32db3d7f46653f0549e8deec01d0a99f5961",
+      "kind": "camt",
+      "description": "camt.052-shaped intraday report, 3 entries"
+    },
+    {
+      "path": "payloads/camt053-crlf-bom.xml",
+      "bytes": 1859,
+      "sha256": "41103651c7964eba6ad082968d553baa315d01b645b938b5abfc345138330617",
+      "kind": "camt",
+      "description": "camt.053-shaped with UTF-8 BOM and CRLF line ends"
+    },
+    {
+      "path": "payloads/camt053-large.xml",
+      "bytes": 212988,
+      "sha256": "a311c47bfa0340f53062352da3c1ff8888404d9909f04c20483862b3cf61c883",
+      "kind": "camt",
+      "description": "camt.053-shaped statement, 400 entries (about 300 KiB: forces many small segments)"
+    },
+    {
+      "path": "payloads/camt053-small.xml",
+      "bytes": 3403,
+      "sha256": "27d14122ffbd27c4e02337937843e88e7b053263900839a65de878f022d5f2a9",
+      "kind": "camt",
+      "description": "camt.053-shaped statement, 5 entries"
+    },
+    {
+      "path": "payloads/camt053-umlauts.xml",
+      "bytes": 1825,
+      "sha256": "9fe7fcbe26c580c967b3af3fcb6b18d9ff5fe990aaf7c9a1994949be9b110ab2",
+      "kind": "camt",
+      "description": "camt.053-shaped with non-ASCII text (umlauts, euro sign)"
+    },
+    {
+      "path": "payloads/camt054-small.xml",
+      "bytes": 1831,
+      "sha256": "f81ebb3c607970e0716ce1f72750b7d108afe6fc39cf2c914e289804280f11f7",
+      "kind": "camt",
+      "description": "camt.054-shaped debit/credit notification, 2 entries"
+    },
+    {
+      "path": "payloads/empty.bin",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "binary",
+      "description": "zero-byte payload"
+    },
+    {
+      "path": "payloads/pain001-ch.xml",
+      "bytes": 1847,
+      "sha256": "98600bc127d69874b6c25490da0422cd8e507c03e67d9ad8afa3a6937a82f773",
+      "kind": "pain",
+      "description": "pain.001-shaped, Swiss namespace variant, 3 transactions"
+    },
+    {
+      "path": "payloads/pain001-multi.xml",
+      "bytes": 10414,
+      "sha256": "ab1e21896d641dff2f0799f8bc45d772f7eee4e87db39ab2a14cff9b1934fcd7",
+      "kind": "pain",
+      "description": "pain.001-shaped credit transfer, 25 transactions"
+    },
+    {
+      "path": "payloads/pain001-single.xml",
+      "bytes": 1069,
+      "sha256": "eb8daf3dff9ffcf660f779d0aae7d560a30276a0fdc99481add247d9e84b76ac",
+      "kind": "pain",
+      "description": "pain.001-shaped credit transfer, 1 transaction"
+    },
+    {
+      "path": "payloads/pain002-status.xml",
+      "bytes": 403,
+      "sha256": "b3ad8ee9a45172c341243b3b4a1e8428a94fda3969e5868bf5592e5b067ebca2",
+      "kind": "pain",
+      "description": "pain.002-shaped payment status report"
+    },
+    {
+      "path": "payloads/random-1k.bin",
+      "bytes": 1024,
+      "sha256": "c1d50ef7586507a2351b1fcf402cacd23f6323411033f2bd2ed9e68da27e56c1",
+      "kind": "binary",
+      "description": "1 KiB of seeded pseudo-random bytes"
+    },
+    {
+      "path": "payloads/random-70k.bin",
+      "bytes": 71680,
+      "sha256": "c36b2600ac7e56ef000c27ba40ddd86920ce0cc6b09aa524adcb5fea4b668528",
+      "kind": "binary",
+      "description": "70 KiB of seeded pseudo-random bytes (crosses a 64 KiB boundary)"
+    },
+    {
+      "path": "payloads/statement.pdf",
+      "bytes": 875,
+      "sha256": "1519c409bb71269345b15aba4a717fd795ba081eb1fd0df0dbbcc01f01fca291",
+      "kind": "pdf",
+      "description": "one-page PDF statement"
+    },
+    {
+      "path": "zip/hostile/bad-crc.zip",
+      "bytes": 1919,
+      "sha256": "5562f36a8bac9d424641bd6edb3e98ebe83955238b1cceea3fd3d6881508a9eb",
+      "kind": "zip-hostile",
+      "description": "stored on-disk CRC does not match the content"
+    },
+    {
+      "path": "zip/hostile/bomb-lying-header.zip",
+      "bytes": 10321,
+      "sha256": "60231e4a56d4a233d30b560bb00ab463e1c38a1db06e91e79e6180856679f463",
+      "kind": "zip-hostile",
+      "description": "header declares 100 bytes, the stream inflates to 10 MiB: limits must count real output"
+    },
+    {
+      "path": "zip/hostile/bomb-many-small-ratio.zip",
+      "bytes": 22722,
+      "sha256": "8e13dedd9d4dea6602fb611e3dbb185d69269acdc8c4a2260ecf6ef6fa6677a0",
+      "kind": "zip-hostile",
+      "description": "20 members of 1 MiB zeros each (ratio about 1000 each)"
+    },
+    {
+      "path": "zip/hostile/bomb-member-size.zip",
+      "bytes": 261306,
+      "sha256": "fdaf5467fc7e0324eb819ef8f74987e5c65deed8ad87e3b47c331adc9b042d1d",
+      "kind": "zip-hostile",
+      "description": "one member of 257 MiB of zeros (over the default 256 MiB member cap), honest header"
+    },
+    {
+      "path": "zip/hostile/bomb-ratio.zip",
+      "bytes": 10321,
+      "sha256": "b26d8ef5473264f40a8060bc56641119cc40dfe41e6ee4c8523de3f0f9901b49",
+      "kind": "zip-hostile",
+      "description": "one member of 10 MiB of zeros in about 10 KiB (ratio about 1000: over the default 200, under the size caps)"
+    },
+    {
+      "path": "zip/hostile/duplicate-names.zip",
+      "bytes": 211,
+      "sha256": "9370a23c744aea51c0f0cada878aafd0ec87414db91f71dd6e51119d7e94b359",
+      "kind": "zip-hostile",
+      "description": "two members with the same name"
+    },
+    {
+      "path": "zip/hostile/encrypted.zip",
+      "bytes": 1919,
+      "sha256": "b1943613388b1b814519d2a3078b03eed1056a971e8484df70801b56fbef7228",
+      "kind": "zip-hostile",
+      "description": "member flagged encrypted (general purpose bit 0)"
+    },
+    {
+      "path": "zip/hostile/members-1000.zip",
+      "bytes": 103912,
+      "sha256": "39aaa293ef53cba038ae8e690d778b33e824d5883df4b93b1a8dc072f6cadf76",
+      "kind": "zip-hostile",
+      "description": "exactly 1000 members (the boundary: accepted by default limits)"
+    },
+    {
+      "path": "zip/hostile/members-1001.zip",
+      "bytes": 104017,
+      "sha256": "6acedf7ec189a107f05cd6a9631f0058338e767a6002316b0ccf771dd7788773",
+      "kind": "zip-hostile",
+      "description": "1001 members (one over the default cap)"
+    },
+    {
+      "path": "zip/hostile/members-2000.zip",
+      "bytes": 208912,
+      "sha256": "9d62769380fa64c480cb61d9b3e0f11522eb44859f75b283fd9fd2e4708f546f",
+      "kind": "zip-hostile",
+      "description": "2000 tiny members (over the default 1000-member cap)"
+    },
+    {
+      "path": "zip/hostile/nested-zip.zip",
+      "bytes": 240,
+      "sha256": "5e69495e2d3ca6cbac12220870e820fd0ca0868a8600dc81410423dc31b62d1e",
+      "kind": "zip-hostile",
+      "description": "a ZIP inside a ZIP: the library must not recurse"
+    },
+    {
+      "path": "zip/hostile/not-a-zip.zip",
+      "bytes": 41,
+      "sha256": "22bd4aeed1bcf338063715cc5205f284a8c4c4e04385f9631e68781d117cf86f",
+      "kind": "zip-hostile",
+      "description": "named .zip but an HTML error page"
+    },
+    {
+      "path": "zip/hostile/symlink-entry.zip",
+      "bytes": 122,
+      "sha256": "cb76f12db1179744422cc3d1e42fff79381470dd16ba314591943d4f277cf421",
+      "kind": "zip-hostile",
+      "description": "member marked as a symlink (Unix mode in external attributes) pointing outside"
+    },
+    {
+      "path": "zip/hostile/trailing-garbage.zip",
+      "bytes": 1983,
+      "sha256": "c8723001ba95e84a102e71c2ee15e3d6028a28fe306a9f04c105f5fa10d0c14a",
+      "kind": "zip-hostile",
+      "description": "valid archive with 64 bytes after the end record"
+    },
+    {
+      "path": "zip/hostile/traversal-absolute-posix.zip",
+      "bytes": 128,
+      "sha256": "4b528e2e5c274feb1b4ab5beff0a07490705b30f03f47b8e3b478c6b7469b8e7",
+      "kind": "zip-hostile",
+      "description": "member name \"/etc/evil.xml\": absolute POSIX path"
+    },
+    {
+      "path": "zip/hostile/traversal-backslash-parent.zip",
+      "bytes": 124,
+      "sha256": "90affea1193c6929cf16cfb08c6d9bc4eae8aeaa5ad411da99fce79b20ca027c",
+      "kind": "zip-hostile",
+      "description": "member name \"..\\\\evil.xml\": Windows-style parent"
+    },
+    {
+      "path": "zip/hostile/traversal-deep-parent-dir.zip",
+      "bytes": 144,
+      "sha256": "c3a3818827edfa203d2a29c06c7cdda051c78f0aec245b465b326870b045dabc",
+      "kind": "zip-hostile",
+      "description": "member name \"a/b/../../../evil.xml\": parent beyond the root after normalisation"
+    },
+    {
+      "path": "zip/hostile/traversal-dot-segments.zip",
+      "bytes": 124,
+      "sha256": "e54fec6dfcce51948746f3f6224d7fd1842fea85ec02424a400cf53d7b157383",
+      "kind": "zip-hostile",
+      "description": "member name \"./a/./b.xml\": dot segments (harmless after normalisation, must not escape)"
+    },
+    {
+      "path": "zip/hostile/traversal-drive-letter.zip",
+      "bytes": 124,
+      "sha256": "d61d4a7655d24fda1197ad0995c8c75466336921fae9dc30ae148f698d41421e",
+      "kind": "zip-hostile",
+      "description": "member name \"C:\\\\evil.xml\": drive letter path"
+    },
+    {
+      "path": "zip/hostile/traversal-mixed.zip",
+      "bytes": 217,
+      "sha256": "e3095ec559d43f59e0177ade8c739f369c211eae426e9a6017dbf70b0ff50eaf",
+      "kind": "zip-hostile",
+      "description": "one safe member then one traversal: the whole archive must be refused, not partly accepted"
+    },
+    {
+      "path": "zip/hostile/traversal-nul-in-name.zip",
+      "bytes": 122,
+      "sha256": "2d02dcfbf55c8b02d1083ddf82f2d7ee4502802de2f9b6a4e3cb297a9f39f5b4",
+      "kind": "zip-hostile",
+      "description": "member name with an embedded NUL byte"
+    },
+    {
+      "path": "zip/hostile/traversal-parent-dir.zip",
+      "bytes": 124,
+      "sha256": "28704419a8727f733c3c19106cfb8ddc096cb3ed7ad59ee3151babf6f7cd5f7e",
+      "kind": "zip-hostile",
+      "description": "member name \"../evil.xml\": relative parent"
+    },
+    {
+      "path": "zip/hostile/traversal-unc-path.zip",
+      "bytes": 144,
+      "sha256": "c921335ba7c9dfbdaa582275518df7c79ebeba77f88eab2d02ba9bb726332ba3",
+      "kind": "zip-hostile",
+      "description": "member name \"\\\\\\\\host\\\\share\\\\evil.xml\": UNC path"
+    },
+    {
+      "path": "zip/hostile/truncated-data.zip",
+      "bytes": 128,
+      "sha256": "aeb4caac0de3a2031b126d5ec8ee2e4f76a447199c4c3895321fbb074153d8ef",
+      "kind": "zip-hostile",
+      "description": "member data shorter than its declared compressed size"
+    },
+    {
+      "path": "zip/hostile/truncated-end.zip",
+      "bytes": 3806,
+      "sha256": "5388a79dc4982c96f7f0771132c80fa3543352d38364efcf8a2605e3ae797acd",
+      "kind": "zip-hostile",
+      "description": "end-of-central-directory record cut short"
+    },
+    {
+      "path": "zip/hostile/unsupported-method.zip",
+      "bytes": 1919,
+      "sha256": "08c427295cc9e099f75fad5627fd43ce6184c2b3cc7f99c4bc58b0723a0e1197",
+      "kind": "zip-hostile",
+      "description": "compression method 12 (bzip2), not supported"
+    },
+    {
+      "path": "zip/valid-3-members.zip",
+      "bytes": 5791,
+      "sha256": "2c397ca65f2fcaa2e834c964ab659c3c99a0adfa0068c6254dd4c7e3b31d9ef6",
+      "kind": "zip",
+      "description": "three camt.052-shaped members, stored"
+    },
+    {
+      "path": "zip/valid-deflated.zip",
+      "bytes": 5797,
+      "sha256": "42b2a21c78c068b075eca1ba0497dfe6bec23c0a324eb9b2993b6d6a94f8194e",
+      "kind": "zip",
+      "description": "same members, DEFLATE (fixed Huffman, hand-encoded)"
+    },
+    {
+      "path": "zip/valid-empty.zip",
+      "bytes": 22,
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85",
+      "kind": "zip",
+      "description": "an archive with no members (only the end record)"
+    },
+    {
+      "path": "zip/valid-single.zip",
+      "bytes": 780,
+      "sha256": "363d9266aa26b3a722c06e82c745d312cfe3e244b06580a02a7227ec192c5155",
+      "kind": "zip",
+      "description": "one PDF member, DEFLATE"
+    },
+    {
+      "path": "zip/valid-utf8-names.zip",
+      "bytes": 248,
+      "sha256": "0b309dc6f061570b3cb292eb270dcb8cc9a6361967cb6ae8e5c615ce073ed0b4",
+      "kind": "zip",
+      "description": "UTF-8 member names (flag bit 11 set)"
+    },
+    {
+      "path": "zip/valid-with-comment.zip",
+      "bytes": 137,
+      "sha256": "7fff1c139f8acf8a5387d15d4ff35465e34df2023c6f718639452bb11a78e8ea",
+      "kind": "zip",
+      "description": "end record carries a comment"
+    },
+    {
+      "path": "zip/valid-with-directory-entries.zip",
+      "bytes": 434,
+      "sha256": "db333f91c3bea3e5c720c8421cc988378a096410314b44bc3ee0648368f4db97",
+      "kind": "zip",
+      "description": "directory entries and nested relative paths (all safe)"
+    },
+    {
+      "path": "zip/valid-zero-length-member.zip",
+      "bytes": 116,
+      "sha256": "a94a3eb3a46650bc3d5dfc18a2e8514870c188f8cffae733f07dbc6ff96aeb2f",
+      "kind": "zip",
+      "description": "one zero-byte member"
+    }
+  ]
+}
