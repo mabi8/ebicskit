@@ -37,6 +37,7 @@ import {
   type SubscriberKeySet,
 } from "../internal/contracts.js";
 import type { KeyringBinding } from "../types.js";
+import { exportKeyring } from "./export.js";
 import { createKeyStore } from "./index.js";
 import { SEAL_MAGIC, SEAL_FORMAT_VERSION } from "./seal.js";
 
@@ -599,6 +600,78 @@ describe("importKeyring", { timeout: T }, () => {
       encryption: { privateKey: pkcs8Pem(s.encryption.privateKey) },
     };
     expectClient(await catchErr(store.importKeyring({ passphrase: "", subscriber })), "invalid_options");
+  });
+});
+
+describe("exportKeyring: PKCS#8 / X.509 export, the inverse of importKeyring", { timeout: T }, () => {
+  test("PEM export of a generated keyring re-imports to the same keys, binding and hashes", async () => {
+    const k = await store.createKeyring({ passphrase: PASS });
+    const i = internals(k);
+    i.bind(BINDING);
+    i.setSubscriberKeys(await store.generateSubscriberKeys({ bits: 2048, certificates: true, subject: { commonName: "X" }, validityDays: 30 }));
+    i.markIniSent(NOW);
+    i.markHiaSent(NOW);
+    i.setPendingBankKeys(vectorBankKeys(), NOW);
+
+    const out = exportKeyring(k);
+    expect(typeof out.subscriber.signature.privateKey).toBe("string");
+    expect(out.subscriber.signature.privateKey).toContain(PEM_PRIVATE);
+    expect(out.subscriber.signature.privateKey).not.toContain(PEM_ENCRYPTED);
+    expect(typeof out.subscriber.signature.certificate).toBe("string");
+    expect(out.initialised).toBe(true);
+    expect(out.binding).toEqual(BINDING);
+    expect(Object.isFrozen(out)).toBe(true);
+    // OpenSSL-compatible: node parses every exported certificate
+    expect(new X509Certificate(String(out.subscriber.encryption.certificate)).publicKey.asymmetricKeyType).toBe("rsa");
+
+    const back = await store.importKeyring({ passphrase: PASS, ...out });
+    expect(back.state.subscriber).toEqual(k.state.subscriber);
+    expect(back.state.binding).toEqual(BINDING);
+    expect(back.state.bank.authentication).toEqual(k.state.bank.authentication);
+    expect(back.state.bank.encryption).toEqual(k.state.bank.encryption);
+    expect(back.state.bank.status).toBe("pending");
+    const a = must(i.subscriberKeys());
+    const b = must(internals(back).subscriberKeys());
+    for (const r of ["signature", "authentication", "encryption"] as const) {
+      expect(pkcs8Der(b[r].privateKey).equals(pkcs8Der(a[r].privateKey))).toBe(true);
+    }
+  });
+
+  test("DER export without certificates; activated bank keys export and re-import as pending", async () => {
+    const s = { signature: rsa(), authentication: rsa(), encryption: rsa() };
+    const k = await store.importKeyring({
+      passphrase: PASS,
+      initialised: false,
+      subscriber: {
+        signature: { privateKey: pkcs8Pem(s.signature.privateKey) },
+        authentication: { privateKey: pkcs8Pem(s.authentication.privateKey) },
+        encryption: { privateKey: pkcs8Pem(s.encryption.privateKey) },
+      },
+    });
+    const i = internals(k);
+    i.setPendingBankKeys(vectorBankKeys(2048, false), NOW);
+    i.activateBankKeys({ authentication: vk("rsa-2048-d").publicKeyHash, encryption: vk("rsa-2048-e").publicKeyHash }, "public-key", NOW);
+
+    const out = exportKeyring(k, { format: "der" });
+    expect(out.subscriber.signature.privateKey).toBeInstanceOf(Uint8Array);
+    expect(out.subscriber.signature.certificate).toBeUndefined();
+    expect(out.initialised).toBe(false);
+    expect(out.binding).toBeUndefined();
+    expect(Buffer.from(out.bank?.authentication.publicKey as Uint8Array).equals(spki(createPublicKey(vk("rsa-2048-d").publicKey)))).toBe(true);
+    expect(out.bank?.authentication.certificate).toBeUndefined();
+
+    const back = await store.importKeyring({ passphrase: PASS, ...out });
+    expect(back.state.subscriber.iniSentAt).toBeNull();
+    expect(back.state.bank.status).toBe("pending");
+    expect(back.state.bank.authentication?.publicKeyHash).toBe(vk("rsa-2048-d").publicKeyHash);
+  });
+
+  test("a keyring without subscriber keys is keys_missing; a foreign object or bad format is invalid_options", async () => {
+    const k = await store.createKeyring({ passphrase: PASS });
+    expectClient(await catchErr(() => exportKeyring(k)), "keys_missing");
+    const foreign = { state: k.state, seal: () => k.seal() };
+    expectClient(await catchErr(() => exportKeyring(foreign)), "invalid_options");
+    expectClient(await catchErr(() => exportKeyring(k, { format: "jwk" as "pem" })), "invalid_options");
   });
 });
 
