@@ -71,7 +71,9 @@ describe("package.json", () => {
     });
     expect(pkg.exports).toMatchObject({ ".": { types: "./dist/index.d.ts", import: "./dist/index.js" } });
   });
-  test("no runtime dependencies yet (each later addition is justified in the README)", () => {
-    expect(pkg.dependencies).toBeUndefined();
+  test("runtime dependencies are exactly the justified ones", () => {
+    // pdf-lib (MIT): G renders the INI / HIA letter PDF (plan § 12.2, Int-2). Pure JS, no EBICS
+    // knowledge; its README justification is R's (README.md is R's only).
+    expect(Object.keys((pkg.dependencies ?? {}) as object).sort()).toEqual(["pdf-lib"]);
   });
 });

@@ -13,3 +13,6 @@ integration agent's ownership check reads both.
 | `OWNERSHIP.md` | Int | amended by integration when a path has no owner |
 | `test/profiles/**` | F | F's acceptance test; 12.1 gives F no test path (Int-1) |
 | `test/integration/**` | Int | tests of the wiring in `src/internal/wire.ts` (Int-1) |
+| `src/protocol/h005/request.test.ts` | J | J's acceptance test; 12.1 gives J no test path (Int-2) |
+| `src/protocol/h005/response.test.ts` | K | K's acceptance test; 12.1 gives K no test path (Int-2) |
+| `src/orders/keymgmt.test.ts`, `src/orders/admin.test.ts` | L | L's acceptance tests; 12.1 gives L no test path (Int-2) |

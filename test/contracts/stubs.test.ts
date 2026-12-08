@@ -31,10 +31,10 @@ describe("stub signature files", () => {
   });
 
   test("a stub throws NotImplementedError naming its package", async () => {
-    // Wave 1 replaced A's stub; G (letter) stays a stub until wave 2's integration.
-    const { createLetterRenderer } = await import("../../src/letter/index.js");
-    expect(() => createLetterRenderer()).toThrow(NotImplementedError);
-    expect(() => createLetterRenderer()).toThrow(/package G letter/);
+    // Wave 2 replaced G's stub; O (transaction) stays a stub until wave 3's integration.
+    const { createClientFactory } = await import("../../src/client.js");
+    expect(() => createClientFactory({} as never)({} as never)).toThrow(NotImplementedError);
+    expect(() => createClientFactory({} as never)({} as never)).toThrow(/package Q client/);
   });
 
   test("F profiles export de and ch", async () => {
