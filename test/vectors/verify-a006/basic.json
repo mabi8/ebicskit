@@ -1,0 +1,139 @@
+{
+  "format": "ebicskit-vectors/1",
+  "command": "verify-a006",
+  "suite": "basic",
+  "description": "A006 verification of Node-side PSS signatures (fixed salts so the file is reproducible; live node:crypto signatures are checked in the oracle tests)",
+  "generator": {
+    "tool": "test/oracle",
+    "reference": {
+      "name": "ebics-client-php",
+      "url": "https://github.com/ebics-api/ebics-client-php",
+      "commit": "6f6d430c4adb2d93fd485abe36f20767bc8444bd"
+    },
+    "image": "php:8.5-cli@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618",
+    "patch": {
+      "file": "test/oracle/docker/ebics-client-php.patch",
+      "sha256": "38893885d756fb7fba56ce4435397edaab3f01b2372e397350bdeb8b4a0617a6"
+    },
+    "regenerate": "EBICS_ORACLE_UPDATE=1 npm run test:ebics-oracle"
+  },
+  "cases": [
+    {
+      "name": "a006-2048-node-pss-salt-32",
+      "description": "a PSS signature (salt 32, checked by node:crypto) by rsa-2048-a: valid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-a",
+        "data": "LlQPhFKtEyv1nKvxtEEmPtQ02rplg8LziqMpCwQRgPY/8gvVmcGwa9Yw3QjtE8qMKuvHba8WINQ0JAIWgxt+zkeF3GwMS4ALdLiFqqGKmowwqaK9W6qN8DdKHF0hGY5NESUtPRrxxxEyrgkivlbV1x8eq+zZ1qN0FP88jdljD+qe7n4OBmPWaiRDSddKo7VdsjfEcEEzGZ0/7+PEadfkGHeH6Zr+1NLMQC66kkPR1nXIARaCGyrZBl3I9qqbmSuVpeQ9mrEVv9lVmVOGDrEmmxZdlcwS51TYTRxsVq9ldrEuJu/qb0FIMHJKhHnA2jnRm4ptCG9O9j871b8URd9vPsQzYxMAsUzblmfrH2hFis/y90gPuUL4M8Xe4GAmiOnFug/08F0Qv+dKi8HbutMhjDEWhGzGl+T8gTkhLSl9Pr/SWWUXwUsCUIotVid2LNQKPWYuAjGQQWRCo2K5+QfXCe+/tVApEpcfUrinOayZvhPsyfMHGe3ewCExIQR54EJP2yGZ+uCzdqBWmiBABh1kiTHloDRr1KpisVKokNeYH5bpjvXoytMxRWgMK8E1KcuefC4gn+6zv16MrkdK6KF3pIYucpCUFtfNMnv/wYJVzt/uTFiY6JCPVmF6UWk0wvoN0Tg1lKD5HcnBaLv9ESlCJQkqmD4=",
+        "signature": "F7QHInWczGLYNkzfz62ViMiAH2gDg18s5XKe/IcxqR8GT1AlCv7jDEv7KwnY1SOHbRSR+9kWEdRMblD/ngttG6QIDY0HI36mq1Hz+p5GUIr3SqGThijMM6A1j6+WacMgCRGzDzxCqf6Qq4oaDV3bHMyqOBnKOWjroI3Vt+8UOqRpICfpURit79fY14iVt1Jj+iv4oTgkTlkqyGJrngKUaIoN3pV1wTByxkmySPizQ79uUx8tJN37Z4F57fhCfvDwNBanL+WmocwFMtdbceWn7H2VScuQ9LFwur67wA5moeOy3Vf8oTwLAtkTYwa6RHxy7KTVrQDpeqoPhKM5uzgd8w=="
+      },
+      "output": {
+        "valid": true
+      }
+    },
+    {
+      "name": "a006-2048-tampered",
+      "description": "the same signature with one bit flipped: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-a",
+        "data": "LlQPhFKtEyv1nKvxtEEmPtQ02rplg8LziqMpCwQRgPY/8gvVmcGwa9Yw3QjtE8qMKuvHba8WINQ0JAIWgxt+zkeF3GwMS4ALdLiFqqGKmowwqaK9W6qN8DdKHF0hGY5NESUtPRrxxxEyrgkivlbV1x8eq+zZ1qN0FP88jdljD+qe7n4OBmPWaiRDSddKo7VdsjfEcEEzGZ0/7+PEadfkGHeH6Zr+1NLMQC66kkPR1nXIARaCGyrZBl3I9qqbmSuVpeQ9mrEVv9lVmVOGDrEmmxZdlcwS51TYTRxsVq9ldrEuJu/qb0FIMHJKhHnA2jnRm4ptCG9O9j871b8URd9vPsQzYxMAsUzblmfrH2hFis/y90gPuUL4M8Xe4GAmiOnFug/08F0Qv+dKi8HbutMhjDEWhGzGl+T8gTkhLSl9Pr/SWWUXwUsCUIotVid2LNQKPWYuAjGQQWRCo2K5+QfXCe+/tVApEpcfUrinOayZvhPsyfMHGe3ewCExIQR54EJP2yGZ+uCzdqBWmiBABh1kiTHloDRr1KpisVKokNeYH5bpjvXoytMxRWgMK8E1KcuefC4gn+6zv16MrkdK6KF3pIYucpCUFtfNMnv/wYJVzt/uTFiY6JCPVmF6UWk0wvoN0Tg1lKD5HcnBaLv9ESlCJQkqmD4=",
+        "signature": "F7QHInWczGLYNgzfz62ViMiAH2gDg18s5XKe/IcxqR8GT1AlCv7jDEv7KwnY1SOHbRSR+9kWEdRMblD/ngttG6QIDY0HI36mq1Hz+p5GUIr3SqGThijMM6A1j6+WacMgCRGzDzxCqf6Qq4oaDV3bHMyqOBnKOWjroI3Vt+8UOqRpICfpURit79fY14iVt1Jj+iv4oTgkTlkqyGJrngKUaIoN3pV1wTByxkmySPizQ79uUx8tJN37Z4F57fhCfvDwNBanL+WmocwFMtdbceWn7H2VScuQ9LFwur67wA5moeOy3Vf8oTwLAtkTYwa6RHxy7KTVrQDpeqoPhKM5uzgd8w=="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "a006-2048-salt-20",
+      "description": "a PSS signature with salt length 20 (valid PSS, but not A006): invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-a",
+        "data": "LlQPhFKtEyv1nKvxtEEmPtQ02rplg8LziqMpCwQRgPY/8gvVmcGwa9Yw3QjtE8qMKuvHba8WINQ0JAIWgxt+zkeF3GwMS4ALdLiFqqGKmowwqaK9W6qN8DdKHF0hGY5NESUtPRrxxxEyrgkivlbV1x8eq+zZ1qN0FP88jdljD+qe7n4OBmPWaiRDSddKo7VdsjfEcEEzGZ0/7+PEadfkGHeH6Zr+1NLMQC66kkPR1nXIARaCGyrZBl3I9qqbmSuVpeQ9mrEVv9lVmVOGDrEmmxZdlcwS51TYTRxsVq9ldrEuJu/qb0FIMHJKhHnA2jnRm4ptCG9O9j871b8URd9vPsQzYxMAsUzblmfrH2hFis/y90gPuUL4M8Xe4GAmiOnFug/08F0Qv+dKi8HbutMhjDEWhGzGl+T8gTkhLSl9Pr/SWWUXwUsCUIotVid2LNQKPWYuAjGQQWRCo2K5+QfXCe+/tVApEpcfUrinOayZvhPsyfMHGe3ewCExIQR54EJP2yGZ+uCzdqBWmiBABh1kiTHloDRr1KpisVKokNeYH5bpjvXoytMxRWgMK8E1KcuefC4gn+6zv16MrkdK6KF3pIYucpCUFtfNMnv/wYJVzt/uTFiY6JCPVmF6UWk0wvoN0Tg1lKD5HcnBaLv9ESlCJQkqmD4=",
+        "signature": "iwnLd+PwPbkfynBBM7G4BqF7B0Msde1Zxpb60z+Dv3poktaCabFlGialVYMYIPpzJYGIP/quW9Y3PMKTYmjANhd3hSX1051IbXE6ToZSb2BrhCG2tu8vEnj8HiskHdnetbSoC/kz1ExksiOPzThEqaUtUlL+vV+ftal9lLhQhs3y7Zf9NMutTDa7HHnsRpMz3MQs0FcHA8R1EmBl5X1BRGls/L0+uRBMp14dUedDdgeNED4RBJ1dEprAzHUCF5sEpD93qkC1RQpJ23bRHV0W/RsBxScAS7QLP6CZvMpFPnx+6H5gnGY2mdjUjV4sxawkzvMUmZ00AADof+6WKmTuRA=="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "a006-3072-node-pss-salt-32",
+      "description": "a PSS signature (salt 32, checked by node:crypto) by rsa-3072-a: valid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-a",
+        "data": "LlQPhFKtEyv1nKvxtEEmPtQ02rplg8LziqMpCwQRgPY/8gvVmcGwa9Yw3QjtE8qMKuvHba8WINQ0JAIWgxt+zkeF3GwMS4ALdLiFqqGKmowwqaK9W6qN8DdKHF0hGY5NESUtPRrxxxEyrgkivlbV1x8eq+zZ1qN0FP88jdljD+qe7n4OBmPWaiRDSddKo7VdsjfEcEEzGZ0/7+PEadfkGHeH6Zr+1NLMQC66kkPR1nXIARaCGyrZBl3I9qqbmSuVpeQ9mrEVv9lVmVOGDrEmmxZdlcwS51TYTRxsVq9ldrEuJu/qb0FIMHJKhHnA2jnRm4ptCG9O9j871b8URd9vPsQzYxMAsUzblmfrH2hFis/y90gPuUL4M8Xe4GAmiOnFug/08F0Qv+dKi8HbutMhjDEWhGzGl+T8gTkhLSl9Pr/SWWUXwUsCUIotVid2LNQKPWYuAjGQQWRCo2K5+QfXCe+/tVApEpcfUrinOayZvhPsyfMHGe3ewCExIQR54EJP2yGZ+uCzdqBWmiBABh1kiTHloDRr1KpisVKokNeYH5bpjvXoytMxRWgMK8E1KcuefC4gn+6zv16MrkdK6KF3pIYucpCUFtfNMnv/wYJVzt/uTFiY6JCPVmF6UWk0wvoN0Tg1lKD5HcnBaLv9ESlCJQkqmD4=",
+        "signature": "Ge6boiarR47QnitqtOfq1D1/HcrQ2VoERQhqoQzsPZN2ovirLebpmM0Kz81E0sD4wSPATyV1ux11eUaZM+rV/OngRfxDxI4DAiIF7e2UCHi4RdI4i9g/T5gIWWxcUnbvFDZ4Z7+ilD7VqTOJJz9pJT8lFJ8oIsHqbhl+di64sEUfAncKv/tsLnvP7019+dkoRshAylBnpRQw1xFypQyTpi4FKXCu4vN07C7yGvNEqPleaXLs55TYG2GN0DxAyz3OBEcilgm1qvk+IK8gquAY/Jha+6IHbXBIB26Q6qwrwMqMduVBPMYp1SKXaQN9Ey9OVX3sioPs84QcHn3PheoFNvai9/Yw2J6reXdc0tncHis8RNaDor7gncHZVVBu2Eod+wWRhOgA9shcAJiKVcqpsU9z5ciD7y0SNLaNVoUXc1GGB6oT4ywl8oBvCRAhGtUyDWd4XYLG5OPXcKrJ1xF8kSfJ/NhA2ZpVPpWsEtyGXBbLJlWaA/AgOU1NBGITBO8p"
+      },
+      "output": {
+        "valid": true
+      }
+    },
+    {
+      "name": "a006-3072-tampered",
+      "description": "the same signature with one bit flipped: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-a",
+        "data": "LlQPhFKtEyv1nKvxtEEmPtQ02rplg8LziqMpCwQRgPY/8gvVmcGwa9Yw3QjtE8qMKuvHba8WINQ0JAIWgxt+zkeF3GwMS4ALdLiFqqGKmowwqaK9W6qN8DdKHF0hGY5NESUtPRrxxxEyrgkivlbV1x8eq+zZ1qN0FP88jdljD+qe7n4OBmPWaiRDSddKo7VdsjfEcEEzGZ0/7+PEadfkGHeH6Zr+1NLMQC66kkPR1nXIARaCGyrZBl3I9qqbmSuVpeQ9mrEVv9lVmVOGDrEmmxZdlcwS51TYTRxsVq9ldrEuJu/qb0FIMHJKhHnA2jnRm4ptCG9O9j871b8URd9vPsQzYxMAsUzblmfrH2hFis/y90gPuUL4M8Xe4GAmiOnFug/08F0Qv+dKi8HbutMhjDEWhGzGl+T8gTkhLSl9Pr/SWWUXwUsCUIotVid2LNQKPWYuAjGQQWRCo2K5+QfXCe+/tVApEpcfUrinOayZvhPsyfMHGe3ewCExIQR54EJP2yGZ+uCzdqBWmiBABh1kiTHloDRr1KpisVKokNeYH5bpjvXoytMxRWgMK8E1KcuefC4gn+6zv16MrkdK6KF3pIYucpCUFtfNMnv/wYJVzt/uTFiY6JCPVmF6UWk0wvoN0Tg1lKD5HcnBaLv9ESlCJQkqmD4=",
+        "signature": "Ge6boiarR47QnmtqtOfq1D1/HcrQ2VoERQhqoQzsPZN2ovirLebpmM0Kz81E0sD4wSPATyV1ux11eUaZM+rV/OngRfxDxI4DAiIF7e2UCHi4RdI4i9g/T5gIWWxcUnbvFDZ4Z7+ilD7VqTOJJz9pJT8lFJ8oIsHqbhl+di64sEUfAncKv/tsLnvP7019+dkoRshAylBnpRQw1xFypQyTpi4FKXCu4vN07C7yGvNEqPleaXLs55TYG2GN0DxAyz3OBEcilgm1qvk+IK8gquAY/Jha+6IHbXBIB26Q6qwrwMqMduVBPMYp1SKXaQN9Ey9OVX3sioPs84QcHn3PheoFNvai9/Yw2J6reXdc0tncHis8RNaDor7gncHZVVBu2Eod+wWRhOgA9shcAJiKVcqpsU9z5ciD7y0SNLaNVoUXc1GGB6oT4ywl8oBvCRAhGtUyDWd4XYLG5OPXcKrJ1xF8kSfJ/NhA2ZpVPpWsEtyGXBbLJlWaA/AgOU1NBGITBO8p"
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "a006-3072-salt-20",
+      "description": "a PSS signature with salt length 20 (valid PSS, but not A006): invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-a",
+        "data": "LlQPhFKtEyv1nKvxtEEmPtQ02rplg8LziqMpCwQRgPY/8gvVmcGwa9Yw3QjtE8qMKuvHba8WINQ0JAIWgxt+zkeF3GwMS4ALdLiFqqGKmowwqaK9W6qN8DdKHF0hGY5NESUtPRrxxxEyrgkivlbV1x8eq+zZ1qN0FP88jdljD+qe7n4OBmPWaiRDSddKo7VdsjfEcEEzGZ0/7+PEadfkGHeH6Zr+1NLMQC66kkPR1nXIARaCGyrZBl3I9qqbmSuVpeQ9mrEVv9lVmVOGDrEmmxZdlcwS51TYTRxsVq9ldrEuJu/qb0FIMHJKhHnA2jnRm4ptCG9O9j871b8URd9vPsQzYxMAsUzblmfrH2hFis/y90gPuUL4M8Xe4GAmiOnFug/08F0Qv+dKi8HbutMhjDEWhGzGl+T8gTkhLSl9Pr/SWWUXwUsCUIotVid2LNQKPWYuAjGQQWRCo2K5+QfXCe+/tVApEpcfUrinOayZvhPsyfMHGe3ewCExIQR54EJP2yGZ+uCzdqBWmiBABh1kiTHloDRr1KpisVKokNeYH5bpjvXoytMxRWgMK8E1KcuefC4gn+6zv16MrkdK6KF3pIYucpCUFtfNMnv/wYJVzt/uTFiY6JCPVmF6UWk0wvoN0Tg1lKD5HcnBaLv9ESlCJQkqmD4=",
+        "signature": "lkqe6aHM17oAAaj9ImfpW9MHZfsJFJAvgvUt40yyBixVVybjCLAdKwhjaaxW7rbNosOMZc4BE/8JEBwtXD6DVElLefPuTGF3IeJ9fJpihbJNFXj157O3+Oe361nMqd4kGH4fOwndHEcXiTSOYAnVRTzMLER7jANjFu196sP5AOjW2JttRCXNDq+KU8zd3moPSqtF0Jsob2YtxTwPupz5IhPitu6ix9XQvm96XXEjpMs0jIfZ6Aa+S3yogiw99957DfxjYyba9b67kp2F5ikM17JLLngXfcTCuFSTM42aR6JkK3uiv6Il77LEl2BkGamed88HCYU/B7AkPp7txTGgzG548HFNv5Kq2qpn3lNMdxayly5Ql7fwyN0s4TCeFoMKIGMsVLBX4cdh67396xXHlkgsJWScfGGhjmjrAx3ewsQZP93QN/Yiai/SpJ6ApRXej/lBX7B4NYgKP9bqvWCHOB8FnXK5MnTGcFMf6knKLx0Yi1S2BMNC+OFKrD1L5amz"
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "a006-4096-node-pss-salt-32",
+      "description": "a PSS signature (salt 32, checked by node:crypto) by rsa-4096-a: valid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-a",
+        "data": "LlQPhFKtEyv1nKvxtEEmPtQ02rplg8LziqMpCwQRgPY/8gvVmcGwa9Yw3QjtE8qMKuvHba8WINQ0JAIWgxt+zkeF3GwMS4ALdLiFqqGKmowwqaK9W6qN8DdKHF0hGY5NESUtPRrxxxEyrgkivlbV1x8eq+zZ1qN0FP88jdljD+qe7n4OBmPWaiRDSddKo7VdsjfEcEEzGZ0/7+PEadfkGHeH6Zr+1NLMQC66kkPR1nXIARaCGyrZBl3I9qqbmSuVpeQ9mrEVv9lVmVOGDrEmmxZdlcwS51TYTRxsVq9ldrEuJu/qb0FIMHJKhHnA2jnRm4ptCG9O9j871b8URd9vPsQzYxMAsUzblmfrH2hFis/y90gPuUL4M8Xe4GAmiOnFug/08F0Qv+dKi8HbutMhjDEWhGzGl+T8gTkhLSl9Pr/SWWUXwUsCUIotVid2LNQKPWYuAjGQQWRCo2K5+QfXCe+/tVApEpcfUrinOayZvhPsyfMHGe3ewCExIQR54EJP2yGZ+uCzdqBWmiBABh1kiTHloDRr1KpisVKokNeYH5bpjvXoytMxRWgMK8E1KcuefC4gn+6zv16MrkdK6KF3pIYucpCUFtfNMnv/wYJVzt/uTFiY6JCPVmF6UWk0wvoN0Tg1lKD5HcnBaLv9ESlCJQkqmD4=",
+        "signature": "sVy8WqHgKOhk9QxiDPQ5tYbTD6FxhAB53Iu9KR4zy2Gco30bxyNP9dtkyTMTyn9o8Pd6U5tgt5idUN2Rf5OPs2jptkATDxmLJqLjuFsr3xkAga64rtZzBYrUcawKUo/pBPyGfv/BoW2c2nUXQK7jPAa/Ny9blp5lY50Wi9qUKwhcT7uFMC09P5k7GBQ1wQTDxLkDIXvZN7UKg0wBUe6YqGsh8LWsgCFfozq6VGi4vZPQ8wGSrqRrZNXe/1gRl3xc7IrwvNgJVmV99lW1silDF+Ksxm3mr52cGUPmunA+uMfbw2FRjwq8hwuTEDNOjVhkzR0MrBVEC2LMdH/Qrz4pjkIaTmvGhRG//YSYAELkHdnmdmWZyz2rDNLncpK7tG9PzbXhuwLOAg+3peM/lTXgQHZT76ehv65JGWgRirMF8hazcBNB51R3N+5IR8CRm+6r7ghRG+bqc7tDiXsySlxwGlQmJf94DGtRSfA0DCfRofLJsGRSSctbNKLl/9/0R/9wQGPyBkjUpaGyfyNDPJgN4d1G/Pjuc4zzuBA9Nodgj01jBeUYe8EhoFTfBn75+R8JbVcp9YeUMZjVXaA2nipufjE1DQg8nZZtqE5/Gzaslevc9pGg9abyvhxJ4OOO5COgr7viOFuOoJa/Sztfw1US22vJWNqpz9QdpGkGvCCAuac="
+      },
+      "output": {
+        "valid": true
+      }
+    },
+    {
+      "name": "a006-4096-tampered",
+      "description": "the same signature with one bit flipped: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-a",
+        "data": "LlQPhFKtEyv1nKvxtEEmPtQ02rplg8LziqMpCwQRgPY/8gvVmcGwa9Yw3QjtE8qMKuvHba8WINQ0JAIWgxt+zkeF3GwMS4ALdLiFqqGKmowwqaK9W6qN8DdKHF0hGY5NESUtPRrxxxEyrgkivlbV1x8eq+zZ1qN0FP88jdljD+qe7n4OBmPWaiRDSddKo7VdsjfEcEEzGZ0/7+PEadfkGHeH6Zr+1NLMQC66kkPR1nXIARaCGyrZBl3I9qqbmSuVpeQ9mrEVv9lVmVOGDrEmmxZdlcwS51TYTRxsVq9ldrEuJu/qb0FIMHJKhHnA2jnRm4ptCG9O9j871b8URd9vPsQzYxMAsUzblmfrH2hFis/y90gPuUL4M8Xe4GAmiOnFug/08F0Qv+dKi8HbutMhjDEWhGzGl+T8gTkhLSl9Pr/SWWUXwUsCUIotVid2LNQKPWYuAjGQQWRCo2K5+QfXCe+/tVApEpcfUrinOayZvhPsyfMHGe3ewCExIQR54EJP2yGZ+uCzdqBWmiBABh1kiTHloDRr1KpisVKokNeYH5bpjvXoytMxRWgMK8E1KcuefC4gn+6zv16MrkdK6KF3pIYucpCUFtfNMnv/wYJVzt/uTFiY6JCPVmF6UWk0wvoN0Tg1lKD5HcnBaLv9ESlCJQkqmD4=",
+        "signature": "sVy8WqHgKOhk9UxiDPQ5tYbTD6FxhAB53Iu9KR4zy2Gco30bxyNP9dtkyTMTyn9o8Pd6U5tgt5idUN2Rf5OPs2jptkATDxmLJqLjuFsr3xkAga64rtZzBYrUcawKUo/pBPyGfv/BoW2c2nUXQK7jPAa/Ny9blp5lY50Wi9qUKwhcT7uFMC09P5k7GBQ1wQTDxLkDIXvZN7UKg0wBUe6YqGsh8LWsgCFfozq6VGi4vZPQ8wGSrqRrZNXe/1gRl3xc7IrwvNgJVmV99lW1silDF+Ksxm3mr52cGUPmunA+uMfbw2FRjwq8hwuTEDNOjVhkzR0MrBVEC2LMdH/Qrz4pjkIaTmvGhRG//YSYAELkHdnmdmWZyz2rDNLncpK7tG9PzbXhuwLOAg+3peM/lTXgQHZT76ehv65JGWgRirMF8hazcBNB51R3N+5IR8CRm+6r7ghRG+bqc7tDiXsySlxwGlQmJf94DGtRSfA0DCfRofLJsGRSSctbNKLl/9/0R/9wQGPyBkjUpaGyfyNDPJgN4d1G/Pjuc4zzuBA9Nodgj01jBeUYe8EhoFTfBn75+R8JbVcp9YeUMZjVXaA2nipufjE1DQg8nZZtqE5/Gzaslevc9pGg9abyvhxJ4OOO5COgr7viOFuOoJa/Sztfw1US22vJWNqpz9QdpGkGvCCAuac="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "a006-4096-salt-20",
+      "description": "a PSS signature with salt length 20 (valid PSS, but not A006): invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-a",
+        "data": "LlQPhFKtEyv1nKvxtEEmPtQ02rplg8LziqMpCwQRgPY/8gvVmcGwa9Yw3QjtE8qMKuvHba8WINQ0JAIWgxt+zkeF3GwMS4ALdLiFqqGKmowwqaK9W6qN8DdKHF0hGY5NESUtPRrxxxEyrgkivlbV1x8eq+zZ1qN0FP88jdljD+qe7n4OBmPWaiRDSddKo7VdsjfEcEEzGZ0/7+PEadfkGHeH6Zr+1NLMQC66kkPR1nXIARaCGyrZBl3I9qqbmSuVpeQ9mrEVv9lVmVOGDrEmmxZdlcwS51TYTRxsVq9ldrEuJu/qb0FIMHJKhHnA2jnRm4ptCG9O9j871b8URd9vPsQzYxMAsUzblmfrH2hFis/y90gPuUL4M8Xe4GAmiOnFug/08F0Qv+dKi8HbutMhjDEWhGzGl+T8gTkhLSl9Pr/SWWUXwUsCUIotVid2LNQKPWYuAjGQQWRCo2K5+QfXCe+/tVApEpcfUrinOayZvhPsyfMHGe3ewCExIQR54EJP2yGZ+uCzdqBWmiBABh1kiTHloDRr1KpisVKokNeYH5bpjvXoytMxRWgMK8E1KcuefC4gn+6zv16MrkdK6KF3pIYucpCUFtfNMnv/wYJVzt/uTFiY6JCPVmF6UWk0wvoN0Tg1lKD5HcnBaLv9ESlCJQkqmD4=",
+        "signature": "a0/A1iiu35U806cpahWzfUjiuM8dPATQKbNrIf8Mx0FS5lgg1qx4goLGjP6jjv0m2/bnt/lU/a35iBW9q6mV7DcdB/bion6BZnJAHOoyxOvY9gMbJei1MQefohUJxW6BZ/BRoRLgYpLYE5YAFG70PrMj08++h/ZsP3dkx6NE33Uz6siG/fNh2XNFmuWZw9UO8Rgb1SBrkot9G1IidEfnvvsMS99rpMr1vrx/SsXkfVIFY0ovedXKyneGh1LaBvR3AJWKwga+npWEGtnIINNXqs0nMae5e+TW+OW5EeBz9P7F/2vPt73IgK2NGadUtNYJmmXUPijzpcz/mvW9GYZgmGff+4NtpA7iu3DbRM3Ade43W3et9nl0BRJc8ttkFJitv9BxuRzGqSiaq8X/geceR0nNT18MCbUzyQu5O0ZA5n9BbHT+GYcDTeGM0XMPNaSvCvPrb04q1l3V2SOddPyaMhVVbnlFZiP29t04dfnhn31lHynE/smj5VhV7GDkwyCO8Z9dGxZhSYpXlkMS4Vjd7dX2AtAqIxpXVRYQubp2aYns6OWPkdzZa/QHZbwGPsl4O7DtEyL/sOLuX5pk8peaL/8h3iPf8PwoF4APJHntKWgEMbK/uQyaT8lLUoq/fBQ3RjcWaCj8wdsJLAExHfjg/Cdqu7iaGN4ioGKs+bhX36w="
+      },
+      "output": {
+        "valid": false
+      }
+    }
+  ]
+}

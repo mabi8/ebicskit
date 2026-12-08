@@ -6,8 +6,7 @@
  *
  * ```
  * test/vectors/
- *   keys/<name>.pem                 committed test keys (PKCS#8), see VectorKeyFile
- *   keys/index.json                 VectorKeyIndex: every key with its derived public data
+ *   keys/index.json                 VectorKeyIndex: every test key's seed and derived public data
  *   <command>/<suite>.json          one VectorFile per suite, e.g. sign-x002/basic.json
  * ```
  *
@@ -20,7 +19,10 @@
  *   bank's host ID, partner, user, IBAN, key or response.
  * - **Every case says how it is compared** ({@link VectorCompare}): byte-equal for deterministic
  *   outputs, cross-verify for PSS signatures and PKCS#1 v1.5 encryption.
- * - The test keys are test keys: never used for anything but these vectors.
+ * - The test keys are test keys: never used for anything but these vectors. **No private key is
+ *   committed**: each is derived at run time from its seed (`VectorKeyFile.seed`) by
+ *   `syntheticKeyPem(seed, bits)` of `scripts/gen-fixtures.mjs`; `test/oracle/test-keys.ts`
+ *   (`testKeyPem(name)`) and `test/oracle/vectors.ts` (`loadKeyPem(name)`) return the PEM.
  */
 
 import type { OracleCommand, OracleInputs, OracleOutputs } from "./oracle.js";
@@ -83,13 +85,16 @@ export interface VectorFile<C extends OracleCommand = OracleCommand> {
   readonly cases: readonly VectorCase<C>[];
 }
 
-/** One committed test key, as listed in `test/vectors/keys/index.json`. */
+/** One test key (derived from its seed, never committed), as listed in `test/vectors/keys/index.json`. */
 export interface VectorKeyFile {
   /** The {@link KeyRef} name, e.g. `"rsa-3072-a"`. */
   readonly name: string;
   readonly bits: 2048 | 3072 | 4096;
-  /** Path of the PKCS#8 private key, relative to `test/vectors/`. */
-  readonly privateKey: string;
+  /**
+   * Seed of the private key: the key is `syntheticKeyPem(seed, bits)` (scripts/gen-fixtures.mjs),
+   * deterministic, never committed. Use `loadKeyPem(name)` to get the PKCS#8 PEM.
+   */
+  readonly seed: string;
   /** SPKI PEM of the public key. */
   readonly publicKey: string;
   /** A self-signed certificate for the key (for H005 forms), PEM; fixed validity so it is reproducible. */
@@ -103,7 +108,7 @@ export interface VectorKeyFile {
 /** `test/vectors/keys/index.json`. */
 export interface VectorKeyIndex {
   readonly format: VectorFormat;
-  /** How the keys were generated (they are generated once and committed; regeneration is not expected to reproduce them). */
+  /** How the keys are derived (from their seeds, at run time; no private key is committed). */
   readonly note: string;
   readonly keys: readonly VectorKeyFile[];
 }

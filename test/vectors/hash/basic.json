@@ -1,0 +1,466 @@
+{
+  "format": "ebicskit-vectors/1",
+  "command": "hash",
+  "suite": "basic",
+  "description": "SHA-256, EBICS public-key hashes and certificate hashes of the committed test keys",
+  "generator": {
+    "tool": "test/oracle",
+    "reference": {
+      "name": "ebics-client-php",
+      "url": "https://github.com/ebics-api/ebics-client-php",
+      "commit": "6f6d430c4adb2d93fd485abe36f20767bc8444bd"
+    },
+    "image": "php:8.5-cli@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618",
+    "patch": {
+      "file": "test/oracle/docker/ebics-client-php.patch",
+      "sha256": "38893885d756fb7fba56ce4435397edaab3f01b2372e397350bdeb8b4a0617a6"
+    },
+    "regenerate": "EBICS_ORACLE_UPDATE=1 npm run test:ebics-oracle"
+  },
+  "cases": [
+    {
+      "name": "sha256-empty",
+      "description": "SHA-256 of the empty string",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "sha256",
+        "data": ""
+      },
+      "output": {
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "sha256-abc",
+      "description": "SHA-256 of \"abc\" (FIPS 180-2 example)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "sha256",
+        "data": "YWJj"
+      },
+      "output": {
+        "hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    },
+    {
+      "name": "sha256-signedinfo",
+      "description": "SHA-256 of a canonical SignedInfo",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "sha256",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      },
+      "output": {
+        "hash": "dfe47e0dcf1f0fd68557bc0dd8cb9c8528345ca467329a7c2a2a1c8de2d59f3d"
+      }
+    },
+    {
+      "name": "sha256-20k",
+      "description": "SHA-256 of 20 000 synthetic bytes",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "sha256",
+        "data": "KQic+vzeGEtd4E2GgB0j4k+ovwZVC/r908H1KlNLWPTRDu31ngKd/2VzZYxEyHKp//ls/zyerwge69ozCpvHGhigzpiwjXBFoaUvo8WijhHmevmJnkgehyQOSnKxj2P4FkOVkcJZFsJBhDXbCODb2i3iwloFdJRN/oWDdNhcQbilae4il9K1bEjpDH6ZlQwxGZPUYm+jOEmSaKDo2C0o458YBOboyYT5zXmRF48JUbS5slcbdZsZLF835cEif1Xe/Ys/K6hM2WGx8VfwB7WPXJVPumqthpjkLJ/IubsJNP00BR5RskcO1PZasi9WlBrP15GHZtaAf9kxdUHOXoW6zCETwLIJr6hAh5xW3ZeEjV6jXrTTDfXofS1Y0VsWc4wyannBEO7k6hPkX/Cg+d67IvWFqkXWIZFxyLYGuFN2bTDxDY8edzUYE1JVsTDit2v9RkWsU5+raoKrNT42ZBbhqbNUpFYogtXT2elevJvm8dAPIycfTHsLXCHPySKU1f3+ANL6a2uvPf7wRnsQG2bW0eajYST1+5W/ddt6rCWtRoy75b2xJ+DmMsy3byZUFJiivclP7VTIvj3B1guMd74aVKFPi2tQJdXmQC/yefCDyO+rQb/pRtbnkj2/Dn54nUnkwSd04BKSc3ar4GF1mCEjSjnaauiGK79xIZCbAAzT3yt6+Z3NF1DeHzGR7yywfa8qHM36LZtyVKXnd/OeMDgYu7k5WOSbgpI+aBFLt6dhVyssoWTfhvSsRsL77wTW64ml8clqXWf0GzXZC+9rOqq9uJ+LzgwUshJsocU+mFxx3RdHKnvuPx5BtT6BGFxGjsTCyDImdiCm2SFY+KOjBVHyIdNwudM6D1kwobbpEQ79dPkLIrnoXwXC2sX3EAB3KHVd1uWeW5dzGzCerBmjUsDBwDSWsO3egVMnoeFOmpH0wxTqkqFVQKJw2I4mgBcKN/mPD23b9z6V23d2SPveRYcgJN+7gzdE4cb3+yiBmOt23YcMtMMIsStAjsa9BeUn35EKubeScLqXP8TqbsazCjgFzcgXgoLWYzB799KPS26VyDqyYrq/9QwOXx6M+MweEHiuDEaphCV6rcOkcamNPxB6VAUaijaEq4rqmYrE+CLC84o4Y11BVkDUtAQNyR/E1LCSUd7JEkpYlKgDcpYBXulrN0fZnOZKlVGd+DWd65lMrbwkOpsb8FXjiEXxsV5LEiRFN1zijRzGq91BJIlENT4dsx9LOvGDb0R8+Zslyxol1w8Bw6pqnTLkxz4QppsEadyb7Azdpne7UXuR0FXgGvPQzbYmrR6ws3OsEEXVhRlwBYnNRBdH4DvCgsYwgJmK4/FNG/fZ74Nkc8/KYx8BXNmYw740XX7vjZ0hL9ytNnHb0Ulm/3SI9AF7xt0KrfD4JnGA68qw0PgbnRZD26EWRxeVeKVPbiQ5/KVHGUD22ZwnoKwLO9tZcKtX2P4etvUOSlVhLFKrVJnSuGlMucFcW29EtfW/9qpE1ksQqGYNGaLULMjHDgEZKz1JhiotiVI45t0AbSacxuSMOlO9tWgOkvAynWQhyQotgI8MwiPaLrqIo2oPqjoTfcEu74mM9TxOpX8RK2a7DcQf5MCAOuQB816SA1xG+7YkJAk1Z6EIriPWYuj0pMAM62pq1o9P8XOIiwpjm7h86sQe4vZLEaYjF7gYF1/DV11WTAsPI7gzOivfyQFf+S6zgc4WztmlFmGWypsBwM2EDQrFBFgqQGfo+tBd4n525eZIMQ0KpWYXkynkeSKRL3ljGjVt/vPeTZF6GffvbteYI8eIxWJ9ZRZ4dP7m8mULSrTl/0g6JsBK75URFAwvlW9c2LZivG82LB6iNemzJLHt7MaIInr9kF77VF60GTHDVGZJlnX5o492C4eythABKo91QEUwFmpVZn7ULI8x0UU7Lt+qK1FLJWrDcHiy2kD8XgsDw1ODtVxj1hDLZ+QzRXJMtCFxfEf7GCtUmSDyMdhKTzUH8HEm4el1ge6zyLJ6dMxeObx2bn4mvb4ztklIuV0VR6HMxPqeBaUbVtZOetA4h1sI5FJKGzfvypssph8K2GM1oi4cUodyctRmJWurhheeZDuwslpVDHNAkIg+/rCOHWtD4dTpswNU65lqdp9rwdgLRcFgnYvbiv3nodVXNDe0ru5Qo6SFxbBAiFMl/xWXKtRnGq0iylSaZR3gGg/JuQuCq8O9RQnpTbv0+5G5mZE0EHis+cc3AfwrZdGsYMAb9rvbwS5xjUIBq1p7iDJLm54GBalXLAdLV3M9Ky5btVBGtc3xctgyACsxhv5H4KbUf7YEgbmKxSBgLSLNFNpZ2wnytxpjs0DVkn+dLJNuzkQS0OdNsNRd3qVGi1OwzBt9i9c2tQLwsjyGnOHfJ7O13pE+1+pHFX6Q5IzeqJy43XuipaAvYAgg1NBEoqhL9kYGYNFnRblbWKhFsHWdTs1TlGQc8DhrkNjK3/n8PW0qtE9637CHlH0B5J1A5RzvlAALz4QeTReLu8aOw41UpX/dCA4lnHhtSY5dJ7i54olLdCt6Wi288UYXgTIoXTK9y3B3ubJipnNMoz3JyVKkPffns8bgZOj8kyomt5YGl+pcZGf3WPrzkr3bTgWEVgxI4siz3B7y2XemjwCmf9RDsXM/bDkjTkRjB7IbsrnPqZuCVRNnsrpydhWp7cRFhqZ0kZguaB9XjEgejgS19A2NuFKuggnUF9DjF+ch3L3Zgscijq/oPLkiHiyNVjqZVvRVfPL1c/8zmCLrKRJz0ZopavO38IpEf391gtp3Xf2Eat4qGIRZ3BBGdD2+OFgdQu2beDCdfpHysTKrCB01kCwu8mRtCk9LxWQ1Lqd5dJW5ouUyR/wwLU75GPSKNUSVbCG2nfB5gXw6ALsrgbz5saejK5TUo0mkvLDbTLF7sQVhR51/ilKiQfUqrZ21UEDDqcXIwf/NxtsNKfmFC2bXLXrMPNeBCmbaMvS+8s/UH+Xgb3aXSBvLg/2yRz9ZelD/K0waDFVDYLb5iV3BY0iJzC3YguSwVRyB3pnMSy16xH1qHDzxDoiD8P4/F0rmtVXSGQTg/BRLloSevzG7TUWbHoaG/lBxWy6GQQhEb5OIx/tTOiFOBhAdqUOiZ9Ox4NZ3RnUcB0J53SGODp1mW7IlHffwYK9hvKzPcH/LlO1fqy6JpPLnnAFrP+N8LbRsOnBvSAzut1/r5IeF46T46TcKaAR8DIavaa/TZh12lwNDVhjtn9+sLEfgGCojyutPVOVsL2OGVid8+FJSrW3CDr6GyMNFrDueJpPvsPxoN7iifdbY8fZmzKYYMcD3WD6TjAlPDh8PVQgkmTGEWsQUTj5p8k2PBAemQ1zFqejAyRRhP0pNbRFmmUT1Sh0CaWt76fnvtOzxphlkyVTw+lx7FFx/K969h/TJ6Ee/9IhjlPpnqi/dj2F40XUSQ++W6G2owsA7mlcYrJZnQMTt2py1K8DWynUX3l4/oXB9LaOzSt3c5OVlqdpyVvrbZip8MMUXzU0fZ0mVsq53djMj4fx4l7FTWk5gIyJlsuOasCpxLAgiZk5kMSIQxYi2IteY9aKBxfucKpu5CWnBeQUBD0ksHC702HHBIUzllKZMGFRBqsEUIVphJSYtpvE4CwCWCC83pXPFYp0EGOjD+0wDRmwQnsOPIetmXktoV9nGsgX8K4bJ6bLL3Ox12Zwc26R7+hD5HI5PlfczWSN53WJuSMCb0nKJZ3H4+feSyUioCZSz4PTFrQj0dwKEQOTjCY6R7hflznlWIH4mQmRSyMCBuBERlzmvYGXY1bkvORaHOpCMW4ABFPgVl2giK+/Oq3HScARYQU5wIPlq0j8i5XqPj8IkBpHXQSrZES5b8nSzm9DQsMSIQzui/mkRH0+nDleJ7lNX7SShNPrwZ6qE8E17maWsujQqsqt2i5O25MbPCb574ETGrJfiz0uQMyL8aBM5xQdwxKuCYdnQixVXAf0tY2U9itr8s6rUVTfJd2ZB5U1SfiLkVHBRi3iqalqp7Wri0UoBJIWDOp63h+HqZUEWCJl6INmbQjxUQEZsI79NpdndfZwhhqRSSz8mftcKoNfTscL1MyJXuqUQ/BH3npuvxmlqIur6+hnF7HSQWNbzIA3KjOIG0AFP1Y+NexK6SEED//QAOINfH3FISS48XrbVzkcVIG58P8/I8DPD/VMCmuGs+VqKdgbAfn/iZZunaq8G/KR3WypmmNdnwBRT9FZpOj1VLvtK339rDwn35V+a2gX8raI1YNHw3wjP7knPIZkE/5kqTbJCQ6Ucdy5Ii0heX0/4YCCOvheo1jZ944iIhycU7gdt/luOBpLvTD+1ky/0IQKN6F76iFs7EcZ05mQ0orCCnjLUR/czX0p4KqblBW62pj02z0/iUgfs+4Vs0y8E7mua4484LK037/fS8s5xewDn9AnivDc9BY9Xpx84sYGqd4+6EIG5zRFSbRNgWlPPvF+qeeSrPRD20bnm2Rn7Ybczgta8fhUfqpRFsbe1Wc58jxiCRdJVsQjFQ0+KKDW6LwaklO2/k5kXxt/haV48Vh7wA1YEIhQ4B7nWP6YdYFsfD57Hpr3aFGbl2UDqc5S73eIE8nqbgU4f8qqK7XlRqfv07jz319KXfV81nIjngiOCVmfh6d7nU/+RP4vvHtnpTCa2avWv870+7114XCnet+an+RfVEGMJ3oDKO3PApg3iX+ZcJ9dvkXocrcvQv0thPpSglrVCPLN7EuZID/FYjby0NVj35WtJ7Ha3QidmJHEy9dpNSnjdYLX2R53UtT7Mu3Lg1w8qgRiDQmIB83JxEY90SBOxm3lQBuH2Wb5x6wopA6RMsoZPnJmaFeDznV6WdlCiVum0Xbe4THRAORzxEA5aXhQ6gnNMlc3quXe68BMH+W+qQ/FjGEt5kWjL44NG7X4rxNgK2V5xrgmxsCzKFL5Zeu0kEgWyKTp6/u7/mU9XQJWSXW1tZjTyuxrsmYxVDR/7kPV/98Ci/H4cJN6v6zHkFMWVkTSvDY0SdN2K6DT79gqh1Mz/CHRUmByxlc56GflPm4n0r/NXQbIoQFFikQtPwAHe69BhGZQJNgmcI3iBn2wsCGWdsr7BnUopYS6GmT+g6qj5PkmXngy9BBzPhFFbX7rjZwPg7XgFd1riLNYHAEO1+2Q2aMADYsGAXln53Jh7AeK+43B8KWbomv8doSgmUfEbGnYgGoFxShTS8gRHDFPZfgcP2WwH9UKG8NR6uCWdSf2I3yGsiEAT8OL2aS/gSeILuwPO2mNTVN3NZNf+1A1Af812NlfTzZ8x/pZdUNbO44MMptZ4qxMLB/kGwsiwF3Cxk2PnHKkJSevv+osMTBoB+CuXtZQUxSMpejksJ0bvSS5JxwJeuRxUafpYOcMZURBo9L1qx4ApgqWpRgBneLT+xn6yHY9Ywu7Lfq4tAaSvjsjWjfe6mdY4dohGUFjZsoQOQYXB42N4gH4/Kg3K7OwGfxy+iuzLZ+rMxVv0bU8hfP7Qv0sYuj9+GRzHauoLYj2fzj2SXrvIrnLERDn3h3H5n0yW1OlhGInRdfnG9QJqHUMep7Noy+JqHGi8OtsNKyHuQFIpbGRjhHtAOgiBqCtJbjBurEI7n5XBzu+yXCUVMGGLqmfj8FlPwk0q21qPQvmQmiTPguFNl26615Ql9TO5rS9jeHp06NDjR3pMV9lwFbcqL2oiwglqhUKoUv2oZuL965C4jl2qm30Vf79ytBsNY5mSdpe82TJ3XNBiPHKPYi0c4tD/2q9sRFRopBX1PDvb+t83SOyr/JWWVA19jT7rabhOwUSzvRNxFVUTAtCRnLWbCmEnr8bXsrJQ6oON4XwlpA+5grnvlHjCTDUMcRAQcMvS4ZOqJQOsoOm1asSKrUmBlT3rrz7i2ZkewlTpRJ7zrGXG5jlBB4K6ZZiKpFcxL2DF/t1NmH49JcPpls4YCmHPINdUF5XAtBbEM543Wsa/E0YK0utTvN5k3Nq0Ucri50FGZWXRO+c1f/UAt0JegmGE1i4vJKSBoKvpBBegyEJpr7oS6xRNj67FPsMsAeOUp4BKg7nC5GN7mICaf/Mx/+OUx9RgEcDMy5sy2NsP9PeiP+6Jg28AiKjQrSqfG2zEqq8TD1KDqYDfzetoY+8RUqhc5Dp3arcmrOi1MrA2BHbOBMuQqIOTQuP2tLw0AuCcLSc1Dt+mUNK/sa4ylpviKnoLPN0L73XsfYYl54cizqZXskvVwqaSwbSunXDBJr+KmPSQBKtdeGYDqJz7R9BODIN9HEcZSRdrfjnomDJn0KZZUNeAj4uYfxHpTdlT4gBTbAYqHgnmCOX8/vsmJKwtYjQNhl+xRPEBf83O9UTRa5u/hEZkUKJyE21pcRgCFsThZrbP3N2AXLtNhmkv56ES7/qcJqjSsx0jQYQggsmklRK8KR+rbw/J0MIgNyFPCPG0StJYV17NFHaoxT9XxXEIoDYtzR98SdK4O+e2blIqzHLhUMUix2xZg6jSYFzHVYmyrYvau0jH69nLJvgIlnOHYiT7IZovkV49KlzIWDxz4gPvrmHnfvFoksCyhNAylv8wFhRnWB6uh3KOQ/f57LKh/EMcArYuWRGfobggzMZ+cfhFkWYP7Y270+RGEvV6USDqIKhYjifY7c140qVqR7qpOHSS8CDlBi/bdIkQmcrRDxouBAWH2bknsrrGBE4/ZyVPZ6qypNAt3B2XitbHMRYogbNcrgwMFb2YDz9sTDtSbxCQpCtbUOyHlZk8LA9/94oHur0pUaXDXFWUk9hOaNoL5PZ7xUwsFmtgCEYWNVQs5jmWMPUzRNOf1w/Z5LPJlVr3laBmUERjkEak1Ru7e3PTXDGHct+9O1CsgGE0JopcGofPzraSw/O6Xgw0Icdln+IJe5IKlGpiXxaljivCswNfv0fFlqPaNKYLj5F4ZwwdZ/Oo9Oqz/rqqc/YwECScnvfujyb9OomDvPZjcJPrmJx2ihytfZG5DzdpYE1fg18pEh/bkELqXNl27CSJobbB+wQfBG4MpdmXY0SPN6eu6iB+qaR0zNrCnCHEdNwIR4rtZl5qFun1cuBiWHiISOcE54xbrz28VWL0ikirdLrGMTy7iCEQpt62Yc0419YW4X8GtixgNEF1kjMLp7Z6otSeSW0jrBMJoVn6K0evTvDdJ4YnnU1ShJ9RPA7kc4vQhR44EQAVqTHJS9DMTc+VGUKPGP3e+al8gwyuJeDey+giu/+3Z9T7xLwq33d/m/i2UoZBTVbP62yza1PU1mj8+s6imUYkC3QckOXArthQtX0Mdn9Yt2DJ/4XJJIZxxglL7kYgwsPM8MMdrsEErXtKhaP28RiOWknZa98erJk8DjIEWYGqMFwgoAMVFdV8mHlpsGYgSn2lZi0awFCcZxV0YhkORvTgrDe/XkPYs8akgCQ7XJ0HnfoABfJVSPuuC7i2pCn4IV9h8sX6wWyUpdM12/SnoERW1DtF0VZDXo+xbVVJyJn21HlktRVLe0pgqh6GdtMpQcaiiweDUaXUUDlAyGwJLAci2icyW/6XYtfVfLD7HJsPcudqtywVOGMHejFX87xRAHjhiFxaCurCRUmu5D3IXBAKVVZ7c/JC0j6Vc9ymM0Zwgu8bKh47LPwC8nUKcgYAkn1kQlm1+vc//DUPXf/zGXj1MWA9lAcNgu4PC3ZXGPR3tEMqn1CkF/8wm8KR9nm409hOGyjwsJJjI2erHRqyw7p/eKDxifsBG9pgV576VAYx6+gOSKYfRJ7k9ORb8Ax2hNVSoozOBvQilRkeHh912+9qOiuZogobtKdWHpHdix3negx1eQPdhO6FejpqkrUUmIVireZ/qHPo0aocks2vtreVxMoL9TU/YfcDLZ40bfCPN6F1t4dmBC/IWDmPQ+DZtN21P1R+RE6nGLgd0ct861yHN/vrvMV+0UXvUsVt7deBUCEwQBmZuH40VAgY54l564+/GMksz2Cppor1tDfu1AVUxPdZSstcV01vgKbjWWzAg7/XsPoZeojmtdQa27kzUs/LIH3IdSXYIa3/zd8PRSsV9zYKc8GFA0bJD+W/jEvExmf0D1ZO/xrSK0Hc3bN81X4YnPh4PAdQobD6qQb0hdo+THoLhZBqyhEXZpn67JpfwMp4rAtNN+3ZJqtQg/IxwWyj/0lg1128Jyg7tGc8krLaJQKLjRLf+SLWKAggUaDGxntL9beuvR+/fir3ECp0tgwYkmj0kdLP1hNAcXxRwPRCGzAkgOQqHKpAsmhKoH8ihIMFNoD3roWLn0HQTKCZSqtmVuowh2zCC27BjkJP81ZoA2vqCNFnJh+p6V5cXzGjG64x54LQlNMvlEH2uXih9ub+8OpzYGx01BpvSNNZ4/9E3nX8ZDp1ozjwmYoXZUS+IGwzX8HFDq8fR3HEmGu41PE0WXTuiXXS55F/cnNf4SMRlEkPlL4qwbfNam3Qw8zrNVN9UbUwoeCEt8dW29f6fWZVGxHJ6DhrAUOKoZV3xlwUkJoYDyLPR59YqcKxYwjXFo2GXd/numnaNp0gBsMoiEJX2egxU5UDmBLm0QNKAkJDgZospoTtNx7mxcJAxFYv2Ipej/ey3/dDNHGxnykq5oaLSmCMNCjRwAmG56PxvwUNpvS8PBpSHyMrHSbQiFIrVeXRK4y0SO5ODuCdkOrTOZfQzk3p8xyZgxV3vM4OZ0hI8SMNswltvbFAxXIJEbdl+reOF3ZI2o1QnvoiAPd12kPqvfI7m+cs0y4NNGnTyreFKYFH91QwIjwVaOezFyER1YMZtKmmoGTNHygGyrze9l/lY8yMhny2TISpidKQfrgmAZN6a6z5qSg0XmET0NzSyJAF4hgqV4cpDYUV+tg5DZpYgh/QEw7nfCuHXdOP3eWqZ9yoE0/cUrd83K+gjOtusVzyVRLJgpHgnzWVQ01oY/zIPg3AiXQAZiWgVZI3Kzkq4RyI+cFi/jR8jFrar4PFwFos64PadAW9hiRdVS7Jvt6THIp2DCyCbeOAN6hf8GUfki8QyovGIjzl8w/k4hZ18ChFy5pzZQLCPoqMiXGR33rpe5q4s3fdRnqnP0CdgwGAqBSIUOKwUmkjf2GoxPGPWcsxmySVIeRRML8BMe0Q3KeEaBbPuqOKPGx0MDIAZ60Psi/d4zLOAMC3L/JoitsmZYkgCcMXuolBNQXaMUflriL9HCde65apvo/ALJ9msQyqKPQytiPtked6dNwKfiC6wMUr7y+FB1+GqCFV9NN5i3OaxUxQctjFgsaz0gQuB3QqNN0HjrRVwUgdClRPdtN7X4c8fPkj35B3IRV1YUTvWfeAtBOvyjoM5gP0lkTVlF9xWgxLoyRVcva2wz2aR6/kiOEPkPgV7QWWcPlTKuGk57mf2ldzFA3I///J4NkG5umho+c9UtWMQInnEokhzy5wF3sMEesNDRxx+nw74QrdTBoUkYdwtmausNUiLYlEO4ReJPxk5v4dORtoX6+nc01xMNtiS0mUrFQixB3olwgJ2oGuNUZqQWdgAAjTFj+KVJdFRTDdNyU8LuQOgBwU0/S6XEuYCWMWZzFPzxPQDAcVyRSLajqg3gDLf+y8tKHoDbqIySbkrBIPCmtcEGV/5hSJj5gLDXYH0QZuibTHTccriJYNK7xQ8oQyqYIrEqkKg5+7QslgtEIwMLn66E2axzJDrAJL2ztAyXrVboPrW9qzOVZIn/0oRlBeQ6S2PLoG8+sTJPw5qO7jv7i3AmRflhfRLqOWWldxkC1WSlS/vCMNLTO1h3CSCL99J9dld08cbJRE3ZtvmRq8KeqV+jzCG5nYPZlvzCRvbXvqdMrS/2AP4kTpPP0cIl+xL1lb6haz75kT36U9NXiO+10BCRwjLeZ1DpKSvLdY72fzpJc1DtvgeYFEsVdOQtACCenThfHOxqp4+LHqjMaTCwP5POkdOHm1MPlP5qmbihWCkQgmH5E1Fmr96cbLHIIG6JYNBsNtHE+3arZXwsekqOzyQFGpikzUoLEJDydkrHa672DMaAVKgzBVmI3UONlxRmajDsQ3N1FNumh8+rhGH3vxGbWgsejSi8EGBe61F0bgdetGJ49kCErHZ7rtEdtRjyN+KsVWVSI3U/A2QpkKr3eaJgwDgPzpmNJT/QlehT0SBbu0qAhiaxlUqX+mj1/sjTpQX0torZaX1v3kQSSlahQSk5BhHXFVR5XxvP3ROniTTW3RA5xfVAb7CCnqTONkxqIB66RpE/6ZAACX3tCP/Vs1vXycA/RnFd7q91OMdnJ4U+0puFWgDekWY4GHUSp2KrN/j+pgxVcF4QBeO8yihOMkq/0NO0d+wXLI61n9jmw3TQWgRkz9HdN/25vPpRIxyOM9XRxFyjbSN82j4DnzIOhchf/MZKSzcXsgT6hD5W0srBG80zmKBQ1vdBC33h+2zQO86egil/K0YbBqTVxZvxAUTjUgchC2vdrIMhaJeQwTIBrMZJhOfGIptT/rlIqzUVnj6r2SEsykzOD5UMZl896A0IUwTLerAnosz8I5xozJv//Qwbb6DDHVhtktkvVdpXh9JbzbY9V5kdDKy1zcpDSdeq+bsGVo50NutG/BPBYkk1F3Jtk+aF1Yd6ZuedpzR9ZpXGAAGTIih2sk5Fth8tlGj+pVfx8q3pbnxS3yXr3EGbmS9feCK0m1PkhI2nbEFfrLrVbfh5TnEgMlf/vv14CLycaLEOuqJL9Vj5nLFM/Kq4JML22DpMFyr9GpxWfS/ruXhyC6zNzognNYB8j7INQWhHdTBevUY5HRLYhxzQR4vfYPin7huAhbugZrbdTrh5zVV3x/Agn2AyPaGaTBXtg07CINVrwRm1r4Noy9eO3XwR7Iduwq1jxhQGRtamCtcLSyVz8wRnLV84Oq6zHJ/I+8lbUDIDg+hP1Xk+e060Nne9xNM/+N9M1wDoFqQjFHrzK1RdKnzuxYskFu2Le9EiEI+94m3f21pJTkXK9Qbbbm2I0CVek5N+8k6lqTcF+rL9ZgdVvI+Ja5LprW9EuHbpZk9JtHGPzgo+HM5b8cCBZBjhFYmqX77SCymHkWmM2YRaQdSm5uPLVZuv7lwIPtG3a/NdxxOrfRJ0tBweb4VEp5QrIgrOc2QWIj73QzBbDrWGe93ssIt6VrURRTtVNyJOHDlCxxzPBvm1w5dUsXslwvGLnxmLzHSP4GRdeHmtBUzBWC+Thj/vchqW9bDFvfJYYihyQZL8eDuqY6RGh7UgWbPd4saEq2rEmcO3Od+X/ycL8X+JK0SLX6XxzUXDv3KfFtor9P2sIcsXMFS1OWFsp4h9o9MvttqX5iMs9sy80NqWoSF7ax8XodYBLa/Z+Mfjf6iBo/5equeYp6EZhHpV5SwMmTtR6deQyyP6FxW1maHh5pJX4Q7EVNDck0XZCFR/xvus3jOqerEcGi32G67cwm2jZa5DsajD9gYRniTcwULz88IoIXOzVoLtL6fbdvgrYjeGu0J/aAVQSEY2TgNCk4qC3P/g6sxqHkd1B9RsNuUW80PH8xQxldrGYHAophgXTexQhxZA4PcxFr66nTa+dlqBdJ/4ERBkfjdSXal9WkLyei65A4e7qevjZcNSC/cQMeRrWD3Feusprdxu0SfqsmN5vSfopT4YePDNFNEK5AjFrMNGe0i8SeDGWBoguMdtJeNnxpqpDnDT6H+wEELdIj87MCLg6Dv3+FZTY0KKizz+irPnyWDjNWiE0yvFVgsa0KH0CPzXvTxg1ten9/67vf1DvzibVt+fqyldt17DDwTQsrlyOe8JH/6bP4QUCdJf6MPxIff6kY+tqqB8IoYx1ygW8+sIm97CGQFLMkHEmw6gHWqhPbjnPeyojiFEdDiGUCrHRkm1V3TsxkUG7G9QznTjg9kwVuwPxPvD21KWqmM/WE8tPlI4z/V9kpAy2xwGHCaSPuwKJcOkOyIhLXxvKka7hgVAlWiihof+ercFEveMci3gc3bRF7f4nzAxmdIjaecJDGxtm37R+ovS7hZpdgqEfNScjz4jVYSVTrPPgujmIeUiUDTDn+1HVpHEeiqwavsWox5aQbKGFAqTs8HbSz5MgG68ziVa6veLl3UqXKtAb5kapfp51A1V930ZSoVdKGz3joVPvrN+g2MA3wCYzPfwgu4iu46a5KNzJLK4AYzCitgjvi97vTsA4g25XhbtXWwX8zTXoVjdsdeVf0tvMDzCqaLdYTo0f5U2vojOmPXGgj1OJu9UtwVQyzMqXCjbaIeVohmUFb/NLNwvK9shneVuQ7/TGY8o4N2yf96aTkIiy8tHnLPEmvbT/SvUuqEr/jooXsQnB0lnrvvbWT77afUw5g08bdHA+b9wP2GuXc4gVi9h9SdtUidokGmtFzsDjaBV91LemlbooIetq4+6tXLjcCkWUsvXs6/V1X4fgrnCkJAeH26RVYZcjOIlqp5N1rSoNRa2obtwzTdJUT6+jNxSqZLD/3u5g5MrGbcYmktYTKzVOqdrPVYwOv6GpWPi6+U42Z6sNRjonnYrPDfXDz9DZyZeGgKN/NJoJ9y++vwnLhcIxNcFsiJUNHMs9jhL+L92AlN0D+OzPL8ErnMiXTRu4tAQsJg3YyDBc9/jlTVRhleZSoZejoi7YuN8ZfuoGRcu73TqSCI3LtfCrw+7nXEnRZ8cMTWjeEXANJg1knl/K16WcPnJZzawctNjxHPaSGOwsPwxkajIPx8HFsw17RT/aa7R55BwnNiySP/Tma//hEU2c1039ArCxqAzK+ERYanqOKTh7ZUZLXtBFSeHQJ3pbBvFck1AaKw7NIOLBKmnL0Dt1GMeYag008jcJbvJzvDgpd0vkfZ6+fzWndNloSClyYRpt+bMYCcFg7sUkjKWd5Bo/9ZdtiZSa2/O9FcQL2tHicatOZRr6tpjwCpdO1Qw4zN4CXGQtMVWOjpPcIlbgz9L3g4BCNCSeddc4nYfuDCD7Ggbpj1fGRjEC2eJQRK+x/KSz35EwVTyBcIcbKqmf0LzEj5cvKefxbV7LftVvblcXTglDkroHycvV6Av3M2bgB/SUI/dGWXgUXrdJYVWk7iccT/YGOGyOg2do8lek6dYIv00LsniAAsfEt+cOPwxrjt5YOLC+TmU5U0nnvEqINv1RiUqDPW3Rxy6C6b0P0knD0wh4pxjEwHUNiyWyzFjnhBNiUMRGGd3fK47ibkwm8gQZbWYbVqCTnwtLWvmtkx54U8OwbEX2DjwC2fR8LpvhKWPCxvbJUfhpyjPrbIdA/E2weZiLWBdD5ivjMRo0FO962rXSVU6qPSVEqyBD7TbXsKtGqJkQmtHenK5tC9nEyqyx/yDPAZCf91XlpjGTXtWwXtuUXuprAz7NFJUoftcOTY+ThPaKmxv94j2TDHnojY/z5CqgqIdM3LsORNtdGBkP668ItT6cg/jJIyQfJTU5bNL00jBAxAzyi5ac3iR/fYblZWLxe6ge02eWW3YQNWZjvgjPitibw/iSNbbIDrmYj3xq2IrmAQOGLYIxwyrrPIPK9kZ2WjwSZzWsBXrH5LdBmq5OVMl4eEh6QUKgG30k2JJRLCJwoT3uUTEdCx17ts6zCoYT0xWqSvd6X7XVcs/OPDNrOEkIVOSfGZeFfeeWMI40Fs6joAyh7XdIpU1w/laBSge6XbomWHGeOwAE8VxjuT7/MNradWt37clian1rXSncdWyHh3v9Vga+1OATWsXDsb/fxm7UxW4LpejJMxGgCrsbYY2HmZdWQGNatuA8l8ik9tpG5TcXsJV7UbXGMWP8ElGKkyof6Q7bZJRqNkfSb+lL3BAjO4WWzKiINtUBnLQkdYWebuLTQstjiV6MBT8AH9XwWcP+Up39PG5IC9It9L60Ifidr1diZP1RHZ6KenJYIQ32HEIdiz+yzqZyCySlAo5aqEgrEuYXHxXV99lDdLUs/4h+fMHRajV9D24H1XO51Lv31dghusiE8BdJpuJSzeHyYOXDlG+9b4fVxlKEZKpnfWEKCveFCPze71Tex7Fh56ay91zmb9WXHqvhBTQX8FFDH/XL32YGR56xLwgwB/aLY+5EmIMh21ICd61U8PDNmRZWkOccKTfxRFNjQO4nloJpvptdj81kdIGqp1pvmxne/s7JBNSA12Sw1ChqzgG6cRiVbrFOsZnjLdZ1IFtDxH0rbdoV0LYvK1r87HsOtYCouRmKXiyf3ey5yWMxMIp7k1htaOUBilZoxLGhmU43oH2rVTPIXhaOkAQ3WwbEGOtXCRplT4CvR8hyMZtUAyL6fSCX4NEVcXAaNIrcnF49kM73PqoSf6h0SomLpe3fpCQthIMsrV2kuZbFeD8GhCGZYqOkzYKaWOdMKKnspy/0gUPlnPZQjNL7hCuuDOceWPZQf5t3ypa9zj7jEZTY3N79Px3k3lfHuxmokIr/35D71seV6b7mCIkWCpZbdwaFpZgVsp7CxuRI1OXrmdxg3SKJb9jE9qD+/NEpuF8JMFskPJCU07JCKT4kWcbq50JsXDTDnzAx1BzGGerrgsyb+sX6pjvhglj3R2e8+OPV+soL0DVLctj446gZmVRuplzUKpA4hm/kzbuei4sbjQ49jVxt2EMxl/HTKLQ5tJ+RM/1m/OSAzbj54D2muCf+Z8jl84StaK/vXZ8mInSq9OASE1tzgYTalZ8aYSBYWkJsNqs0U8r7tFobQ6miQXp5J+ZlWM+A5Pe6ei6G3TmsRVLVCSPf7Cj7UQznZrtnPkycQjS23ykaJwCoh/ux3d1MuN+Gv7qNmTKC1ol752FkZqc0SN95BqtoWrJHp9Yjpz2LU0aM99qUUoLd8JnQIbNsl2cwSP6nY82blXBq9V0WFnHK0DDSWoepJCri2HCYK0aRSZacim+UN5kF+kWC8WXUvn2t0j0VGj1vL6yr/G4FoZNGTF8dLuztKHdKJCUFYiWCVwWK8LI1fj0v8eAnhYx5QdRXY+x64jqhqLEj+0cOgbax98lN4i/WpzjGe3EX1zVqr9eGOcaadSWxEvLUwPALPG9MWDSI0qcDqPi99xI8CV4ustgV1ZI+76ajEz4hEOx/DMt6SqlPJ4hDS+nm0vfFidoJ4EguK8wuvUHNyg1AMhtymSeZau2zO0U+4s5MMHDMYpODnmVJ1vVY1+K3z6rjSoW6pSYtH1PYBlMvbCudDaUKYK9/ZUc3TqwKiyzyAByb4hbl4XJJmWfxyRePn44dEBFVD46Tj2hrdk25XkYq/kn/Rmeex+/JpFoq8ZAuLrLGFja7XcSQUIIu6tp9oOjaCV25nSBKXl8r/6DVWjCQeq0TwP/8iSIsTsfLvecVby6KEobtBfS50PJUsBUMHVkfPOHkixn8UYnUf8i+BrXbht4JE7Jb8sJE45+4RHCNIw7SWiMYxlXpJWl2CE82F2L75z9xoSR4JeQANgrRuMwgcqxZizdgaFwmOAas3qbREa2VgzSSxk0yFwED4ZxbOkUBh6cQCEtz1o6bV4eOY7Kxq6AgGc4Tn0tHc3LEymrDzDnMksDtErD+BzkgBGpsNwNRyD/QqV5TLspWxq3Xnfs1KOS+q6QP8GyMmo+GJrc8xj803WYRuX6ePBTYhz9eSj/X5G8/+1KKvb1h/TOHVwLEc9RVQvDm3gfXFWLZ8yDA0n5G7dH57hveb1lG6a+7b99DBURUtJjC6mJtp7ugXj7+WUWV1IfY0m/ggKbX+GywDVr5Sr+8zQPH5ioaJTsK964eulcnCW293VZtIgJ4bVv2kkySkvoiHYq75PZ6fn3Qu8XOsDeGPBcTZrTYp9oWn9JOat8k5fTiKoyQAa0OA+Mo6FDIZz3aV2C+va8c9QANZvn8dAE31sjHKqOP4URFcKcOUTy2GDCey0Hry+CbVsxdeLfkWpzigea7Bj0XPYpfbODeC9+zHoB5wRLTRvXoXyZtt8O277GOZnXQzE7C4/uRXGWbFvgZgezSv4JkGkE3Pr2HrdlZm8QQHqW8tNvD1EG9jNnXw1CvPsH6uEHBCyTUQLAsH6s2WFY+8228buwd3efO2NyHefG6scUu/m9E6/fk236XwTzP1aEURZGKLo0cBrhuUh6UeAByajnALFYsxa0O3EdcDQTDrBz2Pv6YT6cyr+KiHtYhWI/r8acUpJYg/DukZyZ27DdYBU0GpjZuJyTYnLGudjPWyedMJYQdaZj55J1UiZClfj3/Z3cemXFsJCCF4hQvgkNmeSXDQ5QRhom/hJ+ywnLNrbJ8NoCZtSD9NQXYfKCWUfaxlH8Dky2D7piZ415zAcqQSGwYSX3rMV8Ff6c/kthGSO/mIJ8blBV67k6ThIVqGuaCFyADRJToTnALBTh0rp/VoWhuwW3AEKwDCh8XLvSOtPf45dFS8rPmd8uvUQNSABWhAnq7Bjub/meTlEvWc5SvLq6CCasIoiud0Uw8XUk6YH508WbSgC3wZdMVkKOn7PUcypasdqYi6cOJt7TzcqvDTWRqig0rOrb7tQ7jsa1mHWonTLRFr6S74SDW7wgXg9UqLXGiSIcebHfThkfnKwPoH1sgNjft8T9ooRRh/hopAMuqntKXFTo3KcIosR+pWSkW5OEITmb+x6uM9/kozStHZz0wwwrLr9oi9ja9kzf/uezLsYofYPiPXzb+PnthUjfy22cSWhNTabniKNCbH3kQIRvULpfCXuk0UfENOuxD1kq7OQsxHflahtT98ibrY+0/TZYssE7WKeYt5ZyzdXDjAmfUOC0KJb/oJ5NT0Au1HBl3ah8T08vNCJ3GfBWN7ADmzYlYMbvxWdSYAGYTkY7Zg570mZNQ7aZqHYBgyolpMxRxoRE26aGK9WFfv+ngDEel6GKaGh8Dm8Us4R4P37pzjKxI3fJlF77tr28rIjUxpaKgZkSoaXxEKhvpqb4ZMlO/gl/K4u1LhRiLFPDn+fzwDjT4hyrXraJOTQezMWyh6qU10aFElUlZ82DrWauyjk+9QTXjRprAal7cPJyitYxLctTXk4f7Ohfensu72ywJfQrWaOdUmABwt5sTICe8VK0K9ayr25wA5vHX0eXuF85ZYJKsihPoFk47NbZwPo7FmMLTF9p3TtIVSEwj708RPSxcWtAaE4/7Lj7aqF+UJ0FKiKVT1rASLo/am2w4KsVagG5CA7L6dRv1Z4SMyLQVbVgV+Nzp22QByI3wMC9FgHqQ5CxMMEKCylibqTrHHzVWksFtZ061lTmMzEHlo89zs2jLuGYhVSjNHRqPPsMes3uR1SVqTk2oviqpDiJTfWx44QQa1/gnhp7/gscR1Z48Ol8dxgppMVWC26Y20JZSdio/f8SQbQpX4MhD5L5o6Q20caLwkPa6ZWZTCanAKVlnBs9257HWZy2duPxMl8oUn/ROlZp8Y14b2hIPtQj6CvhJi34tb2dvj1kgVlDUG8dSkCbw+dS2Epk6UB/MFzQrlGW6IApexDq0oTgvQ8UvSY1c9Ijx4dv3ATdM6AjinI7aQ4nL3uPfHv2qv+SSb+YLhWlSI1HVMhYfI/DL91WOOIEIZv+ooB5pAFJbjG4lga58m2UFs4/jgd1xL6InnJeQiBXLQ4OJPBxnaOMsJNVxY4ztulHEp2o67Gfsq8XgkP2kk5gv6YXyGsz8rdUqSnQCdFlvMv7yPXC4q/u24kUsmu3vL08txSyz6611OQKmZ9nLMyViSQH1fgTS5a0HT11W3MlK1SbEKk4ttmymrV0Tl2nBM1yzvL53kT4+L/bo4/dFlRpeNVfLNOHRe3oAYdmL6HMq8HceP/EBGeYaG9aeU/OtBciOUGtN5bIGz7ffFEbjLOYNs3Q1Nj5ZYOy/DIIjuyKiEtY6CttfGL00v0bF+cDYNfEdMR3AxhdQpvmuLxsKNDC5iqTjOYT+AD/cGTwz4iv356RYD+Y+DPeEFgjoAG/ufl6KrpBNRxqsRa9/uRj6aMySDhMKBj0POWGGv1/43yp51jNqndmxSBVsAWfI8HW/jIt2iU3e/GFPnB9VDsDo3Ot5nGKGklIjrvE/7tX0PTU9o0s574n3Pu0KRjV7dd32c/i3zod4gka72rrLKuV3rzn4umMSQ9YWnzX/qEAA25cqt3bO8LQPNzYMKLHm1Ru+RoH7vGg0y6y1UbAwtinO0ZqBt+CjgloGzONOLbGU4bNI/B1Eo1XE38/obkbqnvMPhDb3L/2mMD71fo0ga6iidEWExHzOYW45RrrJ0vC63/QcJl2fkyQ0bpoDUZ8t/NlEbyQiL08ExPM2xavFJuSwzfxeOpbM72Dr8P25T/bhsWuJy23YW6Zgoq30vkaMl1uzqLbFvQXZRJTNIhjaiK8Hax7YSelCMnVXGAbUUU2SJ9+ASoSLJJgQgfG7irF+6+a+rj4YaJhSqsWVVM+S7JpK/4Q4JTdshyzrpIvjfidaLIU0Qo6Sv4ibW2iybKY1+81xR/+5s+JKfI85ga8lNq8bpAu/UUZIJpm8TZtsZEgguS75sY6XxFrG9w1aXHujk0RWAynwlFNplqdV/c7Bva+PfAKuVJ9Ou3fIIg+bQU6kO0Q2/TxEyr5/jTnDxfW+2An3UyIKbVA4h7NbdowGpR6wnpZBuzFAWOFFVM3V95VywopyuLggLEshQFvJ6bYSuxsgGzqyQSNJY5X0RmIQV5jAK2g/s//xs8pOow1cDPLYEVeWfAyEJp8BsghFV1fiRNbXnjR/GWw+n3hXWHDvfqzQhA7pCXYELdnjlVLwoxK6MkEzMDQUvwl7KBPYCIElFltwxyEmfhRgYY0GAqsjZUQ/D2Rj1yjgMxfUCkqsBLRlS8vU/30LvNauA4NIJRgmoK+2eHFk5qoiSwuAUF5PPWNFbkk/L3Zf0xtwafTIgIuN1pH67fmwyYQoBaztqLkS3zFi1gMIayr8qB9WY9HheQytueJRyiTkTDFrgynut3oClaBa3AHTQjFVgJJMWh1Bad9YiW/4UiIZp31emY3DJ24+tVFndjfnM1WFWPbwd017N5x7xW8wr/mFl27Tk+q/K79nELey3RXkk3Iizb9k4gZ+tjaw8xyR/pOq6duvOJPjcH5hONmnd1u5yRAXFBeHUAzGgWiutdmA/bE7COKUF9zMKbCXGZwrY1bTEJpUHFiiCUAjBa8XnBiL3P6IXekvLwQTsSlCTQ+y4YAGv39K9pKoylZW2I6kwer2uYacCvi7PNuhAnA1YLKK7u6Lrb5IqY/GqfWFCJa4Olwi0L546O0f68hEoI/mdTTaFgl28DXa6eDvXeO8qVKtS2xtjKEDnzxVg1vvfh+sW7+kGZSqS+l1KSsPZNcVQ3GIrfzx0edMeIpN4sc8n5JqRZUpkj3DDT/92vNIr6JDZ3SyIr6s6ODXTGkEuXz/Zo+oOkni/EpmHC186q1zx75GlEoaQln+mu0Cs/zbQXesTfK9sygKsLVwg6H7CnQq+bvM8rogGtTxgZ7pGSHf4/IJNMRxdRY+CuzsBR26dL0nFNw/u2BJ/6p7/bg3DzySSUHITbr2KkiLeK1hOA1M+mqIHBW1OkTfRlXRy5aRJ38bBn4mHhBenVeJ8fTnCC8pPXOyRGkchScX5RIcPLUaUBTOt0nZ0lU79APO3snnuHffdrUvMG0MDcJ9VR7aqOEsf+/X5BJQlZo3DYYkFVa1iHhXSGldCIDx996qq8xN7rI0GpXk/4rcQXPKxRT/B+FGqEFs+/efua+YLiODpz4OPEmxrDukSDfYTAEih+wDfFgWqHK85/5Vh1a0E+8ryS9akjCL02d8op6BWgMOphcZs7PuDNuVymxRf6w11PdkS6+qAVBDtO3gWVQp6nlKiZKMYQ4uL4M9hxHAGME6H/3WUJJNREThOKZp+G17DzfVCjdl4cgBewlcimhEvle4kDmBnY0jCcGfw2Xj/vKZSNZvyyqzguv6FCnMBU988elUFrxqm9w+xim7I4slmkrk74sxK5RcSH7or5DfAj7ph8C2trHDwtZQb/5OSU06obQYaFmeXN5xnYgheYXPYeHqew9pnmrqvVayM3Dit+g5E9PIlEHPN/OQxrneu92gxUofrGjYilqyNPgNrhZYW0dJms6uQl/HG5AVAOTRP5V5Rpt7Bi7vE3O02PFqpxtR3vh9Gxkz92H9wjAD6KfWZOfBHjSwmZ98ucwbu2oMGZd/R4cYesMsQi6v6ZvtVp5H29MQc186/nwxvfKHkexyPE8VKpj9K3taZZHFDcZEj78UDTSBEjMwBWGAF0mgAapodbuwBfMNa/4D6NgygHGYDfBiLB1fR4bYUnQbHQ83fufprhMGLN5bk5bG9QKjOSonJ3aCJog/ju4An7B5v+r9t3vCWx63yclRin5oX+5MG+dOA65LK6FKS8McahvNghQkZbeASzZtMuWnA7rcDdaT/Up22iqTNKO9abCNpywNgPfOKnvpp4Mt/pQJLHgBGbyBI3cjRA3ydh8TYJj0grFtdtU5sJURi2KHkU2R6lt/2wdW1lP+Se0Dszifk8Oxy/Q05tpPbeS1943hI9Pgmp3qXWTRhrkTkYtQpa0ORi7DHuuZm65L1wgrVwcHjXyemAej1bieEbtv+zOTlr8eJlvVN1xD4m5JV9sLAkl8bzUrZx3gdTn5Sw/V4Nzt4FeS4L+8wesLEtWTCsEmljMxanFTYUQ4BUpanlAE0lBiOnTXbuVztx8tv/WM+oiVotvUibT1cOsnFm9jU4LUqguCINNDwmhcUEom2sTFqCr3USvkFUkv5c1AbuT/YWZJCBFVqtcIOqRHSMzuzGt5n5TI0k+VLr3rM6cvUpGBLGWBC88xlRP9Kv2/xLH6Tt609iaQTx6v5MUyjKuKKQUXGX6PcZZgJS4JCRqgbCnAERp7FJOKcWaxAXkKMs0DXqkHsn36vEO1DM6HqsZ3aUN6nGAPZ/FsUOtIBPlUM4wKdX2CKm9cC9Bej9OQZpfZOTNn0I//IrPfif+RN7YYuwx8ICQSwF3JHi9q5cVW/Y3KyoP4Zt8bnqKE5cJSV7r+A7Y1XU4mPkNCBXwuwZg5qi0zI8eqmCN/mYwiDtc8s6MhJsSfIn+Z2OBhZpnlBrkQpeGNhUwo1J8IBY5Ubae+kgrkHUOS784mEoQn95KR2VIIvv95YcS8HOkd29mLkZga2HkmD7QAC9K0it9vIIo+7ObdUzjvz7FACgO3lJyv+V4l5rg5DlPEHRK2scMNWckHY/EKd3UB9vNcz3JJ4alTvVs22XK0k9dC1mSKQJRqqi+6UG7y4yDsn+SxYfG2M9upMR4Uo3MD1oUvn1T5CkcW1wdI6m4kjjnHLZ0COTE0WWMu6BbI6emBO7+aKZCmRm1eekAp4vu//aTHcnS/XTLWpzz19QgUuaNyx453U7eVdjDe/WHkRuRPhE9tIGvknzQdck5aPnetmziCa0vrewWaDlm2tXRyDYve7JzSuRYyXJg8NtSgjTH9JuvF7J1cltBLnXigKxZiJg7IS9KCbt2Akj14fHh3BCuHhL/gLILcl/z+001rpUMOvDGSMsE4kQPxFnBdekcIkDPglrG3zK8oQx45LklyiX192KofPvt17ThEoTX6EDPgK3/qOdL6thcLFoknDJLxCoG7m8gk7LMFo4ULa23gRugh0krbe0Qy4mgNdc6WRy65nlWGVCq36Q+XXeLEr+gExH0Ap2cJN/grJBHAzImTgP7mgaff91Iur18SZgfgEhGo6y70HrVV/uXI/Ow0COlP6CI9RE0zOcqc3MPl6Beoj6mBIlIIcrwdpXtgMPSeh9u/5HEDe7xWMRaStoqKoCaV/M8NbWaIF0AvgQtSKskUk/5u2FnV6LUBGHxiPNImd4o8KZ1B/IuvXb4R3HgpD5mL95evD6B8P5zB2blOAgpfpNkyiEuYH2dYl5SCxzMPEMcaoX90Q6zQgob+OC1HEIrU70ONS4y0gUz9yV9AQYzT/11NjcmPacVHsN5ZY/eG39uaXcnQ/dPQAAr3wrNkqmzptkaQy0p73r71e7vRTqAA8R2TbudOexYIc6Awe2F9KHgrUKnoaowqQFJv/O88LeQw9Vkwrdc/Ozn0XQX2dxtRCPorARXr5buhjmMuqd/9S8p74in3kueV2YV7r//UprpnRkHDNh+t3/39Ly1sXNiudH6YD9fXVHPGs87U4xVDtEa/5oQ+pHeuwlU2PlGFn8nI3J5BXmgwOXU9ooSvYnVMuPkQZRGEFtc3zZLKj2dUpMXbHYG8toiOQyTcpt7NI76a0osC28mWfGqbHOKJ0zODTBRsQ5oWD1TeIoISVO0xELegFaiM6gLG7vemgDz85iisk4muX5mdtP4/i+YlOMj5d1ORSX7h17czrfN3k+X+/eU+pINbqiVX1LUaKpcXNNKy+oefPo+mSeQwddH6dlCjEhYJKYIbVrTRCVjcGun4dPPnAyXXou+N+n0cgTa+W9PtqEdjjU18st1JgE8WXb4aljo0BTie+UwYvBHhkRqmbY0AVQpcuQ3C8VIX5ZiAhxXy5ct8A9XurWoseQN6HPD4gGqKr0CPUE9yOjVNd4fDdoP+2EyqKB7oCcZrkPth5Je4WHITwdu9QfCvV8JgrT6/8czoD9ig7LEk64+AFzQ9Hew6RIl1iVmMiI4BDIVJofKF6qe19LVs9PdG8RgNASSTlqe65DCsUxFOf0F/7w8+eo9tlD7UrmcqbMDwnhWa95OhmG34H+IxmKlP7d54jbwS03bUTSV5FNjP/MgKjywTZGExEidPnfV/c4o/j+mn2rE96tqRHbwE3h5aLsZDVY3rL/iIoXFuf5Pe5T+MH5nma0bpF98Q9zLy3hINEVTQilHa8nhEhnuwFjLlZ0l8Kjux6yEJWoWLE8kWDR068OpqfiLiPLxqsQaHrVCCMPJSGQY13gsx+mcDMicmOHM36jbaVMKp3DeASpWB+eT8yitq9ZAWaTHZFJSoUEtN26uV+m2duwXf6NeDm30L4iUoMHWOD9Flxto9qC7fgWMqqIZZeUcPEFBw7KxRVcppe1W0nrHOYDyR7csJSiPF4aISzh0YRRN6uSPumE0UTSQcdh9CMfo7QNOoCuJ2ylY5vXOSMItUOGsUcxG69jxYcZ8D/z/ti3YjMxptTm7H1mjO1xKw6RC2K9W1R2vT3IZT/61kXtLtZafVlL1Eva33GPhS4hS5+UMGzjHCSe81qa2lRfu/2pf4FO8NatYSMok+tktTmwqDkVJ6Agz65ap9MtgAgSKvd2FvE0zXL/JLXmMn08i/txllERCFqBhMzjS2cOosm19xs/Cbo8P5YLeJbJdhK84Uhjq++ugKuU+5nYU4KFg97BQABnCD58+ldSePuh/6iRIbuoph9c0XtwJb5sFprU5uTIBtMQxxvSS7iGRKqueriu3t0nNKz1pAg3of8iVVnREveXlhUyhG1SOXAcig3aUufS95gPeIAfPGUefYQJUpnfwM5g5JdaQrbHihcTy6rpfbFOSXw1A3Q8DqOgMYkN/8+GEpHMHCtYHkcfpFlLWZcuD5PSyBAj/QV12YuNhrdmy9Uq1FQiUhqKULKUy3bt9XkfQ5fPXbKA/V//oCPeb9MuoqB/ulP/H3gFUwKLH/UiaAZXeSJLoIrWNYNWMJ1KNEMzd7ja334oTSf5qhwPm5nXLix9ImkLE8ayTM5aYyL6eh91oBIFUo2Y4VwxZtxT8SkSaxjKE2B0Zz6AGUDKc0YnXWveg6iDwTj7yEUNMOyL2KFu8CbV62S/e5ZlB/tIDGMgn9+UJEPUQm4wbchieV/aU6zz20SqrhltAiJXHBl1wdVypRO+/l3QBpB0kk7EHVRCRZJurUtqXMwl13K8PLC3V7AwbFxvpFLrEWD8LyNiASXai4FJ9Ge9mDECQ7Uw71iBCxfMhhL2SuM+o+58/JhGSOv+39fyzLH6sGPeKF4OrW4Dx7hHasC2UDn2YcTTjcWXP6FWPHo5jO/qTQFgKzYLceJMVZtLfHITpSIJeXd6+WY76fu7km4rgqSVQcQ7ND2lzLbuQq8ijcwC+3w/iNuF0Wfb37XAW3jU3Mp87VKM/ypU9r+/2tIiXpWmZsky0RIoW2i9BSFBpFlZsjaqV1w6X2ytq93PmjxWHgOxPxp0316RZQ3/rrwECO92HQx3BSSxB2qQmxOszukmWFjvGu4ZJF6ETCGKUuhsxQonguLSV6e30PE4VJhu7HovXwTrAo+7To+nE9NNa+XP9FCPihjUY3czMr+unUgnzUFquBYyqSLhdSuMzMDr3hBtYVRMPiAahKgUtwTKp/7FohsUKKizrgj9wN/+T0FLfqx57csUn9EgC4I+WsX3bE3SOMhPoQR1NoGIdFdL0PN5kWNDlrho8FnIFVw05RZBjvcpzEtAo6EE6F17+M1MEQwvEPRVRccGB23oFniTfPy+TLN/J4adKG5lMvb/xkpGHEOs4q+HiHsr6Id56BQGv7aWNeUjjjuYuUQnhFYaNe6At81tLhyReHg+HVWYLEfmposIvrxhxbnJBv+JKCZM1CNj2mVBcs2hkTHb0bmVbvaMiIxXSANatbSQ04ffCi0MWUffiadrNnwndsirW8eXPlGP4/Y1owTmDNMllf+tjqjOeQFzZJ7egG5m8kdJpffdbnQEbB/JuLvWuqu2j0YvtHXxNmobOUZ+MfYrJuXaDooiExBACWLe1Fd4NqrXgkS3jCykX8gh0jpuuY4EsXvYLO3wR9nh7wDAbM2cvlQhFJVC7zRrRmWwYrKOGfSUU+6decxL0FDsa4kR3X++z+6SLZEJRA/4KVs9j3gLgcO/eoqc8fVw4aKuwp4/pU/FxfaM3DdSpZHBMzAxG+mCU+580P4VMqEgsXMHJYbKDrGFDahJVX0hDDEeDGkNEyK4sZphxwvze0ZGkvBY8MoXXOOoqXxPxUvuec+IkC5sAcvwaUt+57ti0YgNWHDJ7L0iSi/oVFRROCupNU1XqWV4HiilQopWfjqbC5yr/XDJtzHZqZ1AWY2YSmpZiFF57sEMFGUUixYHcZbxmqxhx4arXl+VxYFEZiyLl0SCiHMf2mV1ars+LrPHh0BwauhMeCKo6E/YbxD7xDLNA04E9igVluprZyJmbrcECn65yIc+Qaf+EfDdZ9EUy5NLW0aWZaSVTb4/FoAzyDDIj6lCmZlhIYi9VbblzVepOOzov6f5SCxZMCFovWAaathy/78JWDhgYAwNAq6PDjZuuhJK3UabzOLnv+PiHbd9FWjScZbUr5+TSKDRkiaA/fy8a8SuJ77sU2AtMP1VwteZ2R9CtNf45w3FTHSfSwgUJip/4VtBv1GCbplieqKGldIWbXZcKvJoXQgr6WifNjJHyiz6DyrwkYLCTPcBG0HzRpCgrxv0i6Zi7YXa7yB5c19XUHEM4Vzd8lg0YPGt1YZNNxQpao4ZIeKfzb8ryhanc44FoGc+4qgPvCxTcHPN449BuKa+8DaPCl43AYw+hOHMHxDIhNxb1T6HNMdlUfiE1+9shebo2loVzNOvr8nTubbM+2aBNybF6TnVRHX9kocAnOyz1aHzvoQ5VojF9pz3A9nQZma6CFvERzbrP1IZ9hEE+tMFI2RMEqLKxjONdRCJ0UsPWgsWLK0FOLmOUdlvD+ISnpLDj2MTsotaoWcQi9/QFk03bLIa+V5rcKlgcWfUmlKCMhgmbUf/eysqu7I+STHNlCw6r46KXHrtZhnpbE0zA5dUdcttCv/3H8/YUrJjKkK4uaLKDbGUiqr69SS19kbJ8JhATv3fn1427rELrTHe4PzUu+bX6UAVgrM6MsUBEkRnBEaRC0xjb73lXQ5nvqw9DyH7ui+i++khKLV6xuHO/gsMaw9FLTeP0iShyRJiJ9PxhvsduhJJZBFGvt+vro69JFaNVc0OGvfwbzBjhpAC/+4xx1aixMr5BCS8x74okNRs27Pp9WIHyyKk8T6NyVWg833/911vLsw8PHIVyV32HabvhUAdrgkIDFDCXegIMPpNFq+VhvxcFjWHDR4EIclhDEhodS0CDEQZaKbEOzHtKWNkOumZoVgpU4rkIcWkwsB1gOkEjxw1rjaiZ7yruN0GkBOMpUICHprC8l8UW164nR8njnI4Itzc0kp14+fCbLpx6b4kb0sC9mUzHnjsbF0aYDJxItiA4hlTnuxYlhy+MWU43L6s7vQOKCodJ65o44bM5vMtZNuUORcJL3or+Fr1b1srRTF430jo+5PtARXHyXA1hR79lnktasmg5LktxX1lR3Y7ZLFuQP2Fc/8qT3RrW6X247KHOmPL06ib201ZUBp5hc8mbE57fxb28yZm6tStOk3WgiXX5nOxmktWyfYg+dPi2NXOAG4o0cElQvQZHUncbWdo/5X5FRERsuOI6qe/V1N/Xg/S4kIDVWw26uuzA7+kxF1yZhaDt/7LgrXTIW5Wz1ieCNgxmY0mTjUlIiKzlQbIn74ZOibUT9Zg/nOqgv435SFMqbKL2WXu7EnZqA5+wRvO4zt/xXjdTd8N/ZsUofhTorCVGgA27Brf+FPqQTGzzWzSHzw7CVC5TxOIRWelAX9jPqpDX9GclmRhU2ibRF84dhrxPOmLvb5Jt51FKfuUbkqZXEDRPLwsOZ4/rOxYAubl4XbhzFf9n2/e1k51gUGquOrv1TSf6JXO3zs9ewohjWSEWNG89Qj8opBHHdiUsuwbIxW27viNkR2eXS6Te2eTHuQe4943M6uCJSjnMTAZbzkNXM14cG764rsro2IEOzAuyyxTF7i/ayX/pqVwmRJdHNoQOHr2v1HyT7Jj0hn2QN3R87pMOQMsS0A9izd/PT03zbRQNb9fgWVMdcBkcpBCFrhQxY="
+      },
+      "output": {
+        "hash": "fc4adb89fa5e957ef38bdbec08513a111c37438816505b5f3a65d8314c81e253"
+      }
+    },
+    {
+      "name": "public-key-rsa-2048-a",
+      "description": "EBICS public-key hash of rsa-2048-a (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-2048-a"
+      },
+      "output": {
+        "hash": "a6a891c774c6a0b4d22a9ffa2b303832430f7ec593b8a8cbbf5b9801fcbd08d3"
+      }
+    },
+    {
+      "name": "public-key-rsa-2048-b",
+      "description": "EBICS public-key hash of rsa-2048-b (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-2048-b"
+      },
+      "output": {
+        "hash": "2a70ea2cad9bbc44c850f5a94eea4e485c563bd6b98accd8418686f7bb2dd5b2"
+      }
+    },
+    {
+      "name": "public-key-rsa-2048-c",
+      "description": "EBICS public-key hash of rsa-2048-c (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-2048-c"
+      },
+      "output": {
+        "hash": "e5a087f93539aa6a5cecaf5ff03e29e47035c2cad161d6a4062e9b8dbbe1094d"
+      }
+    },
+    {
+      "name": "public-key-rsa-2048-d",
+      "description": "EBICS public-key hash of rsa-2048-d (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-2048-d"
+      },
+      "output": {
+        "hash": "bc19339b9fb2106d3a62be51aaed0b83eb62e5d41d9deaf3b1475eeec9285142"
+      }
+    },
+    {
+      "name": "public-key-rsa-2048-e",
+      "description": "EBICS public-key hash of rsa-2048-e (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-2048-e"
+      },
+      "output": {
+        "hash": "bff70ae0072d6f3c3f98d2cef00160f0371e562714ab77686848600a56bced30"
+      }
+    },
+    {
+      "name": "public-key-rsa-3072-a",
+      "description": "EBICS public-key hash of rsa-3072-a (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-3072-a"
+      },
+      "output": {
+        "hash": "6ca319281ae7c84331963f8ae3fac4a0ffd7b5e14e7575645b09b03bbf76bf0e"
+      }
+    },
+    {
+      "name": "public-key-rsa-3072-b",
+      "description": "EBICS public-key hash of rsa-3072-b (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-3072-b"
+      },
+      "output": {
+        "hash": "18dbe636b54cde06f6f3691743356ffd53acddeab050c37a1ab4b3adaed7abee"
+      }
+    },
+    {
+      "name": "public-key-rsa-3072-c",
+      "description": "EBICS public-key hash of rsa-3072-c (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-3072-c"
+      },
+      "output": {
+        "hash": "08b5e8b9848a52f6250023e6e284c40084911dfdc8245632ec6a5fd2fa1907ca"
+      }
+    },
+    {
+      "name": "public-key-rsa-3072-d",
+      "description": "EBICS public-key hash of rsa-3072-d (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-3072-d"
+      },
+      "output": {
+        "hash": "b790f2bd09237daf652ad5f0fc97e088dfd74b6ea01a972f93131226928e0679"
+      }
+    },
+    {
+      "name": "public-key-rsa-3072-e",
+      "description": "EBICS public-key hash of rsa-3072-e (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-3072-e"
+      },
+      "output": {
+        "hash": "d097ed89c8e4d61137a4ea6fda8e3bb6a688d46be89adf2aad723c4325a03f2c"
+      }
+    },
+    {
+      "name": "public-key-rsa-4096-a",
+      "description": "EBICS public-key hash of rsa-4096-a (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-4096-a"
+      },
+      "output": {
+        "hash": "b550c8f0a7b3051cd21a092d06836c977596ca7e9d9261639e3cca86e6b8ca59"
+      }
+    },
+    {
+      "name": "public-key-rsa-4096-b",
+      "description": "EBICS public-key hash of rsa-4096-b (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-4096-b"
+      },
+      "output": {
+        "hash": "db8205814d615ebac547703bed384a545f2b7fd6c954f31597c8ce734f51a139"
+      }
+    },
+    {
+      "name": "public-key-rsa-4096-c",
+      "description": "EBICS public-key hash of rsa-4096-c (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-4096-c"
+      },
+      "output": {
+        "hash": "0a86b0aee5eacf13f1865322f7c04cb28199db51d8d012b336f1560b0843da6d"
+      }
+    },
+    {
+      "name": "public-key-rsa-4096-d",
+      "description": "EBICS public-key hash of rsa-4096-d (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-4096-d"
+      },
+      "output": {
+        "hash": "d454d4e5b18d1cdd2178ec68d5ea3267c00d58cc7f989a95a2f05ce063c335ee"
+      }
+    },
+    {
+      "name": "public-key-rsa-4096-e",
+      "description": "EBICS public-key hash of rsa-4096-e (by KeyRef)",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "rsa-4096-e"
+      },
+      "output": {
+        "hash": "bd39f80f8014a88e52b6b9b3fa91104fb3cadc89cd7072ce04a9fc0483ac10ee"
+      }
+    },
+    {
+      "name": "public-key-spki-2048",
+      "description": "EBICS public-key hash of rsa-2048-a given as SPKI PEM",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs2Fe371RIvkZrnj3k7xF\nHwYMzKu8rNHxMOnUy/OHc5Lm/XI/Q4QxrKRGTHydPDSKocWAa/PdXNQEx0/ruUDG\nXFOVJ5M9Xz8lhrLU8yB2XnhK7wYIth5W95eg4tVjFiNB6FG14cKN2OC7M+4Wb3CV\ndN4sotvvNDyCneBQQnbz2ibd0iKkXEJ5dESrXskcbVcBG02bm6Ef4oxhkXBzLdXw\nuaC6uYArlj0ZQOyxDWmus2nfb7ubiUANbFt3SAIrd+yrM0FJ++BT6Zqd6IffxMHb\nvRej/pKGVZl83NA5A9CzLL8wPj9xcMFC3/gqkRMr9qRmUf8YinsELhB572NQri5O\nRwIDAQAB\n-----END PUBLIC KEY-----\n"
+      },
+      "output": {
+        "hash": "a6a891c774c6a0b4d22a9ffa2b303832430f7ec593b8a8cbbf5b9801fcbd08d3"
+      }
+    },
+    {
+      "name": "public-key-spki-3072",
+      "description": "EBICS public-key hash of rsa-3072-a given as SPKI PEM",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtNDWin25+aVWo4aZKuk8\nLFzIMUIIxuJpdtkckSISa6rYO3cImZfNJFF240C5CcMdSP5E02N/hPNzaYdOSgQB\n9gj28ljEczcmeVufbjpAhdDSEXp30DcvVtOi+tenT/JpQhY8n01/6tnZ78FKX+8f\nnzXIXaIy1CW5PwKz6SaJqdfrfJLs+x4Aw7Pg5gqF2IRknHsbEusskEAQ0r5luRvD\nE+RrNMceeFpkErW5kq3ly5+wWA9jPeYb9D9PF2ZNYe4oKdQc+/Tr3+hc63eJc90U\n+vFvkAlLoeCMDYDZeh704VvCMAlsNkRgGrGD7Bx4hM8kF+CQRYCspcnYU83oM7fn\nVO29HKjSN8qwHxVhzS3zTXjocB7kND+JNulsED8ufQpi4ywC+YlAZwphYBJznkdf\nrfdcxt/w0vGzoX0Y0Q+AaV5iVQ4jqe1OPN043noLYmOD+k8afXVEvpMWRc2VIv56\nAfneLLaCPYUonk0wmfKB8SzrxNkl7Dm2zAYOeEGPd9zbAgMBAAE=\n-----END PUBLIC KEY-----\n"
+      },
+      "output": {
+        "hash": "6ca319281ae7c84331963f8ae3fac4a0ffd7b5e14e7575645b09b03bbf76bf0e"
+      }
+    },
+    {
+      "name": "public-key-spki-4096",
+      "description": "EBICS public-key hash of rsa-4096-a given as SPKI PEM",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "public-key",
+        "key": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAt7jGdHZXX5dghnBblmI5\n5arM67LXemjktwarM5lXOEep+1U5eKiM2GEZbeERXdC455JlYsH0+a0OHnIxJQEE\nvYOGcM3LW/i0qHzFs8T/tsbZ4FPV1npJWvMhdpmAlQ44YhG1VI4QW+KZIuuyUnVx\nUTVk+eIZ85IHOcbifF/g/fKA7gpb5cP4sF+wIq+YEhAPlrSN5PEMogUAGUmjqM2V\neMfy/N/tg3oFN+o/WCDoMYylP4TT6il1MqRadamqZybts6XNhTLABh+ZXdJNGk/g\nOVbqh6kzyjpG+13TCJdzjA1M0ADWqRBdezU3MdEBEHMA79jAFKmrw+dTi6XkBCjf\nxaApPMTvstpYwd1nH94V6h8AIpw3/+ZokX77XQYaGUY/m9hGWOd/jo073cGG4eV3\nlo9O1s7hNSmjeedwrUlHRRsf1znbFrfQCXr2z6h5lclBylGWb8Bgmc95Xd8lWD3V\nEe8mTSbBQl8pyoDcmPv1wc8uf2xDv2lm0dkvNh+H4IXM4KbJlzRr3uYFLHaJV1v+\naKl3SJdQvkISMmqBBtXEaxo4sYqpWemSoRO+8jRSWy5AGCPF+a66fORt6W5lqwKp\nInHRIqJ3en/ec3/qf3hQcLIk0SeiGswKMFSYO7Z1Z3/7wdMrlgoG6wpwz2vm7YSF\nYxFobgDXDCYEE2+HxGVb19MCAwEAAQ==\n-----END PUBLIC KEY-----\n"
+      },
+      "output": {
+        "hash": "b550c8f0a7b3051cd21a092d06836c977596ca7e9d9261639e3cca86e6b8ca59"
+      }
+    },
+    {
+      "name": "certificate-rsa-2048-a",
+      "description": "SHA-256 of the DER of the test certificate of rsa-2048-a",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIDJTCCAg2gAwIBAgIIVnpiDa/zkmMwDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMjA0OC1hMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMjA0OC1hMIIBIjANBgkqhkiG9w0BAQEF\nAAOCAQ8AMIIBCgKCAQEAs2Fe371RIvkZrnj3k7xFHwYMzKu8rNHxMOnUy/OHc5Lm\n/XI/Q4QxrKRGTHydPDSKocWAa/PdXNQEx0/ruUDGXFOVJ5M9Xz8lhrLU8yB2XnhK\n7wYIth5W95eg4tVjFiNB6FG14cKN2OC7M+4Wb3CVdN4sotvvNDyCneBQQnbz2ibd\n0iKkXEJ5dESrXskcbVcBG02bm6Ef4oxhkXBzLdXwuaC6uYArlj0ZQOyxDWmus2nf\nb7ubiUANbFt3SAIrd+yrM0FJ++BT6Zqd6IffxMHbvRej/pKGVZl83NA5A9CzLL8w\nPj9xcMFC3/gqkRMr9qRmUf8YinsELhB572NQri5ORwIDAQABoz8wPTAMBgNVHRMB\nAf8EAjAAMA4GA1UdDwEB/wQEAwIF4DAdBgNVHQ4EFgQUOBQt3XbhiYPHNmBZ7T1y\nEsYNvGEwDQYJKoZIhvcNAQELBQADggEBAI28mbVdL0urTB+BvMHIjpfisDkgYIO/\nBKoZQL9NgcfWVFHXfVjaXfD2lKakDBRi3WbNZ7eIffWWv8x6kiYGs5NcglRAp+eH\nRjX6sKurIMoAkLw07SWxrR2ndHh9ke5BaR9LL5dBXP9AfoUBtKAdpGbSEUXJN9FX\nyLoIF8Kt0LIZ7sjb9kAdLcABSLmSKncZCtBT5qhOnEepj2Wc/cP3XUnRbKR6dV0h\nZYi9efQs263UIoFC2Si2wnFNElrT7p+brcjzygbrtxhhahESN/OycvCXYQ9HJqfP\nX3Up+3o6PxQNiBK84GN4ZS0EFLqH9BAu1Cz1/eyvANbShbQZi5NgX7c=\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "535252527ca3862c5af5e123eca104cf31c13a4c0569c71864146f8b1896b876"
+      }
+    },
+    {
+      "name": "certificate-rsa-2048-b",
+      "description": "SHA-256 of the DER of the test certificate of rsa-2048-b",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIDJTCCAg2gAwIBAgIILgom+gNG9mcwDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMjA0OC1iMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMjA0OC1iMIIBIjANBgkqhkiG9w0BAQEF\nAAOCAQ8AMIIBCgKCAQEA2R5bxRWofaR1kmu4sObTBuB0SsuHbvZgunOlOF7rmotw\n9Ht7XLfn/7rPeQTOlnPIOUHIdnU4TpuZilR5Ghx8ugi8PeouqKyRn7k/asztUS8l\nMkjBuFAfThOYwhn6jUIrXHNPjHZp/Y1YGo3pFCwzb3oSkHvmZaSX6SFG4BpMQrnC\nj7mz+xnPC1oy01OIKqe+K1vPJNK4eOo0MfLbL1H9qXG2v6alZdGlKuydaosiWq8u\nX/VDA8ul2ZdFIjB+mul/0yMS3ZQk28lYru7DyjNn2YlUAdnRYXPXfJyI87sIXwxT\nAx0qbwY2KjyYZxYUI4LL3pg2bx7reE8ygcxIRWN6VwIDAQABoz8wPTAMBgNVHRMB\nAf8EAjAAMA4GA1UdDwEB/wQEAwIF4DAdBgNVHQ4EFgQU4Ngsz7efqtNKWS/tYbVJ\nSzthzhQwDQYJKoZIhvcNAQELBQADggEBACTZ3nQgV+LhC8MCllN65tnQ88l8zfiC\nwNtqaeuE3KI4LVK01vmb8xXhvRk/sj+MCM+2Tgi8Q1KNFByBzOD9PU5ItnrLx6Z/\nKH1KcPaqIotp26tg+mtLijxneZkzVAifpoEqJbm4maTyK2GTK6YPa1q6Mb2HN/RQ\n0LUNu8QvuVdWz0m6z9TvUA29KLMZ5vVW9RoZ5NxmgSN9tR+o5E4HvvzX+cfbEORv\nl2jqajrgasv61FIcoA9x7g3XwEgYICe1vhlx2geNfV14q9bB6t8iT9NWQaQfPjjA\naZtwyCVMoCxU0i+xIgmkEfHfY7z4+MJcqNYj7ntaP+od1Eoei/FVA08=\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "77a09498ee4dbe774d270268075928d7b1ddd186613bf5d1d457954360019cf4"
+      }
+    },
+    {
+      "name": "certificate-rsa-2048-c",
+      "description": "SHA-256 of the DER of the test certificate of rsa-2048-c",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIDJTCCAg2gAwIBAgIIdat32qqQt5swDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMjA0OC1jMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMjA0OC1jMIIBIjANBgkqhkiG9w0BAQEF\nAAOCAQ8AMIIBCgKCAQEAwiCpiY47hHy9I9sNJl2fibuAmzlgxftikPDH3iVZXJf4\ndSMrH4pL5d/1PmE6Q8Vg66tDEm2k/3xd72La3ST/Q3kYQm+QvaMJ9AxEfqGXfx9/\n0XYlrghJe4HPU3c5d/58RyBaAGPRXj4jnvQpN1b4djmXuz+a6uq4KLHQKz4z8Shq\nwNl70A+tByK/CHNeeXYBKtOCj+nTXzQsWUNoRGrxQC6sIwX7Brh93aK5jBHvxVHa\nyBGuRi9UK7rGaWk7koJCkfrbkPIreHEK2BY2AdHt5i7BdEqDlf11zHTs5LnW5k09\n9zrNXktEb8Nc7c87hzApiKYjTZRZCGTSPW36hJIcfwIDAQABoz8wPTAMBgNVHRMB\nAf8EAjAAMA4GA1UdDwEB/wQEAwIF4DAdBgNVHQ4EFgQUCz7O5PMybt3Hq3Pk4UKv\nYuzyP9AwDQYJKoZIhvcNAQELBQADggEBAH0RtxPIJWdV5a8ewSAFc3TLn6xx9xpo\nXCkViFxkO2e3aOVGXtRpn5Bn36pyNtWI1VEu6LBKDXj3xuSJi+vH3KDvp/a3bFwT\n9faa3+3Gum/2vzeHgPjzfxfu7ej8OKpHEEH3If83GBowg5EQc/qmf9CZ1XP6jOKf\nlXyIK+Jk702yu4d/+yW9KEqE6+KAYLpzM/Sv20pLqhu/H54HR5HEO/NaAjAaAa1r\nEsqp4NCEUQWOlQbOvitSESO9s0tHJyh+SoW6ntYw504d/8MJQPqCBjX3Kq/uiBDh\nflK8WI2mJzjIui1QZ91ueieU5EChiNraVliQA88HeoLEkxoJIiNr65g=\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "3df0ecbcc543dac627e41532cddc489f05f5f06a1fe46a797fe5d31ec0fb5b45"
+      }
+    },
+    {
+      "name": "certificate-rsa-2048-d",
+      "description": "SHA-256 of the DER of the test certificate of rsa-2048-d",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIDJTCCAg2gAwIBAgIISCYxBFhz+g0wDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMjA0OC1kMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMjA0OC1kMIIBIjANBgkqhkiG9w0BAQEF\nAAOCAQ8AMIIBCgKCAQEA7tJGhjwlbdK9iAHzkJJafqyWcjG0Nd+scQDYRke/L2ly\nECEEwJPXTsXQ1EAB2t7c0Dsi5tXMCcdRaYxbVCZFB6v3ma12waVsmNkhlHoZXgT7\nmBilar3Tr7hBk/DmKfp42Oqn36cdPFHG2eMi61jr66L6G+6QGVr2eBe15s4/USzy\nmQdnFLs8Xv0u3tklmrmA/dNJyz4gnd1ZcJ3CpJLO1vnryuBAQyUKxIZqdzbojpf5\nG5hOs1GQ2eR+ie09A0uD7ubCccsJqoUjZN3brOpVtLvPdWhLB50mJGvCI4EJ5SQg\nx3+sRUL4gwwwyHH9WLkIvIMdoA+9L3xk0ra8Bv4bBQIDAQABoz8wPTAMBgNVHRMB\nAf8EAjAAMA4GA1UdDwEB/wQEAwIF4DAdBgNVHQ4EFgQUvzPDoNV5zVMC9mVVg2HK\nU4c6Dy0wDQYJKoZIhvcNAQELBQADggEBAGlXunFhTZAQV+/gzXQWxCM3wGWsn/gB\n7SIiXQygjerFoui1N26acCrXgoGouiScw8ZVqYtfqgFlJce7fdeBL18VITSa3V1q\nSHXtJvuW30S1OKUQR4SVlUMbTogihibWH20PkgDTD4Eq0y+RMYbJ5CdhuBfBd4OL\nKhz6+bFSr8p7ghBAzkPS62yvAxBIqaYJEuSV/mAaJLmcyvxyUhgIHOa47gLRVdAf\nAxOMNxHeHCCFcuRv2zfMrccnKka2aS5wMJ5mZM1taEKN1iQslrKicbkLFo+sl21I\n/Du/TW5VIdammaXPcSyo3wYyd83BMzIyTEtcNAf9wffZ0n2JerGTJCo=\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "616ec2efc6c7fdc927080defb1953289274e37b8758574fd9798c667fc4669a2"
+      }
+    },
+    {
+      "name": "certificate-rsa-2048-e",
+      "description": "SHA-256 of the DER of the test certificate of rsa-2048-e",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIDJTCCAg2gAwIBAgIIBaOVfHH7dOYwDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMjA0OC1lMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMjA0OC1lMIIBIjANBgkqhkiG9w0BAQEF\nAAOCAQ8AMIIBCgKCAQEAnpbv+VvKE5bOJC8SRFuIb/oypyxWGOlmEVvPRQcWheCR\nLflLYb5heah+XfWM6JjmsAELfKDviEEoZxnpAxKJuWCHZ9ckIPT5FxHZNBC2jqz0\nBxL9h170cIC0oCAiKvSKXETr9vgTD1F5niUo0mS9TMmJyakuB9fIdQZulrvzFLyQ\nHzvRjxPlJIE3QWRX+Y3NjZZY2UETBtJZwg6qp/ou3EKq2RBa7uFjE9OsnpT7+8aP\nSl17UhfenCRzshulq/xtw4HA0RLZ+dwrefEOIvwbBaR2l3led6TXjKn6Z45pNWOo\nihLK0b540kW5IYxfet7XsYS1DZgiNKqMCc03ZndzZQIDAQABoz8wPTAMBgNVHRMB\nAf8EAjAAMA4GA1UdDwEB/wQEAwIF4DAdBgNVHQ4EFgQUHsOz9CFEeJPByVt20g4N\nrnBZd9UwDQYJKoZIhvcNAQELBQADggEBAEjfvyJJsTbS8luH+XGWZGzjR1czzucB\nS8oEGlWtEtggxH/K7FCchqPJpNzcXcTmn/68TPEfj5f98aS+5kaHVt2FS8mT4fga\n0oLB0MQw6KJ8y1Z+D1a1Dg/gQkgHYR9wRbzODqSLz85jm07KvB5UDJW6RW3TNS4m\noOqOOoY1Xgau0v9QrR+e4ue4UeSGtcaM1A2FgvQ9ip3T4NZGaxSPLq9j6Wc9VyvC\nrckaymCoHhAYBZWeBnwOoTIRkdtq5oe55FFJzXxUJivu5enDdZNZnsHXGoRc/LuH\nWMGRrfPmQnYJThcxlWlB98+Pl6p3xRts4rY1PWnyE/7QY6nCAMhnbTI=\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "0ba09c190b6eea845d0d4b1f1e50ebef0f3b2b83121d907206d1aa0e6ff79977"
+      }
+    },
+    {
+      "name": "certificate-rsa-3072-a",
+      "description": "SHA-256 of the DER of the test certificate of rsa-3072-a",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIEJTCCAo2gAwIBAgIIOju+zG1hyr4wDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMzA3Mi1hMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMzA3Mi1hMIIBojANBgkqhkiG9w0BAQEF\nAAOCAY8AMIIBigKCAYEAtNDWin25+aVWo4aZKuk8LFzIMUIIxuJpdtkckSISa6rY\nO3cImZfNJFF240C5CcMdSP5E02N/hPNzaYdOSgQB9gj28ljEczcmeVufbjpAhdDS\nEXp30DcvVtOi+tenT/JpQhY8n01/6tnZ78FKX+8fnzXIXaIy1CW5PwKz6SaJqdfr\nfJLs+x4Aw7Pg5gqF2IRknHsbEusskEAQ0r5luRvDE+RrNMceeFpkErW5kq3ly5+w\nWA9jPeYb9D9PF2ZNYe4oKdQc+/Tr3+hc63eJc90U+vFvkAlLoeCMDYDZeh704VvC\nMAlsNkRgGrGD7Bx4hM8kF+CQRYCspcnYU83oM7fnVO29HKjSN8qwHxVhzS3zTXjo\ncB7kND+JNulsED8ufQpi4ywC+YlAZwphYBJznkdfrfdcxt/w0vGzoX0Y0Q+AaV5i\nVQ4jqe1OPN043noLYmOD+k8afXVEvpMWRc2VIv56AfneLLaCPYUonk0wmfKB8Szr\nxNkl7Dm2zAYOeEGPd9zbAgMBAAGjPzA9MAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/\nBAQDAgXgMB0GA1UdDgQWBBQwoWy7AWM9WBdrcmxqmRCvvAg67jANBgkqhkiG9w0B\nAQsFAAOCAYEAOrFklt6rqwDIjeUFwZz3Wr4aRk5v2T8cAzmW4fYEn/E0imu0fXxc\nTa9qw39x+2liafVCoOD4phoobblruutx3BddFHSD1Iiyuk8Xlj81pXWEqhSdlJGI\nuewY3QNYHNpEtNhaBk2nDju/2aReMv42F5d/VE+V/DyF/UZJrruJtsBR3e2yv+pU\nPkXAc3cTHay8WlO1z+hOOo6pM2Evz2sOXAuagyXl5308SqChPRQd/PPX0meRQxHS\nr/XIWqLSNX+gk0W5dYM0k6K434UYJ55wTkks6sHVZyPaIkl3D9pyxvtFkcOtx/o4\nMnhMgxe8fVaOA5I8WtBDztfUhpRHwrwCl/VjsBvR3bRgticpRGz9S9gViic92dGo\ntT3U3BrioYr+K2ARtIRyYj5jqc6McjJ+KwPHwMoHLAM0iWw80IPP5sylpPSK49k9\ngJAAsZ+QXpNSqhbEL+H0V3k1W4kLW2FqQyneENJiC0bRTZRFA8QfqY/LwvTIGFQW\nKh7NNBRx+N3i\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "225e7884f2de46a513f31c46275745cc26d76cd9a7612ac6789a9d2c63b61d9d"
+      }
+    },
+    {
+      "name": "certificate-rsa-3072-b",
+      "description": "SHA-256 of the DER of the test certificate of rsa-3072-b",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIEJTCCAo2gAwIBAgIIUl8LvGYK1mgwDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMzA3Mi1iMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMzA3Mi1iMIIBojANBgkqhkiG9w0BAQEF\nAAOCAY8AMIIBigKCAYEArJLkCEk3QZZKDg0lyc7KT6/9TVsJCc+asHrbqGmOflh8\n6bAuQzRfRpsbPqqeLbEdXDjUXQn4wxAX9UFeDuS4SmdAl2A+CVordqqCAtZwbWj9\nDigoxUborIkUDBk5aGZeZlMCoPk1pq529m6C+0lV64D3UZe97kwXFxemNCvKQi97\nrrxtBKHAWtVPCZ5FPHWgoDHIZJSbfYeVWn5wLog9P2Blnofv4vmzgh4Bv2c3w1qS\nXXHeZorjCfGjAyQXzYYD9vltF29bVBR7ifBfORJYzflTu3nePbkJTZ6FkubBpP9i\nfJL2sy9klrBcs1qErK6qPXY6tYp9bJywYkRTy0Rl6UHvUNP3uQ9z6PKRuIF2r0Rl\nPKFH0tA15DwOQLceQSJNaNz0KFqlifD29M1wFPlHa5otK7Fo9Wyumev9xDjMGLOA\nzySeLNTIm50BjHowmVpUekcFFxO1bwKEa7WGCia5FvKAgNGQCbtjcYZ3qy31x7pe\n8ZDSvJE8cOCP5adsry1xAgMBAAGjPzA9MAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/\nBAQDAgXgMB0GA1UdDgQWBBRiYUhZ4lgqX/mBW9z2/qzojrN2FjANBgkqhkiG9w0B\nAQsFAAOCAYEAaLyprUonVv2U1kddgktr20OlHkZiZWTiqXmQVIy6EZEilUisIPrc\nlWgs0lMsyFV9ywOIIVmyhv9/1cqmydyMDXz1BpYYAF3E4HJJfDtVm8qlWrxAqGfL\n43C7Oz2yJJ7hf3vnQAW8fDVqztohdvy4p4eTEs3J2JMD1tdBLO3c6d5YoGU83NQN\n67AoAYwa8fcXZmvn3+yijgfgdd++CBl19Nen0pBmalxY3ULwq5SX/Q3hIj14EwOf\nri2tYsTDhmXIp9iDD2vQZqBnot5SiE87LESGSRY2BXPhBJ/myPfhgkzhxLI2APGr\nA9zdSQQiKAoR4pwxY2ljuO71e/zBLNHCcBS/WSMTaJn8/zTskpbKeRQzdTJa7c2z\nwuVwyyg6mDVdoEtRauhSD3b0ZFzYZXXdH/vgVrCARQS3HSXXb1WPPBsZX3nquURN\n1BA/44uskz7S3316kmgEhg28Dc4p9rt3MBz6pbE8k5EAh1YLIQekzTXnkEtmx4ED\n2RuczU/Kt7qs\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "7fb772971ab692369f2d1c204e35d9b412ef3b88c98d4a9344af2380efec8133"
+      }
+    },
+    {
+      "name": "certificate-rsa-3072-c",
+      "description": "SHA-256 of the DER of the test certificate of rsa-3072-c",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIEJTCCAo2gAwIBAgIIWI+G/SbqEmkwDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMzA3Mi1jMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMzA3Mi1jMIIBojANBgkqhkiG9w0BAQEF\nAAOCAY8AMIIBigKCAYEAnqR1PoE3CQ76HNYnX2O6PrllM86qjtHaZ5atf1bryRZm\nLwK+AaAxCcdgZavb6Ef3t0ai9sTYZKOT/bwLkVoznzbZfjb1Asg7AwChBaqVG7lj\npJdeKy/BO0p4yLBOrMRJAfos5HNh0rRBjoVBCaY4x0g94GxAoW6YxDVGzgiMFwGV\nSGb43zEXLzAa2VRC+rNTZ2cQ7pO+839oioBbuWs9V+3KA4/HCBg3kdh1/vE2vLPU\n6+z/MQMPOdXjD951VUVn/7tvO0qUBO82PCP1QcL/Eh9sRqLrhwCaaqlZjDFOGiyR\np4MqOxEN/2ehJ1J+MD5laPeHNmmNGVCF+37Bah8XqMUYsi6EBRyTkb0fBuobR1YF\nukwdVrBM6chNoITX9y+lzOAUmbrdUi95tNfuUdLDabuxRoYLgX6XlfW1mieLnJbM\n47vZ4ZvpVLZ8l+cdYWYMj2jAYOONkbqjW36sW5njj7ApRANCJkzheoYDfuMWUPPn\nSAa8qMqQog7mfGY02yr1AgMBAAGjPzA9MAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/\nBAQDAgXgMB0GA1UdDgQWBBRRpMbq0clJq0JVwmVnECSAzWtw4TANBgkqhkiG9w0B\nAQsFAAOCAYEAbXI/TXyfxHUklDLfnzzL/A9N3CBEvHGtoIvh2CTetNUO51n1IcYX\nJVhs1ITR6bqiIqPMX4ggo8lZj5n8kPef/22SUNVs0wLZAV7zxfoMRXCFKRFiO/DA\nJVXavD4mselgeco9YIZXKwr2+LTXbWj3tpibgkmyry99ref5GLjOpzdZDP/lQPSe\n/lgpiSaYc3i6SmPgcD2KOWP4mvdIWRWcIjStpcm+JT0WQ9iw6DHfFKeJBFI0ktHZ\nAUZAzQRuiTzC/bvK5uinAXXKbfVd6HZR5o6w2e3WjPls3/vA9dpuWoxCBd9/7ivy\nFKllP7VwX9BFCMQtEYyhsOyeu0Sg0U8nmGbXsdY/pRJOXic0jTyQG0eg0vZcBatn\niNQLD/uleFMhid5eheZIeSxMS0LMJMY4zir60nCurbed2VUkUIHZ9P+xNXAS6pll\nhesrZCxCozBWcIbl9RFUddWjtZ3kmTMMQnafmysUys9vnDA78xHzFUtQDs2SeMzs\nH8ebFwGktOG2\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "d764fccc327c155cb766e39914a192dc8f12d8b1f7b99dff465af482a9db11fa"
+      }
+    },
+    {
+      "name": "certificate-rsa-3072-d",
+      "description": "SHA-256 of the DER of the test certificate of rsa-3072-d",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIEJTCCAo2gAwIBAgIIWzoihf/8rgIwDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMzA3Mi1kMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMzA3Mi1kMIIBojANBgkqhkiG9w0BAQEF\nAAOCAY8AMIIBigKCAYEA18/d/EsML0qwDgtgmz7vvWOqAqwcQlhvabXFm80TFhiK\nUPRMYnYCR9Gr/NCHSPcapG63R0HKyasc32jYBMvBKSPMR0101YLkBYl3oxkhb/WR\ngP7BkGb8lo57GjX/ZC5wj59aCU5u5zFH1CvLD0vj8y0M+fJrGKLJxtdzOYeU5V5i\n4RiC+IRy44cNy2+yWxuwsbYbB38qMnnXDr98PvBlh8LhUZAysv3m9QatDxQ/+yhu\nZN1RF+2hZALkeCcrBU9rgFp6G/kkQoUDBPj2iZaWBQSjqaxWB6jEIQAnZnySi1oh\nBt9moMGmxB49cGnnA0xjdmXZnFUfVVUyiViBwni6+/RKeanQRzVU9QHNoTZMIm18\ngRoOj+8Axgo3oeHb5Naq7nfjUjSmqBUdXI6gzpidszwf8Q02QX7wUfKRH7Ep8vDv\n79TKtZtw4iYJ0W5McGQ8ibCmF4nygtQHKSUcq/lBk66WHjll1dyHxHrd1P4WFBQY\n2VdflprnfKBBpSXJp/67AgMBAAGjPzA9MAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/\nBAQDAgXgMB0GA1UdDgQWBBSFDgy32n6QXJQwB0OVNJmq3m1/uDANBgkqhkiG9w0B\nAQsFAAOCAYEAfxWODLhrFTmDn0Xqyaw994FP4mEtk+44ZDut5rw35xUNftica4cU\nNMPhh1y2S8X8rBFFHoiPihGkXZS9/06T/whiPoblibrlFxrwKqtt2OHaJe8C+2v0\noYvdK+ieMKvsEumHBPWlGTNPjTHlgS6GMRqsE48pBQMjXMU/TU4fDSykUW0DJitp\nTz6IiOttKldb4C6SdPh2IZII8oO0GAPgv+vs1AQ3CLjTQmHC4ZGOucXRBj0Ig7mM\ncih2maTmzwf3cuINWCfk5e4E35WiVaIBhfICCf7AoiKySTN4YEPAuY/pN8zYmOXL\nmyqbvHr4CtIaCJr9CQJGjlpKu1aBc1DbZ9b2pHJ5BdFN5Vlv2vC73JOf2f5FCRO3\nOT3+N1GHHgT8fXFb1JKAHrnTocmcbhRc7hFmSoJRpIQNbj+rC5JF9wSOSMZjTG1N\nO8Zm1ynxNK5QODINMMrKcPsImfpKWCMklAya6raZ2B/SoXyD8m+zI3pIWGDZm1JG\ndaYjtO1UIjCM\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "615f56ec1142cc3c93a2624778c4e1eff7070a8da937eb0388a9d9726c4959da"
+      }
+    },
+    {
+      "name": "certificate-rsa-3072-e",
+      "description": "SHA-256 of the DER of the test certificate of rsa-3072-e",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIEJTCCAo2gAwIBAgIIZIwC+kru7sMwDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMzA3Mi1lMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtMzA3Mi1lMIIBojANBgkqhkiG9w0BAQEF\nAAOCAY8AMIIBigKCAYEA/AXontdaJsLzOpZUwpJwFlStmJV2l3z7CciSUYByd67L\noXbFA/SxN1LbVrgmL34pQxKP/eQ4IntId+nyzmuI9rT36uh2IS1Wo9jYPuuhu6eW\nzYCm22op62a6tFX3T8AS3v0FXKjH+5r5NE/NBX+IwT2Hisrt6SeQnfXm9PEbkjtw\nGTeU88IoqSXMIPtuuRZ4TqDThhFfMKpLT1LfTaU6P5mJt4L1yrRHnKneWfFf6KTH\nAdNXIq51xl7CpHFWBYBvj4455DTdXRRHD6dot2l9jJfs+7qCJAU3m7BwY6MBcpo6\nWAks2ylUrUS7GVUN/8a0JHz9lz/DE0HOV8B/lZHqa7invJ7pZJESONrhIBY7EzuB\niTYbihuopVmaeOH6qH0uF8QXmmRIxB/6GCbwAOoxAg6H55KyPGkL06xn9JH+CBJ7\n6RJHvK7O3I4wCzJYqklc3NW138z16Af/DpghT8a1mfvHDMTEDRu4vE5Kj7rVnVdw\nVOiRYjylEoMLla23Yy1XAgMBAAGjPzA9MAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/\nBAQDAgXgMB0GA1UdDgQWBBTm8gN7fUtNeZsOH4u4hfhcX6y8VTANBgkqhkiG9w0B\nAQsFAAOCAYEAcvSKi64ai/N56ILT1rEnzPsYKGB5jXZTs4pczwX3Ku9fwJJYeQtH\nQ2IsfGROXf34hZY6ezvB6ZIOp668mYNoIETRY3Cyn0YlaUkImLVscPs5NysIJ956\nYqw5U4kTQ2viNi4JwHgOEzCPIu1lzELAL6DVVhiUeaJUEX2u3gJEBo8HVBvHlcAJ\nqK1hRefPQaEPg3VXYcxa0Slm1DJZK3154I9zO3xZiXnMeL2oVI6O4AaqUqVJ2qSx\nUw+27X6aEKnX+zkKkoDT1tc/Wcx72md+deKslVgnLIDJVs1tR6SGKVUsZndosIuS\nwvHcuerJHT9yeXMDT/JWTEVTzrdGpgxyeYKcUTjK6Dgfb1t9ImFY2pIkj2nU/1Gc\nK7e8K+SmaO4aEq1n94wejysBAJ0E0/6kDJvZSaIlPrBJHGajt4ybRovZnJX5K4lh\nJ72f+UavPUtVD1e6sUIDZqGq1OLIsCJTuPvxq4fjzGqN5MRKu9Izy30tqAKLkUpT\nkXaoOjHieV8J\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "93c279c936a100537e17ef95d814d643cc8c46f951e9f671303d0960ebc8db1f"
+      }
+    },
+    {
+      "name": "certificate-rsa-4096-a",
+      "description": "SHA-256 of the DER of the test certificate of rsa-4096-a",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIFJTCCAw2gAwIBAgIIIa4Vr30Z5bAwDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtNDA5Ni1hMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtNDA5Ni1hMIICIjANBgkqhkiG9w0BAQEF\nAAOCAg8AMIICCgKCAgEAt7jGdHZXX5dghnBblmI55arM67LXemjktwarM5lXOEep\n+1U5eKiM2GEZbeERXdC455JlYsH0+a0OHnIxJQEEvYOGcM3LW/i0qHzFs8T/tsbZ\n4FPV1npJWvMhdpmAlQ44YhG1VI4QW+KZIuuyUnVxUTVk+eIZ85IHOcbifF/g/fKA\n7gpb5cP4sF+wIq+YEhAPlrSN5PEMogUAGUmjqM2VeMfy/N/tg3oFN+o/WCDoMYyl\nP4TT6il1MqRadamqZybts6XNhTLABh+ZXdJNGk/gOVbqh6kzyjpG+13TCJdzjA1M\n0ADWqRBdezU3MdEBEHMA79jAFKmrw+dTi6XkBCjfxaApPMTvstpYwd1nH94V6h8A\nIpw3/+ZokX77XQYaGUY/m9hGWOd/jo073cGG4eV3lo9O1s7hNSmjeedwrUlHRRsf\n1znbFrfQCXr2z6h5lclBylGWb8Bgmc95Xd8lWD3VEe8mTSbBQl8pyoDcmPv1wc8u\nf2xDv2lm0dkvNh+H4IXM4KbJlzRr3uYFLHaJV1v+aKl3SJdQvkISMmqBBtXEaxo4\nsYqpWemSoRO+8jRSWy5AGCPF+a66fORt6W5lqwKpInHRIqJ3en/ec3/qf3hQcLIk\n0SeiGswKMFSYO7Z1Z3/7wdMrlgoG6wpwz2vm7YSFYxFobgDXDCYEE2+HxGVb19MC\nAwEAAaM/MD0wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMCBeAwHQYDVR0OBBYE\nFBoA4Irfo5Gwky9B/kvAipt3uS2KMA0GCSqGSIb3DQEBCwUAA4ICAQBYJWhYzmTW\nEJGmEGmeZJESZdKid1qCqDgGM32ZBMyObNs8DUI6DBJr6H63k6EEl2h9xXOQs15t\n6fil6tYj1YpfX2ixO1M3jzb4b+tc8MztQCdD5g+2ph8z4sR+cQbMF0zijD8ZFD5C\n5UdCMjTcW8BQyEoAYoh1/+ZVRfaKKAQby3xSLP5m3WEGhAZFmJfu9BCxXvl1nLjG\n1XMpXWtrOtSKNo173UIIkqwNF6/VOVVBElpW/iyYhIOzInQ9r5ofsa1gP+2CwY/3\nFXFLlPhDzoIEd73sLsszYMGVNwOTfjrKzRLIbtTe+gCuNtxCzKrNfal/g6C7rVRX\nDqiA245FOsEsrniBFAGS0XPPQFMB84yZYGrzYGt5fqzoUkyCj71LHPUvWtIlEfyM\nZzGIXhZvD27Z+JtiOSGF74oGRcJ93L2wVxEPrdLEc1+V/+61jCbb8wEghz4zBD4E\nEDPq1la+gBK+9rJArYFBSYd1crtfvL71jLzmrlH6IQwpaktsVGbG/qaT89sBSy4t\nB2EiBRqUPfY1sMK0jPL94409sodjZPavp8VbcyZeHU3DuxRyuB45/i6iFasiCDGn\n+oer+kr6Tt/sWF92FwNCyM5fQr3OJ8FYpRUHMI32NHLrvsbZUIi3lEarXfDPXXNj\nyvSuXyLvd8DR3aBBy7YC4oePcGLuhG03gQ==\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "5b8514fb15405c3dea20b9cd62e793586206c2f5cee77d2c2469c47ed6159eb5"
+      }
+    },
+    {
+      "name": "certificate-rsa-4096-b",
+      "description": "SHA-256 of the DER of the test certificate of rsa-4096-b",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIFJTCCAw2gAwIBAgIIS6WaSatYtPkwDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtNDA5Ni1iMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtNDA5Ni1iMIICIjANBgkqhkiG9w0BAQEF\nAAOCAg8AMIICCgKCAgEAq9sBexbePUXI7nL5ImPfSlJr9UNDJ8auTMHIDOzvJ1FZ\nZvABcgifFQR3A57cHbFI2fDl3FrqE8pYyozMKhLZ/jXX2Hx0LwX/8zci5/qldTpv\n2dZz++T5qBLG2O/3kYBs8g8SSfAF63X3AYoDOqKFkQPAdYRWijx4YcH5wZWTeYB9\nUera06Z4f6lt5v1GlLEs+vL1f0xgnt4q5hVstPunaJ0exLz1vIXDZVQjyJ1jKtbR\nSMUjaNxne8QW4IJpi+JGcLFA+8jApfwkgxlSzSjUkf9s+DVSNRuby9/H97si8IU6\nC63ZHK0msBMJqztHGp5PdN86zTTIytfnpuAhu1UyGamd29zDZcbmO+LQl0UxX+Hl\nm/4sb+iQiMJjq6ErblyuGnWV1pV77WTqgQXaAzZEnAi+GOnWP4mVeOSV7NEhPlni\nI8cSKMksaag2lBmlZYYeU32TD5wn4UwvB5ZTB6Zy31XzDY5HKcwopiI/UGz/QiIw\n5FlE403466WS85Ke2auxZD+rOJW17WOYE+RoQNzXexrqDpQ/QutNKIluoENEAwhE\n7C90agN7yz8Cujngx7+nR9dBVVzcSSFPu2Q9XTbwvaFpEgiR1ZP/q/6dKAVaKkgl\nVqEWeI9KlkHHYi/ikDGoqfm6ICh1PjIZsxLVE9g4HTDQKpXPDe6c1RT+3zRz1oEC\nAwEAAaM/MD0wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMCBeAwHQYDVR0OBBYE\nFOD3eqSQz+tSRsBknf7Yq60ifPUfMA0GCSqGSIb3DQEBCwUAA4ICAQBBNrDy6RxQ\nlDBBOAEIAAMihjmJvtw5cvAZ/qafkYQHwuzKtPGNRKabn/n+IBBwzmKNiup4O3BU\n5FGNuD2sZKWP45p/eBLNjYDRPQhWi6+3RCUSEzsitlbXLu1hrGaDUiy3/tlsCNpf\nbWI1e3Z1dPetU43aFTZbkQNhBrJpxUosOptTATmVdyiIaUnpNv5Mjd0tf8n5BILk\nzjMoeD6ZKks4AnewZPMhltXwfCr5/v4QKWcES2a9LtSp16rnoI8ohoq0VrEQvwTB\nUi2FsVrD7QdpDybmukZLJ99C20cdHzlFSwQwLKMqykvjIvp6DHKwlF1samLKsEo5\nlUxUlsiatjhZEX1NX5WcMU7Q1XA9MQGAAJuT+h7QKDc8rJgYmxkM3UQ30RQ0+MeC\n6Tp+nmUzDp5iBLoG/a5kF4SpubYxxya5jXbGZsCCb9kwYayEn0YhW34DUpzSbxfj\nVKVvoDFlTboAGmwY6NxvBlGrihbNYqp2aTMmwoEVCppyt/657egIOAR+tUGLzNP8\nqyQcYLoNL/OgocH0OlzupE3IodmL6p82ImJjKxQJ7d0NgyF9nlleprJu9Q8bs5VY\n41XdYkoig04ZKEvFOkbyzlYokuloFZSD6Ptkcmp+LeiOyQHGXHtDXh6Ng0YMA5Hj\nooGCbSfu6BDXosjMwu3x485LOb9SiG7ncA==\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "c047e6bd62879860c726446097bd7dc0cf0e5b4095a6d7b9f7384357c682e223"
+      }
+    },
+    {
+      "name": "certificate-rsa-4096-c",
+      "description": "SHA-256 of the DER of the test certificate of rsa-4096-c",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIFJTCCAw2gAwIBAgIIL0HQT9uMNFgwDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtNDA5Ni1jMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtNDA5Ni1jMIICIjANBgkqhkiG9w0BAQEF\nAAOCAg8AMIICCgKCAgEAt35P3HNP2gJfTa9ggZY5mTRRuHzYbIYO0iVLI2B8rUNl\nFY+Gc4glJ9OUzCIHY6ILWSU0rtdlZSADDpwCtHMOJGtAKf0gRXTHFOSgacZ+oY2a\nusqC+fzV2I7KapittfeZzuEtGCCh2BYYyDxN0Iao9zu2QpzkOzYIrndtUdy0PQrg\njKUDqXZSk1t6PCwKI74I7V5Xc82op7bx4IicmOqQYfK+V/Z6Qw6qjCy9zdTnUN1E\npbVEWESuPPP0cOxGMeGvmv0Or6ScEmzvw0UjJZ9pCkHfVM/wNtkVCGTktbzDTAMv\n7KT9cowURQJyv+WLAnc0ktKh035X0tYKfJQCDGneK/7n6UeVews+UniXii+5xC+h\nfnuM9x9L3aYYV01dc+LGPmPQv6jN3XgEr1cJASG/CIjFcKjR0YFg4vY4AYb4I3//\nbWDCyyX3ri1AyWkIDBdtpaFDu47r2lmbMsvoBWbweFhwpRhXBXsAWGaXRil/QeMD\nmXtPzJMou0XPWM7Si+NJdhgC8rHou+0Z/p0Y2A7XBycJu28InBoTru7vtfB5+1fN\nGK71nwVUNez18Dogl/ksL3/nf5iUA8BwkEnKwC3teWCz0hELISa1h5rN6vdMTjkW\nLQMOB0GarNOupg095LN7Uv/l5+g23/mMgHYqjfpCm8otofzDURolonWb3AHytUkC\nAwEAAaM/MD0wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMCBeAwHQYDVR0OBBYE\nFMfrLo26zMRZsMkdOQTr2BIO9Md/MA0GCSqGSIb3DQEBCwUAA4ICAQCDbBTwIJ95\nM9/deQ3yKpxh84+u62qY7vua8qb6UymvL7SjinlCEjz8KZxbOrEj9eOawXt+bX6Q\nA/ADDp9Kd1IHf06iv3jlG97u6E9L1XYhHV7b8V5RH8a9QQ5KVApvf3I5PSVMN0PA\nlFBzVqOvSuD848d6GJVh7g+JlGLWPgJ4MT0rrt/lrdxpYIbf8gBt2Fpc43LIYxpl\n/0lBBjv/VZ2Ewm9k0QG3RUujdnQh/i4Ftd9pmGR0dv2WVwCQTknxT44Xw8dupnWX\n1psOQvtvZw41IjdZ9ciIa9kHOjxGsNZv2xpIdUxJ4UskphagRVJRl9PT11TKeAV9\niRnOcsm9p39fIqHidQtSWOov8ffh3x2HRLcLEDkhGOylfSGkhiHawdyzGY8ojn5g\nLSunUCPsw8Xjlr0ORkukJVuveyMm4YHy2OVuv7v/8y6nyEgX7emcwYs8fudlBFrM\nuOXc7YLU9TazUDEpCH+CMTvbJTGqmz2QA+tW7hMCR+VZg4LHsi0gPAFFOtPa8pbw\nEcl1aUfSez4YeYLONVQrGRNhQuZ130wBLxL01zlLfIb48xj4AcDT/F3kaxjlsHzO\nLFdi8apQwMzh/XZoKLwXIxozz3sRXnWCcRJixITR+dA5doTsGDzUU/13MpyCDJhF\nYtjodeYarOdcNMaZu4dLVQQug2vELlLrUw==\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "9b6f0a0e9b60ed8ad2feaebc53a1e47a00fe91e7aeb9a721c369f58095e7e64b"
+      }
+    },
+    {
+      "name": "certificate-rsa-4096-d",
+      "description": "SHA-256 of the DER of the test certificate of rsa-4096-d",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIFJTCCAw2gAwIBAgIIS2qSRVC4ALwwDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtNDA5Ni1kMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtNDA5Ni1kMIICIjANBgkqhkiG9w0BAQEF\nAAOCAg8AMIICCgKCAgEA5Fb0d/b4O2rWZZTrhVsm54lZQjwyCK/z9NSxsZclwpkD\nt5kscq4GEbN3HvF1j53fU15CHwCInjB7LSD5V89VdKPz8wcuSzNxX+z1EnSynf3Y\ngS/dNWdgKLVgvzcdZoBNdkPffRvlBd+9vlysYJiMQzrRa8PqcZPyXqlDsUTlsUlr\npHR03X6X3pAAmDdJskCv0IzgL5GkkRwiyuK1LPRNuqTzsJCakhbqz6hdB1qBo6PN\n+gj+4mcuzlUd41A+yw9wBDuHvqN3bmJuSHRvrZIgtEaomKwQXSp6bWxOAgHn3LKw\nNYb1Z/tsIGrzkJ1t7xJGqng9eVz3rafOQuiZU3+V3GqEY7ghhLA9+1lvZyHX105N\nxbeMs99oX94H0Gtj799W3hELFaorihJf6J7qvqyBVFpUBWmKbnkYo7nXmBCLKWUo\nkkF0OJQiagnZxNpdQEyExCSod6SZLoiqpqspCGSVmX0QCuiiR7gSGtiA+w9D7yjg\n7+XE3ZczgPagl0Eog46vqSQ97QEavU60+mgBikgK2+h68e4UEObhIZyIPJyRR8zc\ni0eg/oAmzdhlIGIX6WF3m75Ucev5e2r6iYQjOoufJs4ELrIKKfDItlukUpK2g1Os\n4asA9G0Egiy3hLox/tsBp/CeYkQVwnVnSi3IbnMC5/Zevjn0Z7y2GFX8tydYUvUC\nAwEAAaM/MD0wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMCBeAwHQYDVR0OBBYE\nFNatRU0OElDXo4kB5XVEd7fmGW2kMA0GCSqGSIb3DQEBCwUAA4ICAQChUF0Wbve4\nMsH8Ny77N7FPtJ9qjxJtLjugN1mf2c0ZoodXFK2JOCiQ6z6cKJl3PkDM6A555kRn\nh6x74f+ON3ODPJ00kJSjMUbUnK9gqaytPTJYjglz8icuSqw9ZHyQuSDlFBmsYFfW\naE5O+guaRPGKpG6bix/MvRDAsdazLLpYiF1S8abdR7Kohfw3WdVePdiM79+nXBpk\nTRZvI1ecUfUPtr2heZRNQwa0QWOa2hXEQB8sX6fLG6lzLh+yks1pNLcQInS34oE9\nldEZZ19h2XepuQJmLb7XfMAeZFRYckQFbW5hPwlmIg1nA/3ONsO/b6a70skIOU/o\n03HdS2l0J+yK1gGf7ofARlnqMcDVHQ/Cwta9KZRauV6TpoIW32ro0GlTrV/1k3dT\n1dNBiB+Gea/BS9wzooJdm8logvl4dM4j71Ko6H4Jon0xbXL7lq9VPhVRNmp4ABhj\n0lW80Cl0tKhcJe+QjIr/Y9xNaKHP4Ga3RwwADMJTetL6xA6801CsOiUQttXBrJPR\ntzKzs+698PjqWHWzjRuJvvzsdROAcoYwFqEudwp4QkXBULTmeGCtEn/arMCGsr1X\n3UA0qOl64to0Ea3RVqlOs6Ro0A/gMIEJzTP/JEcbdzmbhIP9l4VgZCkVAeurGm/S\n9bWafIx87PSUzsvHmv+46ocBiZwwB6p/sA==\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "b701e7f00e46b51c3a9d21ac6f7dc92074207de9d1d4f21ba2aed39cfc8bdf87"
+      }
+    },
+    {
+      "name": "certificate-rsa-4096-e",
+      "description": "SHA-256 of the DER of the test certificate of rsa-4096-e",
+      "compare": "byte-equal",
+      "input": {
+        "kind": "certificate",
+        "certificate": "-----BEGIN CERTIFICATE-----\nMIIFJTCCAw2gAwIBAgIIELIcN/cqp3EwDQYJKoZIhvcNAQELBQAwMjEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtNDA5Ni1lMB4XDTI2\nMDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowMjEbMBkGA1UECgwSZWJpY3NraXQg\ndGVzdCBrZXlzMRMwEQYDVQQDDApyc2EtNDA5Ni1lMIICIjANBgkqhkiG9w0BAQEF\nAAOCAg8AMIICCgKCAgEAsuGldGGut2pyKEwoqnm9Ej82b/Ydtcdhw18O5RhEsbFj\nfN5Tq/CC/ohaL5J99uEPSw6g3OlWrbqU2qqEojz5lD7IUn30jzMD/ejilwVxqqOB\nNx0eK1i39T8mzqMzZzPJijCiKvuFDl1Kmib4o9VxFkvJF/Snz+4tAlIqtkRacPlP\nRQiWFpAOC9AzAngRr5SuubUAYIDc9p0eAytlStJS2+Y0pVmV5P6NUA4ZM+2LJJ5Q\nhF2CjwR/FqBJJTXyiy8l3BZPlACloclZWuyk4KrY4o0ttdkovQu/ArXDC/ROlStY\nqYNkXRW0h4VahWPR+KydbQNmW8Dy5FVWnkH3nEdD3ZgHX9WKurTDUTDF4TT8R5Eq\n4/uaRJS6KFjGq/GPW88jO6khT6Zn/XKciRHkNl0Cn90F7c8yeNnuEF1+ouXIPryI\nrQYqBYrjzd8BjkwyFaiyqms+LiLFaFsohgwKSIzF1CJxqUQ/JKz7UzQrqLU4ZEMj\nN3kWNpIBrzw8GvqpgpbWsXBuBZhvvy57VUMYtgtiKHhvxtfryyJ1LztuP1V3y0+M\ng5DUwbsfl8LX8iw7avkCrd8mcxZNQSnlpwkF2IO3rfG6akMHNQGPUY9VdfFrEuND\nZh1MrLGs72bjiSmpCSVXtCdEQV4TdrzN/hr6syWp9CFj9sDPnorvRxWyBug2Kt8C\nAwEAAaM/MD0wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMCBeAwHQYDVR0OBBYE\nFCSzojQMg56mDuNxEIdcM8gkKzuJMA0GCSqGSIb3DQEBCwUAA4ICAQCqT/RTsBO/\naMJQtl6VMe+XP5QmcFj0etzlYAcQlC2AnvRWuaxRLiCbeJF5Fib2pkxqRgIV1txk\nOqr1y1cyGMC4OfxLZ46zE5pO6RPmpfwkt6Z3zVjBnxL+FBxNr+bFkVP4uIh35ufd\nPCl2mDoIkjvbIU0NI3Nsq28RAHlSNjsh3I9Agnb5Z1QjxD0EzCHtkreqyrAzDiK7\ng0Ch55cFrCgTr+PZAoh18+OJYGy8UQWkrZ+gw5VVtOmwX42qovDHqB1yfFjabhim\nX0n40T0tV6SGAkYqhCVkcHimZ8CEBN94KKa9d8cq4/rjQFRTYau9OtC1ygeUlaxz\nMhJDskZhjVOQ2dHH/0Bf57vw5LCAe1rAues11mo+pTqC/XkAWFzljz37yX+SOXSX\n7Zz7N5PPXso7Nf6WvVpXaq6v8UNjnO+oHm7+EM1ZKrOb6NFYaDWhsVZkAXqFsz60\nFBKGAPrAF6cvMmJD96UTvKrZQSRZqE73TJT2h/hPxO/AgfNuW74ns52f+TskH2Bn\nr3Vjzu9HiqCHkC9I+mcYhbrzkZrk0I9mdPzPaPn/Qw86m9bq4FfjtfO+tmmmgkF8\nvxSdMEd1n0HiDo87nE7BgluYz5pfEbl8pnEfhMsz9uD1bMBQm3NDz0qxeuNv9BRx\nmtC20wOyFVbiOMtZ9XA0VjNzOidJ63i1Ug==\n-----END CERTIFICATE-----\n"
+      },
+      "output": {
+        "hash": "1ef6e8c88949dcc17e99b035c4710f93347ceee8b0dc2548fd22209b7af3f89c"
+      }
+    }
+  ]
+}

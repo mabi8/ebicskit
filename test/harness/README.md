@@ -7,7 +7,7 @@ change goes through the integration step like any change to `src/internal/contra
 | File | Implemented by | What it fixes |
 |---|---|---|
 | `oracle.d.ts` | D — `test/oracle/**` | The oracle CLI protocol: one JSON request on stdin, one JSON response on stdout, per command (`hash`, `sign-x002`, `verify-x002`, `sign-a006`, `verify-a006`, `wrap-e002`, `unwrap-e002`, `c14n`, `build-request`). Encodings, determinism, error envelope. |
-| `vectors.d.ts` | D — `test/vectors/**` | The golden-vector file format and layout, the committed test keys, how each case is compared (`byte-equal`, `verify`, `structural`). |
+| `vectors.d.ts` | D — `test/vectors/**` | The golden-vector file format and layout, the seed-derived test keys (no private key committed), how each case is compared (`byte-equal`, `verify`, `structural`). |
 | `mock-bank.d.ts` | E — `test/mock-bank/**` | The mock bank's scenario format (subscribers, bank keys, downloads, uploads, scripted faults), its exchange log and its factory. |
 
 ## How the pieces run

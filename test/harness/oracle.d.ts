@@ -39,9 +39,10 @@ export type Hex = string;
 export type Pem = string;
 
 /**
- * A committed test key, by name: `"rsa-2048-a"` resolves to `test/vectors/keys/rsa-2048-a.pem`
- * (PKCS#8 private key; the public key and a self-signed certificate are derived from it, see
- * {@link VectorKeyFile} in `vectors.d.ts`). Inline PEM is accepted wherever a `KeyRef` is.
+ * A test key, by name: `"rsa-2048-a"` is the key derived from its seed (`loadKeyPem("rsa-2048-a")`,
+ * test/oracle/test-keys.ts; no private key is committed), mounted into the oracle container as
+ * `/vectors/keys/rsa-2048-a.pem` (PKCS#8; the public key and a self-signed certificate are derived
+ * from it, see {@link VectorKeyFile} in `vectors.d.ts`). Inline PEM is accepted wherever a `KeyRef` is.
  */
 export type KeyRef = string;
 

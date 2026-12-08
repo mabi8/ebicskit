@@ -20,7 +20,7 @@
  * The builders (`buildZip`, `deflateZeros`, `deflateStored`, `deflateFixedLiterals`, `seededBytes`,
  * `generate`) are exported so a test can make a bomb of any size without committing it.
  */
-import { createHash, createPrivateKey } from "node:crypto";
+import { checkPrimeSync, createHash, createPrivateKey } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -344,27 +344,16 @@ function pdf(title, lines) {
 // Synthetic RSA keys (test-only; deterministic prime search on BigInt — NOT src/crypto; run-time only, never committed)
 // ------------------------------------------------------------------------------------------------
 
-const modPow = (b, e, m) => {
-  let r = 1n; b %= m;
-  for (; e > 0n; e >>= 1n) { if (e & 1n) r = (r * b) % m; b = (b * b) % m; }
-  return r;
-};
 const SMALL_PRIMES = (() => {
   const p = []; for (let i = 3; i < 2000; i += 2) if (p.every((q) => i % q)) p.push(i);
   return p.map(BigInt);
 })();
 function isPrime(n) {
   for (const p of SMALL_PRIMES) { if (n === p) return true; if (n % p === 0n) return false; }
-  let d = n - 1n, s = 0;
-  while (!(d & 1n)) { d >>= 1n; s++; }
-  for (const a of [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n]) {
-    let x = modPow(a, d, n);
-    if (x === 1n || x === n - 1n) continue;
-    let ok = false;
-    for (let i = 1; i < s; i++) { x = (x * x) % n; if (x === n - 1n) { ok = true; break; } }
-    if (!ok) return false;
-  }
-  return true;
+  // OpenSSL's Miller-Rabin (node:crypto) instead of BigInt arithmetic: same answer for these
+  // candidates, about ten times faster at 4096 bits. Deterministic: the first candidate of the seed
+  // stream that is prime is the prime, whoever tests it.
+  return checkPrimeSync(n, { checks: 64 });
 }
 function primeFromSeed(seed, bits) {
   for (let ctr = 0; ; ctr++) {

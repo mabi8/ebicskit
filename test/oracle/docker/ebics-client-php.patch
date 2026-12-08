@@ -1,0 +1,84 @@
+--- a/src/Models/Crypt/RSA.php
++++ b/src/Models/Crypt/RSA.php
+@@ -1267,7 +1267,7 @@
+         $ps = '';
+         while (strlen($ps) != $psLen) {
+             $length = $psLen - strlen($ps);
+-            $temp = openssl_random_pseudo_bytes($length);
++            $temp = \EbicsApi\Ebics\Services\RandomService::oracleRandomBytes($length);
+             $temp = str_replace("\x00", '', $temp);
+             $ps .= $temp;
+         }
+@@ -1423,7 +1423,7 @@
+             throw new LogicException('Encoding error');
+         }
+ 
+-        $salt = openssl_random_pseudo_bytes($sLen);
++        $salt = \EbicsApi\Ebics\Services\RandomService::oracleRandomBytes($sLen);
+         $m2 = "\0\0\0\0\0\0\0\0" . $mHash . $salt;
+         $h = $this->hash->hash($m2);
+         $ps = str_repeat(chr(0), $emLen - $sLen - $this->hLen - 2);
+--- a/src/Services/CryptService.php
++++ b/src/Services/CryptService.php
+@@ -517,7 +517,7 @@
+      */
+     public function generateNonce(): string
+     {
+-        return $this->randomService->hex(32);
++        return RandomService::$oracleNonce ?? $this->randomService->hex(32);
+     }
+ 
+     /**
+@@ -527,7 +527,7 @@
+      */
+     public function generateTransactionKey(): string
+     {
+-        return $this->randomService->bytes(16);
++        return RandomService::$oracleTransactionKey ?? $this->randomService->bytes(16);
+     }
+ 
+     /**
+--- a/src/Services/RandomService.php
++++ b/src/Services/RandomService.php
+@@ -18,6 +18,41 @@
+  */
+ final class RandomService
+ {
++    // ---- ebicskit oracle patch (test/oracle/ebics-client-php.patch), not part of ebics-client-php ----
++    // Test-only hooks for the differential oracle in ebicskit. They are set only by
++    // test/oracle/php/oracle.php; with all of them null the library behaves exactly as upstream.
++
++    /** Fixed EBICS nonce (32 upper-case hex characters) for CryptService::generateNonce(). */
++    public static ?string $oracleNonce = null;
++
++    /** Fixed 16-byte AES transaction key for CryptService::generateTransactionKey(). */
++    public static ?string $oracleTransactionKey = null;
++
++    /** Seed of a deterministic byte stream that replaces openssl_random_pseudo_bytes() in RSA. */
++    private static ?string $oracleSeed = null;
++
++    private static int $oracleCounter = 0;
++
++    public static function oracleSeed(?string $seed): void
++    {
++        self::$oracleSeed = $seed;
++        self::$oracleCounter = 0;
++    }
++
++    /** openssl_random_pseudo_bytes(), or SHA-256(seed || counter) blocks when seeded. */
++    public static function oracleRandomBytes(int $length): string
++    {
++        if (null === self::$oracleSeed) {
++            return openssl_random_pseudo_bytes($length);
++        }
++        $out = '';
++        while (strlen($out) < $length) {
++            $out .= hash('sha256', self::$oracleSeed . pack('N', self::$oracleCounter++), true);
++        }
++
++        return substr($out, 0, $length);
++    }
++    // ---- end of ebicskit oracle patch ----
+     /**
+      * Generate a cryptographically secure random uppercase hexadecimal string.
+      *

@@ -1,0 +1,286 @@
+{
+  "format": "ebicskit-vectors/1",
+  "command": "c14n",
+  "suite": "ebics-fragments",
+  "description": "Inclusive C14N 1.0 (no comments) by libxml2 through ebics-client-php, of synthetic EBICS-shaped fragments",
+  "generator": {
+    "tool": "test/oracle",
+    "reference": {
+      "name": "ebics-client-php",
+      "url": "https://github.com/ebics-api/ebics-client-php",
+      "commit": "6f6d430c4adb2d93fd485abe36f20767bc8444bd"
+    },
+    "image": "php:8.5-cli@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618",
+    "patch": {
+      "file": "test/oracle/docker/ebics-client-php.patch",
+      "sha256": "38893885d756fb7fba56ce4435397edaab3f01b2372e397350bdeb8b4a0617a6"
+    },
+    "regenerate": "EBICS_ORACLE_UPDATE=1 npm run test:ebics-oracle"
+  },
+  "cases": [
+    {
+      "name": "default-ns",
+      "description": "default namespace on the root",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<ebicsRequest xmlns=\"urn:org:ebics:H005\" Version=\"H005\" Revision=\"1\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID></static></header></ebicsRequest>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PGViaWNzUmVxdWVzdCB4bWxucz0idXJuOm9yZzplYmljczpIMDA1IiBSZXZpc2lvbj0iMSIgVmVyc2lvbj0iSDAwNSI+PGhlYWRlciBhdXRoZW50aWNhdGU9InRydWUiPjxzdGF0aWM+PEhvc3RJRD5IT1NUSUQwMTwvSG9zdElEPjwvc3RhdGljPjwvaGVhZGVyPjwvZWJpY3NSZXF1ZXN0Pg=="
+      }
+    },
+    {
+      "name": "prefixed-ns",
+      "description": "prefixed namespaces, ds prefix declared on the root",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<ebics:ebicsRequest xmlns:ebics=\"urn:org:ebics:H005\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\"><ebics:header><ds:Sig/></ebics:header></ebics:ebicsRequest>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PGViaWNzOmViaWNzUmVxdWVzdCB4bWxuczpkcz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC8wOS94bWxkc2lnIyIgeG1sbnM6ZWJpY3M9InVybjpvcmc6ZWJpY3M6SDAwNSI+PGViaWNzOmhlYWRlcj48ZHM6U2lnPjwvZHM6U2lnPjwvZWJpY3M6aGVhZGVyPjwvZWJpY3M6ZWJpY3NSZXF1ZXN0Pg=="
+      }
+    },
+    {
+      "name": "attribute-order",
+      "description": "attributes sorted: unqualified by name, then by namespace URI",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r xmlns=\"urn:a\" xmlns:b=\"urn:b\" xmlns:a=\"urn:c\" z=\"1\" b:y=\"2\" a=\"3\" a:x=\"4\" b:a=\"5\"/>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHIgeG1sbnM9InVybjphIiB4bWxuczphPSJ1cm46YyIgeG1sbnM6Yj0idXJuOmIiIGE9IjMiIHo9IjEiIGI6YT0iNSIgYjp5PSIyIiBhOng9IjQiPjwvcj4="
+      }
+    },
+    {
+      "name": "ns-declaration-order",
+      "description": "namespace declarations sorted by prefix, default first",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r xmlns:z=\"urn:z\" xmlns:a=\"urn:a\" xmlns=\"urn:d\"><z:e a:at=\"1\"/></r>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHIgeG1sbnM9InVybjpkIiB4bWxuczphPSJ1cm46YSIgeG1sbnM6ej0idXJuOnoiPjx6OmUgYTphdD0iMSI+PC96OmU+PC9yPg=="
+      }
+    },
+    {
+      "name": "redundant-ns",
+      "description": "a redeclared namespace with the same URI is dropped",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r xmlns=\"urn:x\" xmlns:p=\"urn:p\"><e xmlns=\"urn:x\"><p:f xmlns:p=\"urn:p\"/></e></r>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHIgeG1sbnM9InVybjp4IiB4bWxuczpwPSJ1cm46cCI+PGU+PHA6Zj48L3A6Zj48L2U+PC9yPg=="
+      }
+    },
+    {
+      "name": "undeclare-default",
+      "description": "xmlns=\"\" under a default namespace is kept where it changes scope",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r xmlns=\"urn:x\"><e xmlns=\"\"><f/></e></r>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHIgeG1sbnM9InVybjp4Ij48ZSB4bWxucz0iIj48Zj48L2Y+PC9lPjwvcj4="
+      }
+    },
+    {
+      "name": "empty-elements",
+      "description": "empty-element tags become start/end pairs",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r><a/><b></b><c x=\"1\"/></r>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHI+PGE+PC9hPjxiPjwvYj48YyB4PSIxIj48L2M+PC9yPg=="
+      }
+    },
+    {
+      "name": "whitespace-content",
+      "description": "whitespace in content is kept, whitespace in tags is normalised",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r  a = \"1\" >\n  <e>  text  </e>\n\t<f\n/>\n</r>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHIgYT0iMSI+CiAgPGU+ICB0ZXh0ICA8L2U+Cgk8Zj48L2Y+Cjwvcj4="
+      }
+    },
+    {
+      "name": "attribute-whitespace",
+      "description": "attribute values: tab, newline and CR become character references",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r a=\"x&#9;y&#10;z&#13;w\" b=\"p  q\"/>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHIgYT0ieCYjeDk7eSYjeEE7eiYjeEQ7dyIgYj0icCAgcSI+PC9yPg=="
+      }
+    },
+    {
+      "name": "entities-text",
+      "description": "character and predefined entity references in text",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r>&lt;&gt;&amp;&quot;&apos;&#65;&#x42;&#x20AC;</r>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHI+Jmx0OyZndDsmYW1wOyInQULigqw8L3I+"
+      }
+    },
+    {
+      "name": "entities-attribute",
+      "description": "quotes, <, & and > in attribute values",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r a=\"&quot;&lt;&amp;&gt;'\" b='\"'/>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHIgYT0iJnF1b3Q7Jmx0OyZhbXA7PiciIGI9IiZxdW90OyI+PC9yPg=="
+      }
+    },
+    {
+      "name": "cdata",
+      "description": "CDATA sections become escaped text",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r><![CDATA[a < b && c > d]]></r>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHI+YSAmbHQ7IGIgJmFtcDsmYW1wOyBjICZndDsgZDwvcj4="
+      }
+    },
+    {
+      "name": "comments-removed",
+      "description": "comments are removed (C14N without comments)",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<!-- head --><r><!-- inner -->x<!--y--></r><!-- tail -->",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHI+eDwvcj4="
+      }
+    },
+    {
+      "name": "pi-kept",
+      "description": "processing instructions outside and inside the root are kept",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><?pi before?><r><?inner data ?></r><?pi after?>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PD9waSBiZWZvcmU/Pgo8cj48P2lubmVyIGRhdGEgPz48L3I+Cjw/cGkgYWZ0ZXI/Pg=="
+      }
+    },
+    {
+      "name": "xml-declaration-dropped",
+      "description": "the XML declaration is dropped",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<r/>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHI+PC9yPg=="
+      }
+    },
+    {
+      "name": "utf8-text",
+      "description": "non-ASCII text is UTF-8, not escaped",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r a=\"Zürich\">Grüße, 日本, €</r>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHIgYT0iWsO8cmljaCI+R3LDvMOfZSwg5pel5pysLCDigqw8L3I+"
+      }
+    },
+    {
+      "name": "base64-text",
+      "description": "base64 text with line breaks (as in OrderData) is kept as is",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r><OrderData>QUJD\nREVG\r\nR0hJ</OrderData></r>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHI+PE9yZGVyRGF0YT5RVUpEClJFVkcKUjBoSjwvT3JkZXJEYXRhPjwvcj4="
+      }
+    },
+    {
+      "name": "xml-lang",
+      "description": "xml:lang and xml:space attributes",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r xml:lang=\"de\"><e xml:space=\"preserve\"> x </e></r>",
+        "mode": "document"
+      },
+      "output": {
+        "canonical": "PHIgeG1sOmxhbmc9ImRlIj48ZSB4bWw6c3BhY2U9InByZXNlcnZlIj4geCA8L2U+PC9yPg=="
+      }
+    },
+    {
+      "name": "auth-header-body",
+      "description": "authenticate node-set: header and a body element, namespaces inherited from the root",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<ebicsRequest xmlns=\"urn:org:ebics:H005\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" Version=\"H005\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>00FF</Nonce></static><mutable><TransactionPhase>Initialisation</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo/></AuthSignature><body><DataTransfer><DataEncryptionInfo authenticate=\"true\"><TransactionKey>QUJD</TransactionKey></DataEncryptionInfo><SignatureData authenticate=\"true\">REVG</SignatureData></DataTransfer></body></ebicsRequest>",
+        "mode": "authenticate"
+      },
+      "output": {
+        "canonical": "PGhlYWRlciB4bWxucz0idXJuOm9yZzplYmljczpIMDA1IiB4bWxuczpkcz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC8wOS94bWxkc2lnIyIgYXV0aGVudGljYXRlPSJ0cnVlIj48c3RhdGljPjxIb3N0SUQ+SE9TVElEMDE8L0hvc3RJRD48Tm9uY2U+MDBGRjwvTm9uY2U+PC9zdGF0aWM+PG11dGFibGU+PFRyYW5zYWN0aW9uUGhhc2U+SW5pdGlhbGlzYXRpb248L1RyYW5zYWN0aW9uUGhhc2U+PC9tdXRhYmxlPjwvaGVhZGVyPjxEYXRhRW5jcnlwdGlvbkluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIGF1dGhlbnRpY2F0ZT0idHJ1ZSI+PFRyYW5zYWN0aW9uS2V5PlFVSkQ8L1RyYW5zYWN0aW9uS2V5PjwvRGF0YUVuY3J5cHRpb25JbmZvPjxTaWduYXR1cmVEYXRhIHhtbG5zPSJ1cm46b3JnOmViaWNzOkgwMDUiIHhtbG5zOmRzPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwLzA5L3htbGRzaWcjIiBhdXRoZW50aWNhdGU9InRydWUiPlJFVkc8L1NpZ25hdHVyZURhdGE+"
+      }
+    },
+    {
+      "name": "auth-nested",
+      "description": "authenticate node-set: a selected element inside another is not repeated",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r xmlns=\"urn:x\"><a authenticate=\"true\"><b authenticate=\"true\">1</b></a><c authenticate=\"true\">2</c></r>",
+        "mode": "authenticate"
+      },
+      "output": {
+        "canonical": "PGEgeG1sbnM9InVybjp4IiBhdXRoZW50aWNhdGU9InRydWUiPjxiIGF1dGhlbnRpY2F0ZT0idHJ1ZSI+MTwvYj48L2E+PGMgeG1sbnM9InVybjp4IiBhdXRoZW50aWNhdGU9InRydWUiPjI8L2M+"
+      }
+    },
+    {
+      "name": "auth-prefixed",
+      "description": "authenticate node-set with prefixed elements and an extra prefix on the root",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<e:r xmlns:e=\"urn:org:ebics:H004\" xmlns:x=\"urn:x\"><e:header authenticate=\"true\" x:a=\"1\"><e:static/></e:header><e:body/></e:r>",
+        "mode": "authenticate"
+      },
+      "output": {
+        "canonical": "PGU6aGVhZGVyIHhtbG5zOmU9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6eD0idXJuOngiIGF1dGhlbnRpY2F0ZT0idHJ1ZSIgeDphPSIxIj48ZTpzdGF0aWM+PC9lOnN0YXRpYz48L2U6aGVhZGVyPg=="
+      }
+    },
+    {
+      "name": "auth-none",
+      "description": "authenticate node-set when no element is selected: empty",
+      "compare": "byte-equal",
+      "input": {
+        "xml": "<r><a/></r>",
+        "mode": "authenticate"
+      },
+      "output": {
+        "canonical": ""
+      }
+    }
+  ]
+}

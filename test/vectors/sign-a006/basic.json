@@ -1,0 +1,94 @@
+{
+  "format": "ebicskit-vectors/1",
+  "command": "sign-a006",
+  "suite": "basic",
+  "description": "A006 signatures made by PHP; the salt is random by design, so the library must VERIFY them (the committed bytes come from the oracle's seeded mode)",
+  "generator": {
+    "tool": "test/oracle",
+    "reference": {
+      "name": "ebics-client-php",
+      "url": "https://github.com/ebics-api/ebics-client-php",
+      "commit": "6f6d430c4adb2d93fd485abe36f20767bc8444bd"
+    },
+    "image": "php:8.5-cli@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618",
+    "patch": {
+      "file": "test/oracle/docker/ebics-client-php.patch",
+      "sha256": "38893885d756fb7fba56ce4435397edaab3f01b2372e397350bdeb8b4a0617a6"
+    },
+    "regenerate": "EBICS_ORACLE_UPDATE=1 npm run test:ebics-oracle"
+  },
+  "cases": [
+    {
+      "name": "a006-2048-digest",
+      "description": "A006 (RSASSA-PSS SHA-256, salt 32) by rsa-2048-a over a 32-byte digest, as ebics-client-php signs order data",
+      "compare": "verify",
+      "input": {
+        "privateKey": "rsa-2048-a",
+        "data": "WxzioHxw82zuIMC+UH7blCvgJXefc34DToxWlrwBc1g="
+      },
+      "output": {
+        "signature": "lPDVmE7OrcVOKg5sxeENnAcHCYshByRYjViBglkItjmwmimUfviIWasn9enIcDG7tTHmzDzv8YDPkYz4rKhyuyqkjxMVjw/JPynY9lhzvaL+/TlVafFq6qD6mS7YtMWzFvyq8/Iti1XrGSLmP3+wjGEG18kex0P5QlVDWaa14NvbnEemDxrtBxfwJCIsWz0h99fAuT6F5aUaKg2AKUfRC9936315TLUrH/SkaD+Ek9mQeVF9Xqbk8SI549km2Rb8tzTeZSFHnLhiPXwtISmgbEngTXT4yWQd2cqkwf3+pnCatt19mz5ZHHlecU8joVI1ykuDyL4b3KiOYqiBlPJFZw=="
+      }
+    },
+    {
+      "name": "a006-2048-order-data",
+      "description": "A006 by rsa-2048-a over 2000 bytes of synthetic order data",
+      "compare": "verify",
+      "input": {
+        "privateKey": "rsa-2048-a",
+        "data": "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"
+      },
+      "output": {
+        "signature": "p/nzrhe5WtJt1vp5JtXNeq3MXaQDRHmoHIoN+t2Ne1OMjfjEYLu4Eu9TMfXV0KPVjMvOsE6j7H2lhckbCgc8+erHf6DA8SNeamWTGQxBokYCyQ9eaTQv0J9oE9Wq1bfU/OTK3yNAcg8fffucea2Yn0um/xdvGf36SH+iE9nU0CRlG+gun4u/n5o21PKfq99cll2N9YHLRB3EA5H9ltOw7rQBPWK/nT1xK9MrgggyaIVHsCWmMaOo8NBduGvdIY9rFY3W6XfscZTQIfHvez0GGR7Yfrk/h0vv6Zh/ql7QuL/DMPy9hA0Mc0+kuAS9+kbIOqJ4JoOCzjSS33Ygu9FWBQ=="
+      }
+    },
+    {
+      "name": "a006-3072-digest",
+      "description": "A006 (RSASSA-PSS SHA-256, salt 32) by rsa-3072-a over a 32-byte digest, as ebics-client-php signs order data",
+      "compare": "verify",
+      "input": {
+        "privateKey": "rsa-3072-a",
+        "data": "WxzioHxw82zuIMC+UH7blCvgJXefc34DToxWlrwBc1g="
+      },
+      "output": {
+        "signature": "Af10n9nhhMAuiPbrbpyu8emLVIDTeY0xIehmruQ8Cq4i2I1KwFg3R8G7xPs9MjutrQjaaWKP1iLRj01eiOyFfvV2Q/bfuD0WIiR5p8+aoFubLMNiMILxBA8n4k5+MynpvjePe6NUcvYOlnrQqacQOyCTqGEuzRl10RgtoGpxKHxOdz2e5zwxSM8J3bFOTQdIemz0yArB+DtrL49ZcADMPzc2aoPl9p65un1eN2WhDj3rOTiHg5W0UlbL2aEKKNaNQhm2FsBkFCwYnz6bhiLI5qEUd/jYlf2PQyiV/0tubimCwijLtZ01HcycyIrYPyDpI6CmHXPXDDBXKtldVRh+7ag0e9EGgIOryIJ4ZhKaS28E06q7emIGq2lGPlK1/79am9wM5C3v3uOdHkYXcgHJggzOe0pcfvmxc088kj3qxgkx8ehtl16lkQEF2GKPP8ZAA6zwcSKNIxleG5RNVyHlKX4Jywn9+mlka8OryCj5dsgrYo7hOf1NbA4CT4iVlzk7"
+      }
+    },
+    {
+      "name": "a006-3072-order-data",
+      "description": "A006 by rsa-3072-a over 2000 bytes of synthetic order data",
+      "compare": "verify",
+      "input": {
+        "privateKey": "rsa-3072-a",
+        "data": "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"
+      },
+      "output": {
+        "signature": "ml1g2vr/E+WWQ7quMyVYkZJU2aro/ZB6SBTfdHt4DZj5jm/k9hkgJM0ZRH49lFSrJd32fe7ylNfQhQcScp3yQdC+3tmQxyVSgeGRiZC5rr4eGrE8M0RP/E1K0q0mGwS1rvT1vgntkCsnJ2tVFJaqfVf0tmPMV7tHrNhRKtFrUqlvTAvMbybkHIxs+wc5luX1wjfI3S+oY22IuiqGrnSXFoPGsI4I7T77v6H1s3EE/hSiDcBYZiZFmrO8XQcEvwAjEDrc0JQJ5wAW+0PQ+a702VysAbLk4LZFmVK8Md1UO4uZW8CA9v1rLXeQI68Sjfk9NyGi1+0HMSlb1YK61evF0+ReAmmS5nCbCBLBN3QB8+fdga1zlEH7z5ky0fM3WfiFKYlsb0qj4CcCV06a1unffxIV4XKLn02uF8CjMIfNzUeeY1lR0ttgS4EXunTSVZdlMOdSIUDt3tmIeBFjRfkci0xwumsXU+/9UxqpFR0FZrAtELnPq4OcynOMGuguCAh9"
+      }
+    },
+    {
+      "name": "a006-4096-digest",
+      "description": "A006 (RSASSA-PSS SHA-256, salt 32) by rsa-4096-a over a 32-byte digest, as ebics-client-php signs order data",
+      "compare": "verify",
+      "input": {
+        "privateKey": "rsa-4096-a",
+        "data": "WxzioHxw82zuIMC+UH7blCvgJXefc34DToxWlrwBc1g="
+      },
+      "output": {
+        "signature": "Lbs6PhYlMPaEA5l5AKSBCONfdVS5nQWWwRtEu+3PEXYX9WtdVL3/WWT/a/c/i6MyP0ir7FYscbJOC9vpR8SWwSPPN1WCFF3I5N2Z1gluTU+aT68L6kx8k7Q55oQKuRyA0sbBuX+dEuxfGq9rjNC9U7u5671uC5l30sT8PVzOhWyzVTF3tlmXzQACKDHipv+bGYAMszJMCkHVXSDnwZxezsR2lnGBozbuU1Lcjoy7CmcQx3bGCTqI8lON7oZTQVx/e9c68+I6ZG4NL99OSEyV5iBeRnFnsLu07ac0dd9d+VziiM4Fn/epQ5/Oe+m1CkZJabvA6l+N7AUr17UhdImHuQB9Y5r3SuKn+lDgpG9ZmyRZkZKUSWyK/qhZ2kgBC7N4/ZRIRljPd6SJDimESUyiNeVtBkB30DzZm7ldWyPd4zZBsw02G011oc6YDWqZ+56oyjiUT82p9rfWP6g8Y7tvHSTRNRSYQYOhuR5bTqiIetjmtOKJZmj+wO2cxp5RGLFIT5Gk7fYwYFsnhd1QiqPs3d+vu8Zyak6Ju0jmNYqcabXqtH5V0YCSSx25RyvREpWwrAac840zbmOmblX9tsdwuY6YQyHark4WDYRjHa0itsMp0lxiITHGyUAmWlwzrpkPrfS+WX9zVB0fMaERqIhdUdu7fq009d77YOnW/4wKXLo="
+      }
+    },
+    {
+      "name": "a006-4096-order-data",
+      "description": "A006 by rsa-4096-a over 2000 bytes of synthetic order data",
+      "compare": "verify",
+      "input": {
+        "privateKey": "rsa-4096-a",
+        "data": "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"
+      },
+      "output": {
+        "signature": "Yb62KHn4WTsU7fE7uFBWIEd2J6QmlbU6bjCKMbLPZGm0B76Brcoy/ToHkOACw5ay7EDauJdUWh/Fn13mC5y1hIHv3jhsLlRHW0KozJPJeHW/7GcqMClGsb+M7cyNARFoL1ziMc8vaX1WZVL/7Fxi3yWM9lphfNT38NE84lmu2zS7ULWTSLet9RxboqlLt1qoKdaPpN68fbo5JbpfCLoSXYGXE0huW+/xvEHh28eLF6+sqIPOOHbfL1tka6iagAzETWY8pSd4OwRKDyuUGF7m10J2XzJDmbKpq6rOK+D84jV9MgaRuQV+pvm4o3m2SgL/uEuNVns3St4MI9eQg/WWoAx8AOAS/8+1gKIV+tdC6dL44+LYiksyPMlve2d99CPXYftSBQofcysjc4iNMP7VZ9H6sXmyw4XbNNCP06XOS9eN3DwPTfV6PwSTsbMXx4wYbIWswepja3qBn11nU5J2wtwRmTSE5FusaW++KZ7YRFnLktP/n659ZCY2aYLFvCbVTrV17yOjU8507YjDrbob8XtGWTMXg+HUYZB9bpEezXNr5y6xgbbFaZtASynI71arBpnZAWAzFMbPG3ZDaeFTawlNlH6Ztf6NIvOGJKhC+sYmLVGpejh2vTF6FaVc2ETfzX24nkqNM81RVRUBNNTVePy7yrSTjKYriCRnc82Bpko="
+      }
+    }
+  ]
+}

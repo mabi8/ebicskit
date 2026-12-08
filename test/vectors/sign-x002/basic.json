@@ -1,0 +1,130 @@
+{
+  "format": "ebicskit-vectors/1",
+  "command": "sign-x002",
+  "suite": "basic",
+  "description": "X002 signatures; PKCS#1 v1.5 is deterministic, so the library must produce the same bytes",
+  "generator": {
+    "tool": "test/oracle",
+    "reference": {
+      "name": "ebics-client-php",
+      "url": "https://github.com/ebics-api/ebics-client-php",
+      "commit": "6f6d430c4adb2d93fd485abe36f20767bc8444bd"
+    },
+    "image": "php:8.5-cli@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618",
+    "patch": {
+      "file": "test/oracle/docker/ebics-client-php.patch",
+      "sha256": "38893885d756fb7fba56ce4435397edaab3f01b2372e397350bdeb8b4a0617a6"
+    },
+    "regenerate": "EBICS_ORACLE_UPDATE=1 npm run test:ebics-oracle"
+  },
+  "cases": [
+    {
+      "name": "x002-2048-signedinfo",
+      "description": "X002 (RSASSA-PKCS1-v1_5 SHA-256) of a canonical SignedInfo with rsa-2048-b",
+      "compare": "byte-equal",
+      "input": {
+        "privateKey": "rsa-2048-b",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      },
+      "output": {
+        "signature": "x6x60vGK9EJELd+k5wj+QlVtcggh/B72b5quqhzJtI8512S/ufyZgZJXPQotSVOoDt8spEUC2kON+EXVvU0k79Rg7ohIxCKG6cAkzNUWFlmSXlVLCW7cDZt+Pymp8PMtILKmDQizTHB+JklyFAip9YLd2C9c65y2D7lPodN0Na2Zhf7OBxh16sbmdBI6gWNyfJdubSmb2wunjVkFN2LG9Fqw74duWMpWyX+l9/QabfcLizzUFpo5BJIQwhkgrktw9igqz0NbJlfCVCTH/NsshMbWbcc4qAZUd+HvCI7jR26Rvk5G9RiI1VtRrKs/ThwLPjk+MbRCavwpjLglfbtqMQ=="
+      }
+    },
+    {
+      "name": "x002-2048-empty",
+      "description": "X002 (RSASSA-PKCS1-v1_5 SHA-256) of the empty string with rsa-2048-b",
+      "compare": "byte-equal",
+      "input": {
+        "privateKey": "rsa-2048-b",
+        "data": ""
+      },
+      "output": {
+        "signature": "F55911bu3xInHxu0dQ7inWZ44a1AmHDDYsf2tKafkKDd6VzqL04ioB1B+tRDzSG4mRm6r08GrV8tdhMR78Ub1Si/vv6yeGz+wTsR/SQFM0nEOBCN6RruLotjoY57mdUrRA9LKF2O1K9wz31tRsAYzPW6xAusGLVtpq6Uez0gOaiEMPlEWEN7L2v2xkttc366FqAF0T+Fi7cC0cfkACUjQQhT8+Ho+l1fbiqme5rPyOJ2+NVm7BZrR3li8xhs2GJlbLK4UFAObvuBMtqstlxaANPM9zawtSh5uZbqHWEZUV3IWuxgBSEaGYv8lzf+v5Rtxj6MTLepVUa1Vw99mIjUQg=="
+      }
+    },
+    {
+      "name": "x002-2048-1000-bytes",
+      "description": "X002 (RSASSA-PKCS1-v1_5 SHA-256) of 1000 synthetic bytes with rsa-2048-b",
+      "compare": "byte-equal",
+      "input": {
+        "privateKey": "rsa-2048-b",
+        "data": "bUMubpnyg/1acRmNSSvMyia+QDG6SyAZjluwtcifsADreDHvva9PAkzJvnAPqP9nTV5g7pz/3v8VisX55e4fDK5vhd28OtkcwNhle4+NLkkX21ORxHcbke6wUZM3xSr61+TWet94YkjFzIpX8Q5c91yN0cTf0Y/g9aRJzPt2Ce8XsXu8LOXZbKrCtpApPQCT4miziRwjpEUPPjxhwdRXCmMf5EBZQ53LKd27gjaqbjGwMPK0RftTaV/MsNbAyigO1YRzckkCurCuO/YNiDn1c74GsFUsQxx5Vv/nWcXL6DoNwhtCo2HsZH2ZpRByx5uUhr5lNGK06j1Gh4tmpHKtVLxlAV9YBG/vuGbNSP3dkjwVuZmIgLeJKnJDugo1gdcT+u1gQRkqmHnPnp3dOXePmTKxXPfyfrp48tuqV5bk166dKBrhgtsl4oOq9cjclpRq1FwdQV0Hkbmg1Uu9hLKEPDLgtKU+ddUTkoN6gh2y5pWtt3bdZDM0i6y68UpWEf1fXWaivs0mfSUgP2+Fn1UwYIy3yirM5x3Yp+9kqpNsulzHhx91Zq/t0ZL9Nrjd3S2tbHMuMVB/y+arrz9RQOXxynbZHXoDGDWqt9eHsG71OaoMTLmmZFDGQn299f2yBaC9hvOvyE7Fq5TF6A0PF1iVGP8OMOdi5/l1xgHNM95JN0doPrG/c2QreKnySQfqTWf+dFfwoSukfxZwvdBJPPZpJWS2UrKGpDXQTI0RF16l4C7WyLZwE5HEPjdCDZr5hR+NiCklvxpvJQUgrRP3q/7cpow4IpHJUHnwNp4QspXqQnCZEuyoNbqXg6qoDdKIIkpBc0SdYXGqGqIuJZa+REraYxrQeSk4nkSasw3wnZ5ezO+NFlLeeg0dkQmFjwW/ctf/nOj8d9IeZHnaYKUfoxlXnc767FLOXHE2adLuVebqiIDxfCYs0c3x0cZdEL4PkL5Ju0SnF3kOeMk8jSp3sbeJsPPAMHngFWdOKIo7kxAp/6UiSf/XC5hUIJHzVsvOtcjhdIpjmFzr/beoopR7IIgpC1/0LJlBE/DI0ZQaGgyFVjKb7uI47+ZFmWBehprt8zfU8/YNb6ZU1X9GfkV0yvUSRwf2X/mbY17UJBm3FOdlxHyKsumKXth+sCVg6rGBgrjTa1eCgaKpZc4CyhXy7/m4h7GeNE0b90rZox7aAgNeNXqckp3vqogxp6moFHOddArzzX4XsjUmNMzaTRsin/9mL76xPA3ZB2j2WHdeua8atxTBtRl99A2aeu3xCOWSCEEjsDU1Cy18I2FFVG3O9/s+jzdLpBxAMeIE1guufRyMGz2NzK7TRa0AEQ=="
+      },
+      "output": {
+        "signature": "C5/MYXNQ98oA/6s/wJrJrmSv2ioToejMA4xwxVHBbVjPw436vLuLpUHuNpkLm6F8aEiFYXQGh6gZWLqmkZU5OmgYghLsqgj75YMZqiQ7E5vmZAMPFuTOhGga1Rp2C5OYDC5WnrKkG923DLMQp/E881u3FztsG5Ljd6fhBttsI4ZAlhXpk2KKMGrdF23n5BWZ7B7/VlI+WPnxBShB0COlFpjnBE+xq/gOZzb2TlDyxsOFOMqQBbKMbkGM3RpqLzZhyPvDP+QyU6OQX6p+uZIAIFRX2Q/9TmWGF8WNb6JdU5sJNn4GtGIovx4gl4MddkNZEnk51aDu66Jg9f4GVrAgPg=="
+      }
+    },
+    {
+      "name": "x002-3072-signedinfo",
+      "description": "X002 (RSASSA-PKCS1-v1_5 SHA-256) of a canonical SignedInfo with rsa-3072-b",
+      "compare": "byte-equal",
+      "input": {
+        "privateKey": "rsa-3072-b",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      },
+      "output": {
+        "signature": "GXGSFMXsNE1LQv/32+GUjHoXdZCAbeszBo4R7X5hpniPJ2diKWSsa7vlMVnKa7UfAWbsqH8S+oGK//I1cXpdX9ORV5i1/usmdFPek2gUvPSiNmnfOF2SlBI/zlKAKgMItwMV5odZtc211PXqV+a6kp7eUe7bgbgvAYlzb6baqIk7fo2260pN03jTBkuv3CJj5tHXWW4W3QqV9fUsrDMt79NHOQlSDwlDbggbyR5oMKdmb5k6bfznybE+SK8JP57ycFfIuEK+yXvZOgwvwqiaSMwA93XYXeeQnxMfv+oQ7Ktw1ZcxMCrWhXUkKJZEfaqxTw0hSjZBgkXFB7i8efvKMpNf/VcXsnnYmDL7CroYiphRQ6UPOrkIlvysFPVu81HyqCsN4gteb7F5xu9EhV2246Tqw5xweGLNWAiljy/eDkzDkTIHuY+S4zhtvByQGUZfnjcSsvRBek4frOhvEkA/yi+j0EHQfVzTwIP6wZZHPgLEUvEy1n1ad1RXqAxWqR/Z"
+      }
+    },
+    {
+      "name": "x002-3072-empty",
+      "description": "X002 (RSASSA-PKCS1-v1_5 SHA-256) of the empty string with rsa-3072-b",
+      "compare": "byte-equal",
+      "input": {
+        "privateKey": "rsa-3072-b",
+        "data": ""
+      },
+      "output": {
+        "signature": "M3etiYkYBpXgej3TdsdyiYcRWElJd56Ey4CnToCDn8s0FIXAG7NrTq4obl1C/1wRjFT411pv3JxG9VyECvLZTy28WWwfGU20FU0676/DZepdSf7u5ZpPAb78+0B9ckrKJZ7YXrdMrW5zEKU6HwxRwMYh01F1iu9T1/btSpthSAo7YTvFKWqFmdI4UxmsFOZIov9wKpfB6M/LHCqbz9PEVfu8SZDlZtJqSpvg/gNngkRP4xUj8xMtZ+CMcWpQ+vu+3QPDaRHvUuZYQDzl/UBB5ueFLeQsBE7LsCi/gGEmPHcrfsl5pOcJjQM+dL1ooVQYy3pRW1ouIHq8kZ5kwQqOnYNJFuaSMZXdKSNBfsll/VLQ2PNktAa1e2HS3nwUWb92dtHu9DYdc2pF4RjvBhj7NNNzXrK6fJkLbmO0sqm+jEBebVn3ynbuigIuNYl+xGocRx784pEd0svKlNZa8nsGRcrB/FNd/+5hmrNSGn+6a3v+fXctMvPJCm7Rwr3T/+dI"
+      }
+    },
+    {
+      "name": "x002-3072-1000-bytes",
+      "description": "X002 (RSASSA-PKCS1-v1_5 SHA-256) of 1000 synthetic bytes with rsa-3072-b",
+      "compare": "byte-equal",
+      "input": {
+        "privateKey": "rsa-3072-b",
+        "data": "bUMubpnyg/1acRmNSSvMyia+QDG6SyAZjluwtcifsADreDHvva9PAkzJvnAPqP9nTV5g7pz/3v8VisX55e4fDK5vhd28OtkcwNhle4+NLkkX21ORxHcbke6wUZM3xSr61+TWet94YkjFzIpX8Q5c91yN0cTf0Y/g9aRJzPt2Ce8XsXu8LOXZbKrCtpApPQCT4miziRwjpEUPPjxhwdRXCmMf5EBZQ53LKd27gjaqbjGwMPK0RftTaV/MsNbAyigO1YRzckkCurCuO/YNiDn1c74GsFUsQxx5Vv/nWcXL6DoNwhtCo2HsZH2ZpRByx5uUhr5lNGK06j1Gh4tmpHKtVLxlAV9YBG/vuGbNSP3dkjwVuZmIgLeJKnJDugo1gdcT+u1gQRkqmHnPnp3dOXePmTKxXPfyfrp48tuqV5bk166dKBrhgtsl4oOq9cjclpRq1FwdQV0Hkbmg1Uu9hLKEPDLgtKU+ddUTkoN6gh2y5pWtt3bdZDM0i6y68UpWEf1fXWaivs0mfSUgP2+Fn1UwYIy3yirM5x3Yp+9kqpNsulzHhx91Zq/t0ZL9Nrjd3S2tbHMuMVB/y+arrz9RQOXxynbZHXoDGDWqt9eHsG71OaoMTLmmZFDGQn299f2yBaC9hvOvyE7Fq5TF6A0PF1iVGP8OMOdi5/l1xgHNM95JN0doPrG/c2QreKnySQfqTWf+dFfwoSukfxZwvdBJPPZpJWS2UrKGpDXQTI0RF16l4C7WyLZwE5HEPjdCDZr5hR+NiCklvxpvJQUgrRP3q/7cpow4IpHJUHnwNp4QspXqQnCZEuyoNbqXg6qoDdKIIkpBc0SdYXGqGqIuJZa+REraYxrQeSk4nkSasw3wnZ5ezO+NFlLeeg0dkQmFjwW/ctf/nOj8d9IeZHnaYKUfoxlXnc767FLOXHE2adLuVebqiIDxfCYs0c3x0cZdEL4PkL5Ju0SnF3kOeMk8jSp3sbeJsPPAMHngFWdOKIo7kxAp/6UiSf/XC5hUIJHzVsvOtcjhdIpjmFzr/beoopR7IIgpC1/0LJlBE/DI0ZQaGgyFVjKb7uI47+ZFmWBehprt8zfU8/YNb6ZU1X9GfkV0yvUSRwf2X/mbY17UJBm3FOdlxHyKsumKXth+sCVg6rGBgrjTa1eCgaKpZc4CyhXy7/m4h7GeNE0b90rZox7aAgNeNXqckp3vqogxp6moFHOddArzzX4XsjUmNMzaTRsin/9mL76xPA3ZB2j2WHdeua8atxTBtRl99A2aeu3xCOWSCEEjsDU1Cy18I2FFVG3O9/s+jzdLpBxAMeIE1guufRyMGz2NzK7TRa0AEQ=="
+      },
+      "output": {
+        "signature": "T8Ji2rLf5/fLALlYM7phoUqmw7iZpfi7wzSRvC0aZWG29rKe+UoxWynp8czEe++/wPf8AU9KBOCy20FdGrhlyT1w1YsU+fOO4nH6UXXPLlRFwP/0KpUFrnCBzPmMfp0Uy9TzK1EVyeIa6R6pQexmFHVoTvuD0p+B7VmVPydmxdqXaPjCcjJeXDA1RtxtrXpRqxtYG4pjT6M9z4zIUio9gw7mPHsVxfoghmaNzqdDG8C4RLdvEqLDiCV2bA1+Zm0KOi2RdUxV3fck3JNUfhm5cIST/MBnXULzlKUfmJK9Kn0kynvWIA5zmYpYKjx6WBaIz3nLrbwrcLQI/iLW8TIVwoufgGwej9cKKU5ZKI/h+DFVv5B6sqX0gkWFJsMRWAODJz5tebW9khsgT72MsxAABgi4EYlI19/nmdSQxkwcHrHlBDDe1S30UWUM2bxox1va15JO5Y1CcVPH/O0t0KYil+4xfT1Y6CEsvzGkc5AybLmDcngjbpS/3EnxMQbjUv5C"
+      }
+    },
+    {
+      "name": "x002-4096-signedinfo",
+      "description": "X002 (RSASSA-PKCS1-v1_5 SHA-256) of a canonical SignedInfo with rsa-4096-b",
+      "compare": "byte-equal",
+      "input": {
+        "privateKey": "rsa-4096-b",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      },
+      "output": {
+        "signature": "PrswbXM3qdA2NGdp+7IaboJiaoLqhQqr6YOC6Z2x6tgzmufqgITm4Wjlocasy9yijOiRlL43xBKpXfswc3EbgIV89VyjFEkQR4VyFleuAUVA4vL3dqjNrcLqhgN19C85LMWLhOYcPcY8hEDIkargao8cj2EXjwY8+nEhCXNKk4VFEfnhith1/aMyydSviwNh8olkiqe3VMo0SxizSiZtxnR2sYrYeWcXeK08XY+fFvyaaAkRjxEl4EmqoA+tZyPrELWk55azV+4jwrwfoHcynQ8mQg6z4yxAz0CpieXQLjtccfxuCUtLU/ssy3mCiW9Pz4rJvDk1ak/er+sl9ewLcy1+BLW1J9NITHdUkcvbS2d99T2O69g0CZB2KGha8YLhEdkdGzDIGcvfTIcnEd00ogWZhOdrJ3/HH8nrzNVWB8O0FKTJUa8fLR0kaxxg0zT9OuQjnXTChGvP8v7fjT/3MS3iMY58VMU19bLTF1Z1b0c3BZ7ahSue7QRD4PE/nSAxY3u7gdShhNdru0pY4n7/In4vPrukJcWwNjSXPlAKt/A5c3VRpy0Qo4bOIpoOJIPFzOgBeDTUjqcW/1mqKbHfFRQgyFSIhzs492bZYitTxA6lFetB0INF0zeAwwVt5Fp+vnYMDGIf+ofycucMSEnSCKQsqV48LhKfbge5M2uHDzo="
+      }
+    },
+    {
+      "name": "x002-4096-empty",
+      "description": "X002 (RSASSA-PKCS1-v1_5 SHA-256) of the empty string with rsa-4096-b",
+      "compare": "byte-equal",
+      "input": {
+        "privateKey": "rsa-4096-b",
+        "data": ""
+      },
+      "output": {
+        "signature": "JhaCT+Q4jZsJHlBIzvAxrjracOEjHimkLvbrJuVRMAFtTw7vpRNbobnw28APTvNIJnhPIbhBoPX2WxtWiDfXteZrPmE3CHRUr1NatHhQsyiLW8qZpk108oXB1C2nq77I2wtOyRaCJRxtUoRXptzqv9N96/dQnoKeY/IIokVElmjzorNUqgcow5vh/sG65KitafjaiXTP+kYSjQB+UqkbOg8LVrs32dxjldDUuqcffQKOaPYjq8Eoiyik4ENLe1kfEBdhqhRlkjhq1y7lcGdJyics+G6TXImnXSYU7t0+GN2Yj2LBjcgmmFjs69o3qpU/gfBK4NBdmIFE3CYVin9ljy2Y97sTgujLm76xmQXiQeX4bQMZeq6NV9VELox2yJAbqmX5U4HNA1yI0yXC7/t4pPI13OriRh0JfuyTAUN+f8U1t0xWBKfWmfHeMxLk7HfEfi+pNG4pyDuN7GkGQT9Ihx6Vb20/Cc1N5XOxok3gePqPCHK6uPsyY7JEh6phu+O2OXQrjLF87QMtDJL/xDtsLcVhY9JJnAjaya6DXG7a146eQ+QYNKsllqzp88Xf2j4VIAZ/hQ9+umTqgX+orVy48TUZYc5FuB/X7xbRGjvhJ/ovmVGevgn0AiE+vRLGrVA2giCaC1TLNW4R360q+V1p0Wm9slaksgod+JGsWN3V/HQ="
+      }
+    },
+    {
+      "name": "x002-4096-1000-bytes",
+      "description": "X002 (RSASSA-PKCS1-v1_5 SHA-256) of 1000 synthetic bytes with rsa-4096-b",
+      "compare": "byte-equal",
+      "input": {
+        "privateKey": "rsa-4096-b",
+        "data": "bUMubpnyg/1acRmNSSvMyia+QDG6SyAZjluwtcifsADreDHvva9PAkzJvnAPqP9nTV5g7pz/3v8VisX55e4fDK5vhd28OtkcwNhle4+NLkkX21ORxHcbke6wUZM3xSr61+TWet94YkjFzIpX8Q5c91yN0cTf0Y/g9aRJzPt2Ce8XsXu8LOXZbKrCtpApPQCT4miziRwjpEUPPjxhwdRXCmMf5EBZQ53LKd27gjaqbjGwMPK0RftTaV/MsNbAyigO1YRzckkCurCuO/YNiDn1c74GsFUsQxx5Vv/nWcXL6DoNwhtCo2HsZH2ZpRByx5uUhr5lNGK06j1Gh4tmpHKtVLxlAV9YBG/vuGbNSP3dkjwVuZmIgLeJKnJDugo1gdcT+u1gQRkqmHnPnp3dOXePmTKxXPfyfrp48tuqV5bk166dKBrhgtsl4oOq9cjclpRq1FwdQV0Hkbmg1Uu9hLKEPDLgtKU+ddUTkoN6gh2y5pWtt3bdZDM0i6y68UpWEf1fXWaivs0mfSUgP2+Fn1UwYIy3yirM5x3Yp+9kqpNsulzHhx91Zq/t0ZL9Nrjd3S2tbHMuMVB/y+arrz9RQOXxynbZHXoDGDWqt9eHsG71OaoMTLmmZFDGQn299f2yBaC9hvOvyE7Fq5TF6A0PF1iVGP8OMOdi5/l1xgHNM95JN0doPrG/c2QreKnySQfqTWf+dFfwoSukfxZwvdBJPPZpJWS2UrKGpDXQTI0RF16l4C7WyLZwE5HEPjdCDZr5hR+NiCklvxpvJQUgrRP3q/7cpow4IpHJUHnwNp4QspXqQnCZEuyoNbqXg6qoDdKIIkpBc0SdYXGqGqIuJZa+REraYxrQeSk4nkSasw3wnZ5ezO+NFlLeeg0dkQmFjwW/ctf/nOj8d9IeZHnaYKUfoxlXnc767FLOXHE2adLuVebqiIDxfCYs0c3x0cZdEL4PkL5Ju0SnF3kOeMk8jSp3sbeJsPPAMHngFWdOKIo7kxAp/6UiSf/XC5hUIJHzVsvOtcjhdIpjmFzr/beoopR7IIgpC1/0LJlBE/DI0ZQaGgyFVjKb7uI47+ZFmWBehprt8zfU8/YNb6ZU1X9GfkV0yvUSRwf2X/mbY17UJBm3FOdlxHyKsumKXth+sCVg6rGBgrjTa1eCgaKpZc4CyhXy7/m4h7GeNE0b90rZox7aAgNeNXqckp3vqogxp6moFHOddArzzX4XsjUmNMzaTRsin/9mL76xPA3ZB2j2WHdeua8atxTBtRl99A2aeu3xCOWSCEEjsDU1Cy18I2FFVG3O9/s+jzdLpBxAMeIE1guufRyMGz2NzK7TRa0AEQ=="
+      },
+      "output": {
+        "signature": "NMvrjrhIVMOWeHhzHXNPYBDyYmUrncMMHcXIedJPkO5VVHxPHY2Hy+0NNL+pgblI00FXl0zXbp9Ei8bKEi9P2SbJmCBUnS3MHUMbJPR6qNTeTIHTrsJTGldlrAIDLjhPp7i4n4l7oapOl3ldsvq1z0LVzaTpsAVAgN7vAAP44zZyGWSmg5IDzfHIkyZdUuuBtqk3mlrQ+6abkwYy0vIba+aDYGzFKJUPTjFzOVCxSXwptODv9P7fskrtXhgZL0owKtRZfJ3arjlmdkxtYycgkMO9HXKKpr3GabnTEL93SE1i4j8j/ILVpmwl1ZHlEG1Wzqo2GQM+v+8anx8AFn9RsMjZWxq4Wg18UCwj/wZwTVt+sLoDWCLy7zWvg6+yokayBWezqDub3AlfCRlNDN4WxVPNHyWaf3OVUUwNHKJ9HzI2tubPTMpBR3UvZUr1dBq3feXnJeRAG3lK5E3nAKChQlaVlCNHv8SQbxI27gf6zj5+Mpu2Ag1snKnxx+Vd9jrfbeLXRJabgis7IIr1eXnz0pTnwC4+2lVi9RUNeQ9zb7iTwnyvsg6zPHYHQon77gCh7bm9SixUFCZFn+8gbaGCU3BOO+yqMwS7qIZIB2loy7jX+n8F1Ekqzmlxko/rpLg9k3NnAxSIkvmXhxzvECPMnYLlVGjtNY3x9tvx5ztYP0A="
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+# OpenSSL configuration for the committed self-signed test certificates (test/vectors/keys).
+# Used only by `openssl req -x509` inside the oracle image; see test/oracle/README.md.
+[ req ]
+distinguished_name = dn
+prompt             = no
+x509_extensions    = ext
+utf8               = yes
+
+[ dn ]
+O  = ebicskit test keys
+CN = ebicskit test key
+
+[ ext ]
+basicConstraints     = critical, CA:FALSE
+keyUsage             = critical, digitalSignature, nonRepudiation, keyEncipherment
+subjectKeyIdentifier = hash

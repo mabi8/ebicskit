@@ -1,0 +1,178 @@
+{
+  "format": "ebicskit-vectors/1",
+  "command": "verify-x002",
+  "suite": "basic",
+  "description": "X002 verification of Node-made signatures, valid and tampered",
+  "generator": {
+    "tool": "test/oracle",
+    "reference": {
+      "name": "ebics-client-php",
+      "url": "https://github.com/ebics-api/ebics-client-php",
+      "commit": "6f6d430c4adb2d93fd485abe36f20767bc8444bd"
+    },
+    "image": "php:8.5-cli@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618",
+    "patch": {
+      "file": "test/oracle/docker/ebics-client-php.patch",
+      "sha256": "38893885d756fb7fba56ce4435397edaab3f01b2372e397350bdeb8b4a0617a6"
+    },
+    "regenerate": "EBICS_ORACLE_UPDATE=1 npm run test:ebics-oracle"
+  },
+  "cases": [
+    {
+      "name": "x002-2048-node-signature",
+      "description": "a node:crypto X002 signature by rsa-2048-b: valid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-b",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+",
+        "signature": "x6x60vGK9EJELd+k5wj+QlVtcggh/B72b5quqhzJtI8512S/ufyZgZJXPQotSVOoDt8spEUC2kON+EXVvU0k79Rg7ohIxCKG6cAkzNUWFlmSXlVLCW7cDZt+Pymp8PMtILKmDQizTHB+JklyFAip9YLd2C9c65y2D7lPodN0Na2Zhf7OBxh16sbmdBI6gWNyfJdubSmb2wunjVkFN2LG9Fqw74duWMpWyX+l9/QabfcLizzUFpo5BJIQwhkgrktw9igqz0NbJlfCVCTH/NsshMbWbcc4qAZUd+HvCI7jR26Rvk5G9RiI1VtRrKs/ThwLPjk+MbRCavwpjLglfbtqMQ=="
+      },
+      "output": {
+        "valid": true
+      }
+    },
+    {
+      "name": "x002-2048-flipped-bit",
+      "description": "the same signature with its last bit flipped: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-b",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+",
+        "signature": "x6x60vGK9EJELd+k5wj+QlVtcggh/B72b5quqhzJtI8512S/ufyZgZJXPQotSVOoDt8spEUC2kON+EXVvU0k79Rg7ohIxCKG6cAkzNUWFlmSXlVLCW7cDZt+Pymp8PMtILKmDQizTHB+JklyFAip9YLd2C9c65y2D7lPodN0Na2Zhf7OBxh16sbmdBI6gWNyfJdubSmb2wunjVkFN2LG9Fqw74duWMpWyX+l9/QabfcLizzUFpo5BJIQwhkgrktw9igqz0NbJlfCVCTH/NsshMbWbcc4qAZUd+HvCI7jR26Rvk5G9RiI1VtRrKs/ThwLPjk+MbRCavwpjLglfbtqMA=="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "x002-2048-other-data",
+      "description": "the signature against other data: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-b",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+IA==",
+        "signature": "x6x60vGK9EJELd+k5wj+QlVtcggh/B72b5quqhzJtI8512S/ufyZgZJXPQotSVOoDt8spEUC2kON+EXVvU0k79Rg7ohIxCKG6cAkzNUWFlmSXlVLCW7cDZt+Pymp8PMtILKmDQizTHB+JklyFAip9YLd2C9c65y2D7lPodN0Na2Zhf7OBxh16sbmdBI6gWNyfJdubSmb2wunjVkFN2LG9Fqw74duWMpWyX+l9/QabfcLizzUFpo5BJIQwhkgrktw9igqz0NbJlfCVCTH/NsshMbWbcc4qAZUd+HvCI7jR26Rvk5G9RiI1VtRrKs/ThwLPjk+MbRCavwpjLglfbtqMQ=="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "x002-2048-other-key",
+      "description": "the signature checked with rsa-2048-a: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-a",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+",
+        "signature": "x6x60vGK9EJELd+k5wj+QlVtcggh/B72b5quqhzJtI8512S/ufyZgZJXPQotSVOoDt8spEUC2kON+EXVvU0k79Rg7ohIxCKG6cAkzNUWFlmSXlVLCW7cDZt+Pymp8PMtILKmDQizTHB+JklyFAip9YLd2C9c65y2D7lPodN0Na2Zhf7OBxh16sbmdBI6gWNyfJdubSmb2wunjVkFN2LG9Fqw74duWMpWyX+l9/QabfcLizzUFpo5BJIQwhkgrktw9igqz0NbJlfCVCTH/NsshMbWbcc4qAZUd+HvCI7jR26Rvk5G9RiI1VtRrKs/ThwLPjk+MbRCavwpjLglfbtqMQ=="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "x002-3072-node-signature",
+      "description": "a node:crypto X002 signature by rsa-3072-b: valid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-b",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+",
+        "signature": "GXGSFMXsNE1LQv/32+GUjHoXdZCAbeszBo4R7X5hpniPJ2diKWSsa7vlMVnKa7UfAWbsqH8S+oGK//I1cXpdX9ORV5i1/usmdFPek2gUvPSiNmnfOF2SlBI/zlKAKgMItwMV5odZtc211PXqV+a6kp7eUe7bgbgvAYlzb6baqIk7fo2260pN03jTBkuv3CJj5tHXWW4W3QqV9fUsrDMt79NHOQlSDwlDbggbyR5oMKdmb5k6bfznybE+SK8JP57ycFfIuEK+yXvZOgwvwqiaSMwA93XYXeeQnxMfv+oQ7Ktw1ZcxMCrWhXUkKJZEfaqxTw0hSjZBgkXFB7i8efvKMpNf/VcXsnnYmDL7CroYiphRQ6UPOrkIlvysFPVu81HyqCsN4gteb7F5xu9EhV2246Tqw5xweGLNWAiljy/eDkzDkTIHuY+S4zhtvByQGUZfnjcSsvRBek4frOhvEkA/yi+j0EHQfVzTwIP6wZZHPgLEUvEy1n1ad1RXqAxWqR/Z"
+      },
+      "output": {
+        "valid": true
+      }
+    },
+    {
+      "name": "x002-3072-flipped-bit",
+      "description": "the same signature with its last bit flipped: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-b",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+",
+        "signature": "GXGSFMXsNE1LQv/32+GUjHoXdZCAbeszBo4R7X5hpniPJ2diKWSsa7vlMVnKa7UfAWbsqH8S+oGK//I1cXpdX9ORV5i1/usmdFPek2gUvPSiNmnfOF2SlBI/zlKAKgMItwMV5odZtc211PXqV+a6kp7eUe7bgbgvAYlzb6baqIk7fo2260pN03jTBkuv3CJj5tHXWW4W3QqV9fUsrDMt79NHOQlSDwlDbggbyR5oMKdmb5k6bfznybE+SK8JP57ycFfIuEK+yXvZOgwvwqiaSMwA93XYXeeQnxMfv+oQ7Ktw1ZcxMCrWhXUkKJZEfaqxTw0hSjZBgkXFB7i8efvKMpNf/VcXsnnYmDL7CroYiphRQ6UPOrkIlvysFPVu81HyqCsN4gteb7F5xu9EhV2246Tqw5xweGLNWAiljy/eDkzDkTIHuY+S4zhtvByQGUZfnjcSsvRBek4frOhvEkA/yi+j0EHQfVzTwIP6wZZHPgLEUvEy1n1ad1RXqAxWqR/Y"
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "x002-3072-other-data",
+      "description": "the signature against other data: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-b",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+IA==",
+        "signature": "GXGSFMXsNE1LQv/32+GUjHoXdZCAbeszBo4R7X5hpniPJ2diKWSsa7vlMVnKa7UfAWbsqH8S+oGK//I1cXpdX9ORV5i1/usmdFPek2gUvPSiNmnfOF2SlBI/zlKAKgMItwMV5odZtc211PXqV+a6kp7eUe7bgbgvAYlzb6baqIk7fo2260pN03jTBkuv3CJj5tHXWW4W3QqV9fUsrDMt79NHOQlSDwlDbggbyR5oMKdmb5k6bfznybE+SK8JP57ycFfIuEK+yXvZOgwvwqiaSMwA93XYXeeQnxMfv+oQ7Ktw1ZcxMCrWhXUkKJZEfaqxTw0hSjZBgkXFB7i8efvKMpNf/VcXsnnYmDL7CroYiphRQ6UPOrkIlvysFPVu81HyqCsN4gteb7F5xu9EhV2246Tqw5xweGLNWAiljy/eDkzDkTIHuY+S4zhtvByQGUZfnjcSsvRBek4frOhvEkA/yi+j0EHQfVzTwIP6wZZHPgLEUvEy1n1ad1RXqAxWqR/Z"
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "x002-3072-other-key",
+      "description": "the signature checked with rsa-3072-a: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-a",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+",
+        "signature": "GXGSFMXsNE1LQv/32+GUjHoXdZCAbeszBo4R7X5hpniPJ2diKWSsa7vlMVnKa7UfAWbsqH8S+oGK//I1cXpdX9ORV5i1/usmdFPek2gUvPSiNmnfOF2SlBI/zlKAKgMItwMV5odZtc211PXqV+a6kp7eUe7bgbgvAYlzb6baqIk7fo2260pN03jTBkuv3CJj5tHXWW4W3QqV9fUsrDMt79NHOQlSDwlDbggbyR5oMKdmb5k6bfznybE+SK8JP57ycFfIuEK+yXvZOgwvwqiaSMwA93XYXeeQnxMfv+oQ7Ktw1ZcxMCrWhXUkKJZEfaqxTw0hSjZBgkXFB7i8efvKMpNf/VcXsnnYmDL7CroYiphRQ6UPOrkIlvysFPVu81HyqCsN4gteb7F5xu9EhV2246Tqw5xweGLNWAiljy/eDkzDkTIHuY+S4zhtvByQGUZfnjcSsvRBek4frOhvEkA/yi+j0EHQfVzTwIP6wZZHPgLEUvEy1n1ad1RXqAxWqR/Z"
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "x002-4096-node-signature",
+      "description": "a node:crypto X002 signature by rsa-4096-b: valid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-b",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+",
+        "signature": "PrswbXM3qdA2NGdp+7IaboJiaoLqhQqr6YOC6Z2x6tgzmufqgITm4Wjlocasy9yijOiRlL43xBKpXfswc3EbgIV89VyjFEkQR4VyFleuAUVA4vL3dqjNrcLqhgN19C85LMWLhOYcPcY8hEDIkargao8cj2EXjwY8+nEhCXNKk4VFEfnhith1/aMyydSviwNh8olkiqe3VMo0SxizSiZtxnR2sYrYeWcXeK08XY+fFvyaaAkRjxEl4EmqoA+tZyPrELWk55azV+4jwrwfoHcynQ8mQg6z4yxAz0CpieXQLjtccfxuCUtLU/ssy3mCiW9Pz4rJvDk1ak/er+sl9ewLcy1+BLW1J9NITHdUkcvbS2d99T2O69g0CZB2KGha8YLhEdkdGzDIGcvfTIcnEd00ogWZhOdrJ3/HH8nrzNVWB8O0FKTJUa8fLR0kaxxg0zT9OuQjnXTChGvP8v7fjT/3MS3iMY58VMU19bLTF1Z1b0c3BZ7ahSue7QRD4PE/nSAxY3u7gdShhNdru0pY4n7/In4vPrukJcWwNjSXPlAKt/A5c3VRpy0Qo4bOIpoOJIPFzOgBeDTUjqcW/1mqKbHfFRQgyFSIhzs492bZYitTxA6lFetB0INF0zeAwwVt5Fp+vnYMDGIf+ofycucMSEnSCKQsqV48LhKfbge5M2uHDzo="
+      },
+      "output": {
+        "valid": true
+      }
+    },
+    {
+      "name": "x002-4096-flipped-bit",
+      "description": "the same signature with its last bit flipped: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-b",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+",
+        "signature": "PrswbXM3qdA2NGdp+7IaboJiaoLqhQqr6YOC6Z2x6tgzmufqgITm4Wjlocasy9yijOiRlL43xBKpXfswc3EbgIV89VyjFEkQR4VyFleuAUVA4vL3dqjNrcLqhgN19C85LMWLhOYcPcY8hEDIkargao8cj2EXjwY8+nEhCXNKk4VFEfnhith1/aMyydSviwNh8olkiqe3VMo0SxizSiZtxnR2sYrYeWcXeK08XY+fFvyaaAkRjxEl4EmqoA+tZyPrELWk55azV+4jwrwfoHcynQ8mQg6z4yxAz0CpieXQLjtccfxuCUtLU/ssy3mCiW9Pz4rJvDk1ak/er+sl9ewLcy1+BLW1J9NITHdUkcvbS2d99T2O69g0CZB2KGha8YLhEdkdGzDIGcvfTIcnEd00ogWZhOdrJ3/HH8nrzNVWB8O0FKTJUa8fLR0kaxxg0zT9OuQjnXTChGvP8v7fjT/3MS3iMY58VMU19bLTF1Z1b0c3BZ7ahSue7QRD4PE/nSAxY3u7gdShhNdru0pY4n7/In4vPrukJcWwNjSXPlAKt/A5c3VRpy0Qo4bOIpoOJIPFzOgBeDTUjqcW/1mqKbHfFRQgyFSIhzs492bZYitTxA6lFetB0INF0zeAwwVt5Fp+vnYMDGIf+ofycucMSEnSCKQsqV48LhKfbge5M2uHDzs="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "x002-4096-other-data",
+      "description": "the signature against other data: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-b",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+IA==",
+        "signature": "PrswbXM3qdA2NGdp+7IaboJiaoLqhQqr6YOC6Z2x6tgzmufqgITm4Wjlocasy9yijOiRlL43xBKpXfswc3EbgIV89VyjFEkQR4VyFleuAUVA4vL3dqjNrcLqhgN19C85LMWLhOYcPcY8hEDIkargao8cj2EXjwY8+nEhCXNKk4VFEfnhith1/aMyydSviwNh8olkiqe3VMo0SxizSiZtxnR2sYrYeWcXeK08XY+fFvyaaAkRjxEl4EmqoA+tZyPrELWk55azV+4jwrwfoHcynQ8mQg6z4yxAz0CpieXQLjtccfxuCUtLU/ssy3mCiW9Pz4rJvDk1ak/er+sl9ewLcy1+BLW1J9NITHdUkcvbS2d99T2O69g0CZB2KGha8YLhEdkdGzDIGcvfTIcnEd00ogWZhOdrJ3/HH8nrzNVWB8O0FKTJUa8fLR0kaxxg0zT9OuQjnXTChGvP8v7fjT/3MS3iMY58VMU19bLTF1Z1b0c3BZ7ahSue7QRD4PE/nSAxY3u7gdShhNdru0pY4n7/In4vPrukJcWwNjSXPlAKt/A5c3VRpy0Qo4bOIpoOJIPFzOgBeDTUjqcW/1mqKbHfFRQgyFSIhzs492bZYitTxA6lFetB0INF0zeAwwVt5Fp+vnYMDGIf+ofycucMSEnSCKQsqV48LhKfbge5M2uHDzo="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "x002-4096-other-key",
+      "description": "the signature checked with rsa-4096-a: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-a",
+        "data": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNSIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlBYYnNQUTJ5M0xhNmlMTXZ0MGNGclVxYWtMTVRVbXVJVDgzQ0cwWVp6QzQ9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+",
+        "signature": "PrswbXM3qdA2NGdp+7IaboJiaoLqhQqr6YOC6Z2x6tgzmufqgITm4Wjlocasy9yijOiRlL43xBKpXfswc3EbgIV89VyjFEkQR4VyFleuAUVA4vL3dqjNrcLqhgN19C85LMWLhOYcPcY8hEDIkargao8cj2EXjwY8+nEhCXNKk4VFEfnhith1/aMyydSviwNh8olkiqe3VMo0SxizSiZtxnR2sYrYeWcXeK08XY+fFvyaaAkRjxEl4EmqoA+tZyPrELWk55azV+4jwrwfoHcynQ8mQg6z4yxAz0CpieXQLjtccfxuCUtLU/ssy3mCiW9Pz4rJvDk1ak/er+sl9ewLcy1+BLW1J9NITHdUkcvbS2d99T2O69g0CZB2KGha8YLhEdkdGzDIGcvfTIcnEd00ogWZhOdrJ3/HH8nrzNVWB8O0FKTJUa8fLR0kaxxg0zT9OuQjnXTChGvP8v7fjT/3MS3iMY58VMU19bLTF1Z1b0c3BZ7ahSue7QRD4PE/nSAxY3u7gdShhNdru0pY4n7/In4vPrukJcWwNjSXPlAKt/A5c3VRpy0Qo4bOIpoOJIPFzOgBeDTUjqcW/1mqKbHfFRQgyFSIhzs492bZYitTxA6lFetB0INF0zeAwwVt5Fp+vnYMDGIf+ofycucMSEnSCKQsqV48LhKfbge5M2uHDzo="
+      },
+      "output": {
+        "valid": false
+      }
+    }
+  ]
+}

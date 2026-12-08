@@ -1,0 +1,1104 @@
+{
+  "format": "ebicskit-vectors/1",
+  "command": "build-request",
+  "suite": "h004",
+  "description": "Complete H004 requests as ebics-client-php builds them, for fixed nonce, timestamp and transaction key. structural = equal after C14N, and DigestValue / SignatureValue / signedInfoC14n byte-equal; verify = random parts inside (A006 user signature, PKCS#1 v1.5 padding of the transaction key). BTD / BTU are order-type requests assembled from ebics-client-php's builders (see test/oracle/README.md)",
+  "generator": {
+    "tool": "test/oracle",
+    "reference": {
+      "name": "ebics-client-php",
+      "url": "https://github.com/ebics-api/ebics-client-php",
+      "commit": "6f6d430c4adb2d93fd485abe36f20767bc8444bd"
+    },
+    "image": "php:8.5-cli@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618",
+    "patch": {
+      "file": "test/oracle/docker/ebics-client-php.patch",
+      "sha256": "38893885d756fb7fba56ce4435397edaab3f01b2372e397350bdeb8b4a0617a6"
+    },
+    "regenerate": "EBICS_ORACLE_UPDATE=1 npm run test:ebics-oracle"
+  },
+  "cases": [
+    {
+      "name": "h004-ini-2048",
+      "description": "INI with the 2048-bit A006 key (RSAKeyValue form)",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "INI",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "a3e2da5d2f6f575765c237d8c10be076",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsUnsecuredRequest xmlns=\"urn:org:ebics:H004\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>INI</OrderType><OrderAttribute>DZNNN</OrderAttribute></OrderDetails><SecurityMedium>0000</SecurityMedium></static><mutable/></header><body><DataTransfer><OrderData>eJxlkluTojAQhd/nV0yxj9ZMInctZAoUlEFQwAv6BgQUlaABBP316zpb7rjzlPR3TjpV3Uf6aLLD6zkmRZrjHtV+h9RrjKMcpXjTo6oyeROpD/lF8tINDsqKxNMqNOPLhKCYDIIyeL09x0WP2pblsQtAXdfvcZhGxXtONsCDsE19Obro2VQzdwcNIQSwA24eVKSbX5T8/08GTnJZ+rovgkMVyxIquq6nPNVWjqpDVcgFrceM0HaN835N8I7ZC40+qlfW1axEYo8aa4LnFzAZRdw4A74BHNZpiOkOZ6MLmg48M4+WSgCmyLcdrYGAVPPB0Ncni0/O6vhX8bAl47l4UWkfb02hXhnlllt2uHjDloudntoqrw/bbGTa9KQvWC12GTL9BbLZIi/PZ3tw6eNYdRwcXuk0RDA19772ySHNI36xj8JFpA4hHWa8lrB5s9376nWM/LoK+ny1UshhB9fO5NIMlllV0DgJhSpM54od6iXjKQZBrQuxoP7Zaqkzfn1CvJEkjTUKz268A0dzuFgfRMZWOKXTv47HYj3ddZrI0vsM2Jz2rkU6JzebJ+IqxYU23qqcQNsOSbmJW/d6Evg25D8D15pjjmNcyoqjqHf1Qe7V04JmaRZ7ZZAdZRrS/Btk3iA7g1wX8l0orCXwT5fA06YfWVh8BVRWIOQl8AN/Q0+pCUiJY2IM5KnizmzNbd/6P5g0L+7n3NPcWwxv2l/wo9sj7fLLb1iyEuE=</OrderData></DataTransfer></body></ebicsUnsecuredRequest>\n"
+      }
+    },
+    {
+      "name": "h004-hia-2048",
+      "description": "HIA with the 2048-bit X002 and E002 keys",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "HIA",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "d9fb69eaa10d31ea7ddc4d7361f92fbc",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsUnsecuredRequest xmlns=\"urn:org:ebics:H004\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>HIA</OrderType><OrderAttribute>DZNNN</OrderAttribute></OrderDetails><SecurityMedium>0000</SecurityMedium></static><mutable/></header><body><DataTransfer><OrderData>eJzFlMuSokgUhvf9FBXO0qgiucjFoOwApQRR5KYCOxBQbgkCKeDTN1M1010106vZzCrz/P/JS5zzxeG/90X+dI/qJinh6wR/AZOnCJ7LMIGX1wlq42d28n3xjZcVwYxuKGrafR1G9cpv/afxJGzGpBrOy/oyj4Lk3MxlAKjJhzUPR/fattUcw7que+nIlzEPIwAAGOCwMSdskssfkwUvoPYawTY5++34DR0FajQoMC4X/Mf+6OcoWvBhMzct4Uu8K0OUo2ZBmLOgN09l7Jt4ViCq2Qe2iERgNUgO7t4FwX2+f2Pqomw7Tm4ZZxtDjKn1yLD3OdSV/UFWQnig7Ap5SW7O1teeRZeE1aMS3dTBhEyG+c2jPVhsvstSEb0JsX3du90V0ulBqR1Z01PZqzAXd9clWb0tu0dAllYm3wvPtxzaeltTYrUzarhMmeIx7aG+xMsB4HtFvUVTFb/rG02lon0JdvE22OIyd3PWxJ32cy9c5yoaQr9sktONRQ52XAksygkvfFNScVqgHAPDziI9IyPY3K0RsxpSDRJufhBCaLqO7sSbQWGZRnG63hZ6cAs6l1DTwfV696BQ2y1ZXYigZ+pIYofLuVfMk0Yfu9dXHvtU5D8LLvVVCcdeLQRDEN/dn8p79KVBdlJEVusX1YIABP0MyGdA2WA2B/QcMB6P/fJ57EunvwJx/MBz4QBA8NjvvX/qnyGS4Lkeqv+KVpcsq8SlmKs8cArXaJuciJMACcUjv/Rxm2T6SiaTo+dsYiq0drVMVdtZiOF6IdEGe7zQdLuSCiLDyD5kiK1PWjZmkJlrFFPj7u82nNBL8W3txD2HAcfN68t1E1GyfiDP4zUz1hxEX1jrppNSKbwblYYHVJgWDnpMfRrdKHUrG+qDerDW9dZpOQOEaSsOKraUtShyXFFt98t0Cm3nYTSng1aa67o3lnSjdA4j1leO9NVZKsr3/ij7g7hGZsIdVKZe+6eMycrNMovrINOVOpIllRBdQgjldpYwYijdVnmM4w/ZbmZbeJplgOMeteZkrRSw2pk5s8z1IVSJ6qa2Z3rLtW3pJ5K+bpRz/P+h9QuGv9GR3rH6t/5Z+wKOX7cwqpXVQhdMW5NMfHzip8Yfmvf1YEnmOOlG7y+Bx34zRBfffgA9kODn</OrderData></DataTransfer></body></ebicsUnsecuredRequest>\n"
+      }
+    },
+    {
+      "name": "h004-hpb-2048",
+      "description": "HPB signed with the 2048-bit X002 key",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "HPB",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "f81f7facdb85e74298bc6d61126eeef8",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsNoPubKeyDigestsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>F81F7FACDB85E74298BC6D61126EEEF8</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>HPB</OrderType><OrderAttribute>DZHNN</OrderAttribute></OrderDetails><SecurityMedium>0000</SecurityMedium></static><mutable/></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>TsLJfDAgH/9Dx3M7LAyMvi1OXcTkgH9GBs6ox5UF3g8=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>DUkQGa6L0pwSM1iL8YCWfslPX0aerFmRm5AKTrlKbrECfBbmOndBeQYZJIW5hm0L3nanq4k1NBjvBA0Fr/va8j0ArK5qBVsai+LcBHV2aCcAs7abRiOSZ7vk/H8NNJICgmQECbn8XG2GbjCta07MZcxJaCnYJ7oVhrMq5M+clkvLKwMer+ndX7e93tJkaxKjCFRj41d0vRUL+84TubQYNt/YFmKqXMnwDWMYK5rm2gCL0KeUMQY04XO8pQ8fqOvwB9ynD7AX6b6v0rQuQqhhfIzbaBl/6xZMKvg/GfqfUS0p8LtdAQ9+uKP/UKuAHjuYgEdn1fTJVzecFNlveFaOaw==</ds:SignatureValue></AuthSignature><body/></ebicsNoPubKeyDigestsRequest>\n",
+        "digestValue": "TsLJfDAgH/9Dx3M7LAyMvi1OXcTkgH9GBs6ox5UF3g8=",
+        "signatureValue": "DUkQGa6L0pwSM1iL8YCWfslPX0aerFmRm5AKTrlKbrECfBbmOndBeQYZJIW5hm0L3nanq4k1NBjvBA0Fr/va8j0ArK5qBVsai+LcBHV2aCcAs7abRiOSZ7vk/H8NNJICgmQECbn8XG2GbjCta07MZcxJaCnYJ7oVhrMq5M+clkvLKwMer+ndX7e93tJkaxKjCFRj41d0vRUL+84TubQYNt/YFmKqXMnwDWMYK5rm2gCL0KeUMQY04XO8pQ8fqOvwB9ynD7AX6b6v0rQuQqhhfIzbaBl/6xZMKvg/GfqfUS0p8LtdAQ9+uKP/UKuAHjuYgEdn1fTJVzecFNlveFaOaw==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlRzTEpmREFnSC85RHgzTTdMQXlNdmkxT1hjVGtnSDlHQnM2b3g1VUYzZzg9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-ini-3072",
+      "description": "INI with the 3072-bit A006 key (RSAKeyValue form)",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "INI",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "226b97158ff3d00e34def83a4851acea",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-3072-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-3072-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-3072-c"
+          },
+          "bank": {
+            "authentication": "rsa-3072-d",
+            "encryption": "rsa-3072-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsUnsecuredRequest xmlns=\"urn:org:ebics:H004\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>INI</OrderType><OrderAttribute>DZNNN</OrderAttribute></OrderDetails><SecurityMedium>0000</SecurityMedium></static><mutable/></header><body><DataTransfer><OrderData>eJxlk1lzokAUhd/zK1LOI5XQsihahClkSUBBFkXxDaFZBBtkVX79GDPlxMlT9z339L3VVd9hf5+P2XMLyyrJ0dtg+AoGzxD5eZCg6G3Q1OELM/jNPbF2EiGvbkpoNPs5vCzLAJaiV3vP1+eoehvEdV1Mcbzrule4T/zqNS8j3AZgOPhyTINHU0feHAQAAAcT/OoJqiT6NeD+36SgMOfYr7vjZQ3k2KCaWjb/UGt50GRNxdW6uEkQQWOes8kpbzdvUmYh94q2VpRzoxZBnfqprdjeqHSXpK8cd6GuyjJBAYEWfC2wDVoChI7Hht57brC0I3M2iQ4Ekx0kv/eP0GnC/aHg40C0pW1BAtFvnXqZYDVEK1wtzNhlEBjioxrtxow832JMiPqtsvWUy1DY0EY370e2p56CsAzVRYWdKb4bGxEdnWRCsVL0Ue2lpqpSiTdBSWeN1YoSZpW65kMoF6lUbuj0RGYXGus2/ORgQHc/ESeGTOx0F1L5PDB9DF+VJBb7IxKq/gSssVZuUz5b5FDQRFfcwXgMKKcVND6r9NSK3st3cTw7U7HGpDImmJYrVIWP3DVD5to4RM6SmHzMD7bOnLqPsxP3Ntmvtofcn41TXcRUvckqSWSa0CwS6tIJmJvxu66I3Znao/Tzo4F/rvEOtO99vgUuMDHec+jEManDCQ6Xhg4oEuUL97gUsZTxwq0jtYW2sXzCUVp6xIcILhaeYLjrHKWgO4bzGWP35VlPs7F4JHreXULp3Qgm/Z7Fv8HwCYZ0LnIEUc3xJj+7de/KrXoAaZUcoV17x4IjADF6AeQLoFaAnoLRFIx3LP6vz+IPRN6Zdb6CxPEAjFj8h/xNeqDbK2sES0XkDN5a6ZI1vM6/a+y6up1rW7Kucbn2/go/pt1TyT39AR/1S6o=</OrderData></DataTransfer></body></ebicsUnsecuredRequest>\n"
+      }
+    },
+    {
+      "name": "h004-hia-3072",
+      "description": "HIA with the 3072-bit X002 and E002 keys",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "HIA",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "43e94b1bc492b8b97c29fd1a3155652f",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-3072-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-3072-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-3072-c"
+          },
+          "bank": {
+            "authentication": "rsa-3072-d",
+            "encryption": "rsa-3072-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsUnsecuredRequest xmlns=\"urn:org:ebics:H004\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>HIA</OrderType><OrderAttribute>DZNNN</OrderAttribute></OrderDetails><SecurityMedium>0000</SecurityMedium></static><mutable/></header><body><DataTransfer><OrderData>eJzFlUmzm0YURvf+Fa6XpcpmEiBUslyMQswggYAds5jn8ddHsZPYL/Eqm6y6+3y3q7qrzq17+rqUxccp6vq0rr68QZ/Bt49RFdRhWiVf3sYh/nR4+3r+cOKvpBG1Y9QPahdGHeMN3sfXzap/FXXVse6SY+SnQX/kQXD/9j06hq/0OQzNEQDmef48I59fdQAMgiAAEsCrJuzT5Le384kch2dUDWngDa9naKMvRuu1iuvz6fve8ooxOp/C/mjcyHdnuQ7HYuzPnSDlNJsjuuuKTAIWa4CLdwwg7lYv0MHO6/nOby+lGhfPA+aTo74ZsdH0vta2keSzoc1kpq1X+3khbcLkIma87W9lSBYwuaOtugvbliYHd/YfGcGkSb2Yft1dc5OhctS7uJFbyHSt5VDTojBRYvQOLCxszyCmGxF4PtvcEpUKPYl6SuBdtwyUyJOPwdJoF+U0/pHUDH91hZsfO5H1qNBZqhNCg6miquNpP5Vb8txTExwgM9TebJuP3LrL6PiSkatub47DEFMxcDDhW5SBpzEVq4bgbHFxH5Eq0vxcuLsYl48+1WhEGgsS3K9EXnRU0EMt24lYq9kONjgN4Qvr7OTGfQWNAjP5yVQ0ZNSJDdNEY7xycPfimsjx4EBCKDOruhRE+k1QPGUDRa4t0piBCRmaOa3gPbQeRJyricc6ltFELEwmXySV3NZbJCn3a4mCVMbXc2k1ZpQHHLeokD+LrIc/LnTqodwkkoly0Wl/yALHRdoVgRa8iQ4uc5sE9hCotIZ6Yd+t0HICfpLhDzHYpamrl1NnUiepb+nf5NvpnUj3tIxug1c2ZxiEsU8g8gnc30H0CGJHEHdPwI/8BLwz8r241vc2OtsgCJ+AX2f/5D/LzlZBtzb/tQWq1oC0mkVoHcd4xalsWMW0rijkA9ZmA++5qDfEkN+thltKs7gjPXKhgzBxvcnH2BgZQC8l+rvjiuod8Gcpt+qt2nw3znyI7BOcnOkn5bXWBS+yRggjcQUoFWz2q0SpnWwIZFz3KK88wc6gstqiaM/ZL2BC7C8LWT8wZ2Gsy5akMjdfrNvF3yMba0sb6cGWQe865e7CgY436u6AEHVaU/746Alrh4jkHuBpKkHy8AkBEwtPkmZiuw2QdVlTQztjCBSyTKsC8GFSwdak1AOs0RqkBxLAPoneaKXuOdOe1xZuxnDqJV2NZi+36sIqABw9BUjYyQxaeFrEK2WpXCya2yE45T0PdiubTp9iLGWs99wHY2qsfQNyuDGfQ6ujZCx4KvX1bhPrrthU0iz9LjRTAh2UeDRDifH8cTFqR0pszC7iB1SmkVQJvrzHJ3fvTo0luYdiF4TOw5EzOCMdVVVyv80eCNY/0CrLcLIxSIUW8u0Z1Q4Tj/LD1LTqRnqHVm71OsHL+OKA8NpB/1ML/JD2L8XZb/r/m//M3gnudUMVdVfmrJHGXWGN11d+sJPZf1vNG2u8Jscr+xOcgF8MpfOH3wFhVlEa</OrderData></DataTransfer></body></ebicsUnsecuredRequest>\n"
+      }
+    },
+    {
+      "name": "h004-hpb-3072",
+      "description": "HPB signed with the 3072-bit X002 key",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "HPB",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "788d2a83e9bf0d6ab9c528851d6a3f09",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-3072-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-3072-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-3072-c"
+          },
+          "bank": {
+            "authentication": "rsa-3072-d",
+            "encryption": "rsa-3072-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsNoPubKeyDigestsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>788D2A83E9BF0D6AB9C528851D6A3F09</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>HPB</OrderType><OrderAttribute>DZHNN</OrderAttribute></OrderDetails><SecurityMedium>0000</SecurityMedium></static><mutable/></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>vNp36ZPT77SPqfR4eJjeGsOSDAv10if/TbK12rxSsPU=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>Z3Epv1l6tgD/wpPKcIWq8E8I+CJzaYjopO5dqtOMrJiLnW2S7EV55oxzNnoQVVcoc6KvmMh2YkTvbYYoa4lFr9qF13R/LnhRBhRzcAXp2rwcfEgjzSeqBJ0QnPDbCN84pFHno7nHH51TquqFnOBCuL3QXHiyNZQF4lEpgonON/2b7nXrSjN9Vp3rHHrKadZBFeJP4LlZkguFmyfZW3UdDs4X+9V+wd8uenUGhVewWJ6I/vos8CMUJ/H1/gNipC+WYc9RDdK4/txD2HsL3v/qMvKhHZNldMr4R6IQOkoWFsPM5pNDXfxW99Q5rLxTrbr8pT+3AAHxU0zATOYancDro0/13wHIdA/pnAO2D8PdQDQB/IfrIQ9yNsM1bW2/Ix+yhR8wdQHUZZXZKwG1Z8B9ZyvTRiOQ551NgqqCEyN6xCbI4G3puSehx2k5dGIzp/6cVm1fYlXy3yE4HoqmH4yqltM8rfJf5xwj87V21YHyGOH2VkEEqZaQxs467ccfpHmB</ds:SignatureValue></AuthSignature><body/></ebicsNoPubKeyDigestsRequest>\n",
+        "digestValue": "vNp36ZPT77SPqfR4eJjeGsOSDAv10if/TbK12rxSsPU=",
+        "signatureValue": "Z3Epv1l6tgD/wpPKcIWq8E8I+CJzaYjopO5dqtOMrJiLnW2S7EV55oxzNnoQVVcoc6KvmMh2YkTvbYYoa4lFr9qF13R/LnhRBhRzcAXp2rwcfEgjzSeqBJ0QnPDbCN84pFHno7nHH51TquqFnOBCuL3QXHiyNZQF4lEpgonON/2b7nXrSjN9Vp3rHHrKadZBFeJP4LlZkguFmyfZW3UdDs4X+9V+wd8uenUGhVewWJ6I/vos8CMUJ/H1/gNipC+WYc9RDdK4/txD2HsL3v/qMvKhHZNldMr4R6IQOkoWFsPM5pNDXfxW99Q5rLxTrbr8pT+3AAHxU0zATOYancDro0/13wHIdA/pnAO2D8PdQDQB/IfrIQ9yNsM1bW2/Ix+yhR8wdQHUZZXZKwG1Z8B9ZyvTRiOQ551NgqqCEyN6xCbI4G3puSehx2k5dGIzp/6cVm1fYlXy3yE4HoqmH4yqltM8rfJf5xwj87V21YHyGOH2VkEEqZaQxs467ccfpHmB",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPnZOcDM2WlBUNzdTUHFmUjRlSmplR3NPU0RBdjEwaWYvVGJLMTJyeFNzUFU9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-ini-4096",
+      "description": "INI with the 4096-bit A006 key (RSAKeyValue form)",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "INI",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "e52285a6b96d6ce9995885279a37da80",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-4096-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-4096-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-4096-c"
+          },
+          "bank": {
+            "authentication": "rsa-4096-d",
+            "encryption": "rsa-4096-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsUnsecuredRequest xmlns=\"urn:org:ebics:H004\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>INI</OrderType><OrderAttribute>DZNNN</OrderAttribute></OrderDetails><SecurityMedium>0000</SecurityMedium></static><mutable/></header><body><DataTransfer><OrderData>eJxlVEl3okoY3fevyPEtOUkVMmmOsQ8okwZRQKYdUCWgxYyi/vrnS95Jd7pXVXeo79vcW7Of14I8XXDb5VX5NqJf4OgJl0mF8jJ9G537w/Nk9HP+Y2bnaRn15xZvz/Ea38wW4XYZ9dHT43nZvY2yvq9fARiG4QXHedK9VG0KbAjp0afjFX03DcyHYwwhBHAKHh7U5ek/o/mfm/TyUM1nn3c3Imc8n6Hu1bLFb9io0Jmcu3kvHFWkhb7PoTQrpZgUOsdFrcEL7z4ujqd+eACO+KaMa4rec3idG2NVDmMsWz5asBy3IkGnQSqCplbq19VOli+BqSYG8+6BHDbaXekmDui7OGSVrUuX9cq7GBmqC5HsWDbIVNrV2Z1HrUP9fL7tS/e6d9wThfVwwumamcT5QQEpOKxFIa1jLtmynUINekMFciZuSWtvuK1sVOleVPfFsTHGLjYON7ABfcpUyoaqgLdYVkZwI1vWcfic0EZjRSgqmvAW9x3vbzLnXZQyKvTRaqOeQGq6cZPxp/vtWKsUzTiLFbofRdqA4tJrLAnh+54xkCzJmiEK06OorIt2oJCT8/5JWhwP10ist4Zz6fo6GBBdalPW5bOJqNcDA6iwOvmC4O+CSN0HoJhmqmcicKygwCSqymKXIdXUpDsh29jFEWM0tHuiWVZ3oO9lrLSH3cJvx3c+40hCpBtRvXgipUUy5Xw0Id6ScWU8KRw7lnZkUt+qZVJsL/SQTM6H8XV5GZMCotNlk1Eaq/sGu45X5G61zDlQ3rVo5dIXKloTxl6h3eWk20bRSFLvy9G1YrugqT1c2JVlUpOjZXs3TlQXW4WKeP5gWj3vcaQZ1rVeapberBhcApwwoDkw2S5510/QxrnaDWtDsQNTCOmQAcKAjJaklcoP9XAfXwohsJXgqlRxuvSXi0CWx5R2Vd2YnhpvM/BbcP8LsXytqxKX/VzcidKH+sV8oG+hd/IC231U1PMxHPPPkHmGrAO5V8i/QiGcgV/6DHxrz1e/3M/Sz0UI+Rn4i/6N+tbEqO1L3OrL+Va0nI1s0Y/5X9xs332ce1u2HtV+aP8Tf037+kHmP/4FDHmDoQ==</OrderData></DataTransfer></body></ebicsUnsecuredRequest>\n"
+      }
+    },
+    {
+      "name": "h004-hia-4096",
+      "description": "HIA with the 4096-bit X002 and E002 keys",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "HIA",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "54d80476debaf21d682ac7ce635099c3",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-4096-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-4096-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-4096-c"
+          },
+          "bank": {
+            "authentication": "rsa-4096-d",
+            "encryption": "rsa-4096-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsUnsecuredRequest xmlns=\"urn:org:ebics:H004\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>HIA</OrderType><OrderAttribute>DZNNN</OrderAttribute></OrderDetails><SecurityMedium>0000</SecurityMedium></static><mutable/></header><body><DataTransfer><OrderData>eJzFlUev48gVhffzKxrPS6KbRVJMD+o3YBIzxZx2FJMoMUeJv37kbnumnz0rb7yquufcQhVQ58M9/v5o6i9rPk5V135/Q76Bty95m3ZZ1Zbf35a5+Eq9/f7x21GSGTsflnyaz2OWj3wyJ19eJ9vp1TS2791YvueXKp3eJQAObz+t9+zlXue5f4fhbdu+bdi3Vx+MAgBgQMOvnmyqyn+8fRyZZb7m7Vylyfx6hrlc1Pwpt0X3cfy595N6yT+O2fRuO8ynWu+ypV6mj4Ge2PxxyU0vlMlWw+XGLJxaGWnP4BUqWVxdkvnzvirIKY5Xhk3LqjhZNsbgZCpdTjJa8DV2GgeB6qNnt+vqVYvhWxii0gNoWwhTe1rh8FBnbr+iWbxDkIsPrCaiZxi7R+xElZTjFMyJwEKMiTr+PKinu2UyWWQH1e1xiFIJ3+LAzSOW9vIxAUR8KIh6xldErDVhglYNKcCjbOfDgF/9aTaXNlFA/tB2ZJVDPvat21NBbup8sR3duyXGo80pKzjISl9BiphqJwaibkxfbPfyUTu7c/PuBT1BvO8Y9nJ50rBEk1NFyR7BEVgsqaCZWF0Z9lkSe9zMDIrYXVd+zkXbL8x1QbynmDQZSu98nF6aM6RZNfAeISTVDXyYLlBlVbpyGwhhvNTPRWwDH+l9kgzcobTChNljoWUqSDy3gXlo/Pzs+KQhXM26rWQqdVT9PiVJidZsU8dRlHsY6vL41h68bWXx2GWJ+Ikh4c5HuKSmW9dXMuyJO2xV8oafauEAsANBBA6FqzmaLI+Yh8azEiBkcI4EyO4sYw/zxzjwvQVby2yocr10giEw21UgORokpUE+d4pbbm35IKHWpjPW9/fUcU7mglp06F62NTn1QlnZSGzCA0xkKuMn6r2s/UEIcplW67skRRVc3XmxG4qGkLkrYt7keHpovkCXB8nlLbUPTT4nUsR2IWy3d6QTvh/hX4L7zxALj75rX/n/YCyG/eH+qfyoPoXerZrcmZOm/0ABSnwF2FdwcAH+Doh3QMZH+C//CH+i5zNk/k/kP0IA0CP8995/6r+CKbTp+Oz/V1xnDDcxyTDRUinchC7LOMIb17YXaY8ucnQGla/JKEuNnlGfIkhMD2Wt0Gdv52QpImQtcDwwzlkdOwzP9xs3S/pZEWdGLUBph650OjtlksZQF73CMQ0cVOw+KpNq0lfzXOTxvgizyHFXlI2iJ/8wgJx09P76+H6/n/dIHtts9rInMK2xvKkeP4Sxc0dmwuQ2VSYPMunjYUqhXU9eHge5SpvzYEWFCvlwTFgbMdy4J71nbusZiNBffCEQnMU0TZCeH6Kei2uzgvNIOKnQ7OsGvJsS0z13lwpfhzdjvvuc6N7ny867jL6Sqkun3ebZlvJcoUBj2hTcZ/UKMDwEc6QWisXxYpurMNkSXu7n2wR5bRVWFYQ/OOhatItOP2gNS6LIB0iWQppoNqa1EjcDC0thRFKFcUSYk2+nVL3ZIDqVhzU6MNHlIGMwfAl47vkMsbFCmGdwl3k2m/vkxC8HckTr5qJPa8cGly0/XbfevoZsODGBmIR2VcNWrvNNOJu7oncLCM1AJ50KMpTsWnLUKHULBGK4BxHKkCH7TJUFpeSW7dxxIde5YHEIKQxRJZF28z0j3xGK78oavk8aBrcFXnkMxW53oVU3DpvzgNvBVdBkJ0Gu+GgQa6a7t3ugWfqZBWIyGuelLwGNawbprXCNQyWKwY1eStFwK3quobq5K3bes7u6a4MLxkjP2bv/v3D9C7B/4yj8QPW/9V+1TzAm49zmo8x/mIztGoKNvK74Uzt604/VcwT7NZFf3r+EI/w3w/7jtz8AG8S/tQ==</OrderData></DataTransfer></body></ebicsUnsecuredRequest>\n"
+      }
+    },
+    {
+      "name": "h004-hpb-4096",
+      "description": "HPB signed with the 4096-bit X002 key",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "HPB",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "9029f1076a085c3a3cf88d2184c81e94",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-4096-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-4096-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-4096-c"
+          },
+          "bank": {
+            "authentication": "rsa-4096-d",
+            "encryption": "rsa-4096-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsNoPubKeyDigestsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>9029F1076A085C3A3CF88D2184C81E94</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>HPB</OrderType><OrderAttribute>DZHNN</OrderAttribute></OrderDetails><SecurityMedium>0000</SecurityMedium></static><mutable/></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>9kwn+DKeST2/JhQ5JB4ZkEaGfC8MoxFFm3d+ukrqPxE=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>N03zaTQqvHvOb7nTMWhkokjHVzh2WnbzLwzCIs81rCY6vCDLuKft3yleUVphd2j39hVi1kbh08hbD3P1TpNc8fOrfikEDgVTRSmftgydLMiaQekugwSeMt5Tw2K5ngV+rs7ndixWkQVjS17zHUKxXQyPZrCVL9Tq5ay+wbvNJQgL43NHajk8dNDnV/M9axjLLaw6AVl26Y5DLtOWBtQjA3bshU2f/U7fqV5XUtIp5vkEraRpwkDn3P/H/aJ03LB0UlRPe16d36RzKAdNFvgHmIErdEDeVMW79Z0pICmorgmm/qoescvi1MqdYU0DBk+Uz9df9iJk8LkBicv+5Ol/RAXIU9E8inF4CQUsx+YxrUs6koeeRvDhFsfnEC4b84ge4tC44jGAiXIFiFWF+wq7ZHxNjyyCXjV/bbZY7fR7+kfLpfXE0vu33ysCjtPqtew/FQwpzMTfO/4SlHosT3DcBkV4USCwdb1vHDcdjLH3KGQQuUFpgezRtYl3E7aR8n236G8qdKPdmXPiGrBWoI3UHQhjH0LxG1Wel+oDZZykTyZkYwjA1zdufwYCHEEvFtuRYOx/2Pm+X72p3juLAEpeU/Lr/QNC219lHp9tTIiQu+Qz0WxiwkeQBSyF6GqwVwkrYUobosphGWhPAEMvSYfEn0Dk4DkTtG3VcLOsiSVJ/fs=</ds:SignatureValue></AuthSignature><body/></ebicsNoPubKeyDigestsRequest>\n",
+        "digestValue": "9kwn+DKeST2/JhQ5JB4ZkEaGfC8MoxFFm3d+ukrqPxE=",
+        "signatureValue": "N03zaTQqvHvOb7nTMWhkokjHVzh2WnbzLwzCIs81rCY6vCDLuKft3yleUVphd2j39hVi1kbh08hbD3P1TpNc8fOrfikEDgVTRSmftgydLMiaQekugwSeMt5Tw2K5ngV+rs7ndixWkQVjS17zHUKxXQyPZrCVL9Tq5ay+wbvNJQgL43NHajk8dNDnV/M9axjLLaw6AVl26Y5DLtOWBtQjA3bshU2f/U7fqV5XUtIp5vkEraRpwkDn3P/H/aJ03LB0UlRPe16d36RzKAdNFvgHmIErdEDeVMW79Z0pICmorgmm/qoescvi1MqdYU0DBk+Uz9df9iJk8LkBicv+5Ol/RAXIU9E8inF4CQUsx+YxrUs6koeeRvDhFsfnEC4b84ge4tC44jGAiXIFiFWF+wq7ZHxNjyyCXjV/bbZY7fR7+kfLpfXE0vu33ysCjtPqtew/FQwpzMTfO/4SlHosT3DcBkV4USCwdb1vHDcdjLH3KGQQuUFpgezRtYl3E7aR8n236G8qdKPdmXPiGrBWoI3UHQhjH0LxG1Wel+oDZZykTyZkYwjA1zdufwYCHEEvFtuRYOx/2Pm+X72p3juLAEpeU/Lr/QNC219lHp9tTIiQu+Qz0WxiwkeQBSyF6GqwVwkrYUobosphGWhPAEMvSYfEn0Dk4DkTtG3VcLOsiSVJ/fs=",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPjlrd24rREtlU1QyL0poUTVKQjRaa0VhR2ZDOE1veEZGbTNkK3VrcnFQeEU9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-haa-2048",
+      "description": "HAA (admin download, initialisation)",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "HAA",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "8a8e0845277c43fa4917ca8bf1e6daa4",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>8A8E0845277C43FA4917CA8BF1E6DAA4</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>HAA</OrderType><OrderAttribute>DZHNN</OrderAttribute><StandardOrderParams/></OrderDetails><BankPubKeyDigests><Authentication Version=\"X002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">vBkzm5+yEG06Yr5Rqu0Lg+ti5dQdnerzsUde7skoUUI=</Authentication><Encryption Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">v/cK4Actbzw/mNLO8AFg8DceVicUq3doaEhgCla87TA=</Encryption></BankPubKeyDigests><SecurityMedium>0000</SecurityMedium></static><mutable><TransactionPhase>Initialisation</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>kZ2GyvoQPyV7pq6h7faHQYF2vWjziQfzj9nRQOPSjFc=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>nX8vB+qOVbScT2y5FUgufo85j33iZSAZkFQ36pJdq+4ve66FrP1+X/f0ga69fivWnscKPPCz0g7dT98QY+2dmHsPZs6+XUtkbkc6MBKq3gWbvUPpD0FtjUy2oDLkIwJlDeprUzG7e2qB559y3PXtb+HMMHsUMoTpR6dJq0daMSmSf/sE19SBqtKb/SLV27HFhq2l6OGQNhjbfT1LGg9GJYTJO/aYHVQ/gF+SaUGU2nzkmNpsxiLF2vMTGs91YDRVji0sySH57mAobCWnuLd7CBXB4CEOoqva6mg24QAeFoNQg1479DqhpgZDFqF07gwrhU4ehWiQURflgePhThbiiA==</ds:SignatureValue></AuthSignature><body/></ebicsRequest>\n",
+        "digestValue": "kZ2GyvoQPyV7pq6h7faHQYF2vWjziQfzj9nRQOPSjFc=",
+        "signatureValue": "nX8vB+qOVbScT2y5FUgufo85j33iZSAZkFQ36pJdq+4ve66FrP1+X/f0ga69fivWnscKPPCz0g7dT98QY+2dmHsPZs6+XUtkbkc6MBKq3gWbvUPpD0FtjUy2oDLkIwJlDeprUzG7e2qB559y3PXtb+HMMHsUMoTpR6dJq0daMSmSf/sE19SBqtKb/SLV27HFhq2l6OGQNhjbfT1LGg9GJYTJO/aYHVQ/gF+SaUGU2nzkmNpsxiLF2vMTGs91YDRVji0sySH57mAobCWnuLd7CBXB4CEOoqva6mg24QAeFoNQg1479DqhpgZDFqF07gwrhU4ehWiQURflgePhThbiiA==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPmtaMkd5dm9RUHlWN3BxNmg3ZmFIUVlGMnZXanppUWZ6ajluUlFPUFNqRmM9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-htd-2048",
+      "description": "HTD (admin download, initialisation)",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "HTD",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "d2f9a5d068d48a01df59e9d560d38c02",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>D2F9A5D068D48A01DF59E9D560D38C02</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>HTD</OrderType><OrderAttribute>DZHNN</OrderAttribute><StandardOrderParams/></OrderDetails><BankPubKeyDigests><Authentication Version=\"X002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">vBkzm5+yEG06Yr5Rqu0Lg+ti5dQdnerzsUde7skoUUI=</Authentication><Encryption Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">v/cK4Actbzw/mNLO8AFg8DceVicUq3doaEhgCla87TA=</Encryption></BankPubKeyDigests><SecurityMedium>0000</SecurityMedium></static><mutable><TransactionPhase>Initialisation</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>lfUgE/hMmVEaO6XR0kUr9gbwf5u4K1lGVL/wlBjwLU8=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>OBl0paoV+S15LvZOUFl3XAD+81I/VTv6bkuSiKMkvwTjyGQQP5uPkG4E2vND3gPj2Goc3qQt6zcoiiOXMIMZ3tOWhpWJIIWzxvhJM9yV7/8zbZ0DGM88T5pzLU5l8gd1z2p5SdkOMP5T5SchSk7p/QuK7GZ3ECnqROHwuv/m352Am/qljby9W2HeSU+3x1E7SCtks/F1fGrGphH7sGCLmHWWfnlmO62IcNpPfyZxkUCOc4CjOtWAu5ctUansUn2hoGesl6lNe/mR6pRC45+7PvvoR9aYjJYxpu4NVU0x7d7ltASzs6kIrP+kjgjxZ5q6ChKwHKx9+R3E6vwKNlTc7A==</ds:SignatureValue></AuthSignature><body/></ebicsRequest>\n",
+        "digestValue": "lfUgE/hMmVEaO6XR0kUr9gbwf5u4K1lGVL/wlBjwLU8=",
+        "signatureValue": "OBl0paoV+S15LvZOUFl3XAD+81I/VTv6bkuSiKMkvwTjyGQQP5uPkG4E2vND3gPj2Goc3qQt6zcoiiOXMIMZ3tOWhpWJIIWzxvhJM9yV7/8zbZ0DGM88T5pzLU5l8gd1z2p5SdkOMP5T5SchSk7p/QuK7GZ3ECnqROHwuv/m352Am/qljby9W2HeSU+3x1E7SCtks/F1fGrGphH7sGCLmHWWfnlmO62IcNpPfyZxkUCOc4CjOtWAu5ctUansUn2hoGesl6lNe/mR6pRC45+7PvvoR9aYjJYxpu4NVU0x7d7ltASzs6kIrP+kjgjxZ5q6ChKwHKx9+R3E6vwKNlTc7A==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPmxmVWdFL2hNbVZFYU82WFIwa1VyOWdid2Y1dTRLMWxHVkwvd2xCandMVTg9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-hkd-2048",
+      "description": "HKD (admin download, initialisation)",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "HKD",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "9e0edd3c2ca275403a1c811719ce0106",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>9E0EDD3C2CA275403A1C811719CE0106</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>HKD</OrderType><OrderAttribute>DZHNN</OrderAttribute><StandardOrderParams/></OrderDetails><BankPubKeyDigests><Authentication Version=\"X002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">vBkzm5+yEG06Yr5Rqu0Lg+ti5dQdnerzsUde7skoUUI=</Authentication><Encryption Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">v/cK4Actbzw/mNLO8AFg8DceVicUq3doaEhgCla87TA=</Encryption></BankPubKeyDigests><SecurityMedium>0000</SecurityMedium></static><mutable><TransactionPhase>Initialisation</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>jx0K6SqTTtghTjKgb8O2s9LypSqqZGcrJtpQ1x7XUwE=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>dg7HJFJBVReF2YVVaRznyPBMbAKn+c7jK0s7hMCLfxm8LNiDsqVocWZ46288S7sknyOP8dTnznyFawbSnsAsYi2LOht2elRCSnC8GokMoJ1IcW1W8kSLWlQ7O5s4iDhjBpKCtyXCEXWeoCCl8bV7MkqquSMpH+z5DcoeLcpsrAnNGRN873rMEFD6DhFp7Q+VACXW//ifw65lf7CDbpViM6Gl98ePZnJbH1ZXnZtRb1G14Sg3L07Na8ue/OdJUO03Q4SirgNOhtoY7pjS6DH4cZlzFS6lKWJfjinhmvZRP/Pp7B+ahCWAm2xRvbPy17EImk3auHskNr76V0+6Vv0byA==</ds:SignatureValue></AuthSignature><body/></ebicsRequest>\n",
+        "digestValue": "jx0K6SqTTtghTjKgb8O2s9LypSqqZGcrJtpQ1x7XUwE=",
+        "signatureValue": "dg7HJFJBVReF2YVVaRznyPBMbAKn+c7jK0s7hMCLfxm8LNiDsqVocWZ46288S7sknyOP8dTnznyFawbSnsAsYi2LOht2elRCSnC8GokMoJ1IcW1W8kSLWlQ7O5s4iDhjBpKCtyXCEXWeoCCl8bV7MkqquSMpH+z5DcoeLcpsrAnNGRN873rMEFD6DhFp7Q+VACXW//ifw65lf7CDbpViM6Gl98ePZnJbH1ZXnZtRb1G14Sg3L07Na8ue/OdJUO03Q4SirgNOhtoY7pjS6DH4cZlzFS6lKWJfjinhmvZRP/Pp7B+ahCWAm2xRvbPy17EImk3auHskNr76V0+6Vv0byA==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPmp4MEs2U3FUVHRnaFRqS2diOE8yczlMeXBTcXFaR2NySnRwUTF4N1hVd0U9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-hpd-2048",
+      "description": "HPD (admin download, initialisation)",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "HPD",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "60a551a8317d6a48d56af333eb21d29a",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>60A551A8317D6A48D56AF333EB21D29A</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>HPD</OrderType><OrderAttribute>DZHNN</OrderAttribute><StandardOrderParams/></OrderDetails><BankPubKeyDigests><Authentication Version=\"X002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">vBkzm5+yEG06Yr5Rqu0Lg+ti5dQdnerzsUde7skoUUI=</Authentication><Encryption Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">v/cK4Actbzw/mNLO8AFg8DceVicUq3doaEhgCla87TA=</Encryption></BankPubKeyDigests><SecurityMedium>0000</SecurityMedium></static><mutable><TransactionPhase>Initialisation</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>WTMVj6KZKPtSrZeLYZs25dWma4N1Copslh0N/VzuuuI=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>dNdmoh0EVjDtiT7uuo8fXXzg+38iuSk47K/M9mdegBSAXqeHnCIlfVz8Kkez/4T421kUgoiwmmu12fRhjMdIMGGNpUr17HuW2NtnGZRNmvZNKepib0AuJrhRIwRuCV1haF6bMoFpeRNb5LQqZdARXd+Bfd1f/T9oPK19MK4kKGWhFvHi9A+AU24HbAFCCHFIe0NOhivTlscRXypS7G20PMoik96cQ/Uv9agIC9MjkZfSE8fGLfK8O6Y3RwrZ8BK2BDGWIJGTHK3MtGPgJqJWA4arftlvj6QAyq55yZX7SsDS0O8d0X1Z3br19mkoSbf2Tt3Cpm+6zCupTkM9GRAeiw==</ds:SignatureValue></AuthSignature><body/></ebicsRequest>\n",
+        "digestValue": "WTMVj6KZKPtSrZeLYZs25dWma4N1Copslh0N/VzuuuI=",
+        "signatureValue": "dNdmoh0EVjDtiT7uuo8fXXzg+38iuSk47K/M9mdegBSAXqeHnCIlfVz8Kkez/4T421kUgoiwmmu12fRhjMdIMGGNpUr17HuW2NtnGZRNmvZNKepib0AuJrhRIwRuCV1haF6bMoFpeRNb5LQqZdARXd+Bfd1f/T9oPK19MK4kKGWhFvHi9A+AU24HbAFCCHFIe0NOhivTlscRXypS7G20PMoik96cQ/Uv9agIC9MjkZfSE8fGLfK8O6Y3RwrZ8BK2BDGWIJGTHK3MtGPgJqJWA4arftlvj6QAyq55yZX7SsDS0O8d0X1Z3br19mkoSbf2Tt3Cpm+6zCupTkM9GRAeiw==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPldUTVZqNktaS1B0U3JaZUxZWnMyNWRXbWE0TjFDb3BzbGgwTi9WenV1dUk9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-hac-range-2048",
+      "description": "HAC with a date range",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "HAC",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "36a7b9f152103695e3deeed928eb3cd0",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        },
+        "params": {
+          "range": {
+            "from": "2026-02-01",
+            "to": "2026-02-28"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>36A7B9F152103695E3DEEED928EB3CD0</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>HAC</OrderType><OrderAttribute>DZHNN</OrderAttribute><StandardOrderParams><DateRange><Start>2026-02-01</Start><End>2026-02-28</End></DateRange></StandardOrderParams></OrderDetails><BankPubKeyDigests><Authentication Version=\"X002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">vBkzm5+yEG06Yr5Rqu0Lg+ti5dQdnerzsUde7skoUUI=</Authentication><Encryption Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">v/cK4Actbzw/mNLO8AFg8DceVicUq3doaEhgCla87TA=</Encryption></BankPubKeyDigests><SecurityMedium>0000</SecurityMedium></static><mutable><TransactionPhase>Initialisation</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>4FTb07QDZEArXakXUv1o/9U9QPhgcoPrw8bloeIIEJk=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>NUqDIaaTIltrkmDH/i6glShOBFOemzKRrQw/G3N+JLQ7Lc/MCG0J+9aI4z/j33BDcnzYSqdjLerUyYGTGCsXRZMifx8Akj1hrtkst5HXM2Ae1VSQDRCOyh1vgd54yf5of4yKB3uX9pz/6GTl0qlr6cp8k4WWCHZMDdqQuPdHmmHOnO6caH6hU1ItuJ2VJNl8j5yKE3fVCv2EJFRAxwz48QequvyFiGFNMftgK46sJaGkXr4bVyErr1lseec/NEgxNAzAzgUyYtJb7iwVVRF49AuHT2/lvGeWJKsBobGFBbhQRfoGPZh+C0YGadeluJC2NkSUM71Xk61eG8uD2/o+yA==</ds:SignatureValue></AuthSignature><body/></ebicsRequest>\n",
+        "digestValue": "4FTb07QDZEArXakXUv1o/9U9QPhgcoPrw8bloeIIEJk=",
+        "signatureValue": "NUqDIaaTIltrkmDH/i6glShOBFOemzKRrQw/G3N+JLQ7Lc/MCG0J+9aI4z/j33BDcnzYSqdjLerUyYGTGCsXRZMifx8Akj1hrtkst5HXM2Ae1VSQDRCOyh1vgd54yf5of4yKB3uX9pz/6GTl0qlr6cp8k4WWCHZMDdqQuPdHmmHOnO6caH6hU1ItuJ2VJNl8j5yKE3fVCv2EJFRAxwz48QequvyFiGFNMftgK46sJaGkXr4bVyErr1lseec/NEgxNAzAzgUyYtJb7iwVVRF49AuHT2/lvGeWJKsBobGFBbhQRfoGPZh+C0YGadeluJC2NkSUM71Xk61eG8uD2/o+yA==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPjRGVGIwN1FEWkVBclhha1hVdjFvLzlVOVFQaGdjb1BydzhibG9lSUlFSms9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-hac-no-range-2048",
+      "description": "HAC without a date range",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "HAC",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "034eae736ab0522b1ec43e46c4cdc186",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>034EAE736AB0522B1EC43E46C4CDC186</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>HAC</OrderType><OrderAttribute>DZHNN</OrderAttribute><StandardOrderParams/></OrderDetails><BankPubKeyDigests><Authentication Version=\"X002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">vBkzm5+yEG06Yr5Rqu0Lg+ti5dQdnerzsUde7skoUUI=</Authentication><Encryption Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">v/cK4Actbzw/mNLO8AFg8DceVicUq3doaEhgCla87TA=</Encryption></BankPubKeyDigests><SecurityMedium>0000</SecurityMedium></static><mutable><TransactionPhase>Initialisation</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>21N13apCpfX3NYfzCTnyUSf6cB625YO0trBh4KjA7tE=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>C3vudukDYAG3goo+nR49q0EBe6EtuY/kCxH3jK6SMCqzCJ8gNLMvKRqJL+VPOM09wlmcrekcShAuSNkpx4MBWK3EYeD9Z0TkHQeTN4Qc8CLfq29HLtyjOqsTXIpO+bvpz4/ohmwo7PVa8AK1dJpy+EnCN+N5+s/ZXhI/XrS8cPV5HssNlMwbegauoO68SjGIutg5dxGmh4/YodFMLHHGPysGhlT1SqWxPkoKpi82Du7ygqNRic/UFylHETyB3ktqSKgSCbcp+7wXK2YXgHhyzt3Hua1hW0WQikHeIqAtJ2MsmiFN7ZR21zuqfPukD2R+2MTZ8Q/TAcBDSw+3w5wOng==</ds:SignatureValue></AuthSignature><body/></ebicsRequest>\n",
+        "digestValue": "21N13apCpfX3NYfzCTnyUSf6cB625YO0trBh4KjA7tE=",
+        "signatureValue": "C3vudukDYAG3goo+nR49q0EBe6EtuY/kCxH3jK6SMCqzCJ8gNLMvKRqJL+VPOM09wlmcrekcShAuSNkpx4MBWK3EYeD9Z0TkHQeTN4Qc8CLfq29HLtyjOqsTXIpO+bvpz4/ohmwo7PVa8AK1dJpy+EnCN+N5+s/ZXhI/XrS8cPV5HssNlMwbegauoO68SjGIutg5dxGmh4/YodFMLHHGPysGhlT1SqWxPkoKpi82Du7ygqNRic/UFylHETyB3ktqSKgSCbcp+7wXK2YXgHhyzt3Hua1hW0WQikHeIqAtJ2MsmiFN7ZR21zuqfPukD2R+2MTZ8Q/TAcBDSw+3w5wOng==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPjIxTjEzYXBDcGZYM05ZZnpDVG55VVNmNmNCNjI1WU8wdHJCaDRLakE3dEU9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-product-2048",
+      "description": "HTD with a product name and language other than the default",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "HTD",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "product": {
+          "name": "ebicskit test",
+          "language": "de"
+        },
+        "nonce": "4d2537096f2ed92e56a45cde62276f1c",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>4D2537096F2ED92E56A45CDE62276F1C</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"de\">ebicskit test</Product><OrderDetails><OrderType>HTD</OrderType><OrderAttribute>DZHNN</OrderAttribute><StandardOrderParams/></OrderDetails><BankPubKeyDigests><Authentication Version=\"X002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">vBkzm5+yEG06Yr5Rqu0Lg+ti5dQdnerzsUde7skoUUI=</Authentication><Encryption Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">v/cK4Actbzw/mNLO8AFg8DceVicUq3doaEhgCla87TA=</Encryption></BankPubKeyDigests><SecurityMedium>0000</SecurityMedium></static><mutable><TransactionPhase>Initialisation</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>9yDHMs/fARycKOxQdZElwOuChsIVmbf3hiCQZWq/ftc=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>e1IvUdpMaGyQ+OKxJNTPyB04EWERpdINY4npENo9ZXbBmlwoVWfhUpoE6BdO1mEUrrV4PVk1WZVRDGU2zuCVzEMjtSliNT31YSZTkTXeRl+Ify3N9TDasAaFf+n9SZ7usWjGc8AyveMDKbPhcrRdgS3z6fideA4+Ml5qMx+xqmaAy1yoKrl0ant0me8nPP2jmF85EQDCAH5HesEMe5s2Frm6dsLMnEjGQ8qY+Fno3EkrgjofyzdSBrRuxbCnwnwl2y/9KW9iLUMqLR/zkPHMCxVUpmKMlj3hQuQ1bl0J5MZLQWIKzOYJaxwLcOaNNnI5P/JBN66QjUpGXLkiTFh8ww==</ds:SignatureValue></AuthSignature><body/></ebicsRequest>\n",
+        "digestValue": "9yDHMs/fARycKOxQdZElwOuChsIVmbf3hiCQZWq/ftc=",
+        "signatureValue": "e1IvUdpMaGyQ+OKxJNTPyB04EWERpdINY4npENo9ZXbBmlwoVWfhUpoE6BdO1mEUrrV4PVk1WZVRDGU2zuCVzEMjtSliNT31YSZTkTXeRl+Ify3N9TDasAaFf+n9SZ7usWjGc8AyveMDKbPhcrRdgS3z6fideA4+Ml5qMx+xqmaAy1yoKrl0ant0me8nPP2jmF85EQDCAH5HesEMe5s2Frm6dsLMnEjGQ8qY+Fno3EkrgjofyzdSBrRuxbCnwnwl2y/9KW9iLUMqLR/zkPHMCxVUpmKMlj3hQuQ1bl0J5MZLQWIKzOYJaxwLcOaNNnI5P/JBN66QjUpGXLkiTFh8ww==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPjl5REhNcy9mQVJ5Y0tPeFFkWkVsd091Q2hzSVZtYmYzaGlDUVpXcS9mdGM9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-btd-c53-range-2048",
+      "description": "download order type C53 (DZHNN, StandardOrderParams) with a date range",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "BTD",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "27a722adc85121f495c73046872184f5",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        },
+        "params": {
+          "orderType": "C53",
+          "range": {
+            "from": "2026-02-01",
+            "to": "2026-02-28"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>27A722ADC85121F495C73046872184F5</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>C53</OrderType><OrderAttribute>DZHNN</OrderAttribute><StandardOrderParams><DateRange><Start>2026-02-01</Start><End>2026-02-28</End></DateRange></StandardOrderParams></OrderDetails><BankPubKeyDigests><Authentication Version=\"X002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">vBkzm5+yEG06Yr5Rqu0Lg+ti5dQdnerzsUde7skoUUI=</Authentication><Encryption Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">v/cK4Actbzw/mNLO8AFg8DceVicUq3doaEhgCla87TA=</Encryption></BankPubKeyDigests><SecurityMedium>0000</SecurityMedium></static><mutable><TransactionPhase>Initialisation</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>h5gaO9wfFVKV4a1c/dZZx2cmtv6/IO85RrZBq6pJP7Y=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>Aqh/dUHjpKbpUrmlJMqHWfDSxOQuSienXHGH/3EIguyyw6ILRmF0HNOpsFZnes0XDzsvd8g5puQH8N3bd6HC/PtOP7/spujykQpvHaeAL4xr2cdTMcOJi0wrnGG+eMS/bAk5c+FGbd4I0+OmCLazZUWtwkBVjQub5b6t39ER9JxaZ+yr6sbF9QsR1dhIY7Wu4swtSl7+mtiYZVM9jFkw24mZGtSVdcR1tlTx9UO2OV20wxLc92LJRtGV3+BMgrg7QE3M8OKdIc8u15H6kHCwiog/GOX5Cb+sN6hljZlhZ+ME3dDZz8Gxhf+98O+0FLQPcqN7fLLW7HROJs/OKebCCw==</ds:SignatureValue></AuthSignature><body/></ebicsRequest>\n",
+        "digestValue": "h5gaO9wfFVKV4a1c/dZZx2cmtv6/IO85RrZBq6pJP7Y=",
+        "signatureValue": "Aqh/dUHjpKbpUrmlJMqHWfDSxOQuSienXHGH/3EIguyyw6ILRmF0HNOpsFZnes0XDzsvd8g5puQH8N3bd6HC/PtOP7/spujykQpvHaeAL4xr2cdTMcOJi0wrnGG+eMS/bAk5c+FGbd4I0+OmCLazZUWtwkBVjQub5b6t39ER9JxaZ+yr6sbF9QsR1dhIY7Wu4swtSl7+mtiYZVM9jFkw24mZGtSVdcR1tlTx9UO2OV20wxLc92LJRtGV3+BMgrg7QE3M8OKdIc8u15H6kHCwiog/GOX5Cb+sN6hljZlhZ+ME3dDZz8Gxhf+98O+0FLQPcqN7fLLW7HROJs/OKebCCw==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPmg1Z2FPOXdmRlZLVjRhMWMvZFpaeDJjbXR2Ni9JTzg1UnJaQnE2cEpQN1k9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-btd-sta-2048",
+      "description": "download order type STA without a date range",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "BTD",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "b7c12cf2c9a6316a7168998f575bf3bb",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        },
+        "params": {
+          "orderType": "STA"
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>B7C12CF2C9A6316A7168998F575BF3BB</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>STA</OrderType><OrderAttribute>DZHNN</OrderAttribute><StandardOrderParams/></OrderDetails><BankPubKeyDigests><Authentication Version=\"X002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">vBkzm5+yEG06Yr5Rqu0Lg+ti5dQdnerzsUde7skoUUI=</Authentication><Encryption Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">v/cK4Actbzw/mNLO8AFg8DceVicUq3doaEhgCla87TA=</Encryption></BankPubKeyDigests><SecurityMedium>0000</SecurityMedium></static><mutable><TransactionPhase>Initialisation</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>leDSNjt+IJUd1P4pcGWfd4Uf80dFAB1rXlDjEV3/+3Q=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>OABmAMwMydvlXtKwVt/p9LHmLR57OWWdh0NuOE8D7oJvXj+VZdj9aosKABkekKRlgh4xX3+hkTc/dB4ipSqaNHPzVBPf+i05eJfN+1LsHPWu7kEsIYbo15fecBZ+m3X3nV/1bLTArDB6jSHxRkzfZdOk51zhLYgjDcea5b8EbvFCSNdPrte+hb75g76IYvoARgK8DcFxkWah3Hq5IkTUyyDrERxo5iWO361SHvI18kJU+SLeJKS0lNVNpGrrZqUv0TKFlVsWSue16DpZGdnXvJkUh7HG9SmcrQ2942Gfrf4BnthhvXYnF4P9j5GKZt4v2MM7s4msY61JwbaIhh2KqA==</ds:SignatureValue></AuthSignature><body/></ebicsRequest>\n",
+        "digestValue": "leDSNjt+IJUd1P4pcGWfd4Uf80dFAB1rXlDjEV3/+3Q=",
+        "signatureValue": "OABmAMwMydvlXtKwVt/p9LHmLR57OWWdh0NuOE8D7oJvXj+VZdj9aosKABkekKRlgh4xX3+hkTc/dB4ipSqaNHPzVBPf+i05eJfN+1LsHPWu7kEsIYbo15fecBZ+m3X3nV/1bLTArDB6jSHxRkzfZdOk51zhLYgjDcea5b8EbvFCSNdPrte+hb75g76IYvoARgK8DcFxkWah3Hq5IkTUyyDrERxo5iWO361SHvI18kJU+SLeJKS0lNVNpGrrZqUv0TKFlVsWSue16DpZGdnXvJkUh7HG9SmcrQ2942Gfrf4BnthhvXYnF4P9j5GKZt4v2MM7s4msY61JwbaIhh2KqA==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPmxlRFNOanQrSUpVZDFQNHBjR1dmZDRVZjgwZEZBQjFyWGxEakVWMy8rM1E9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-btd-z53-4096",
+      "description": "download order type Z53, 4096-bit keys",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "BTD",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "d5cf292da280ba889337b1a95f2512d9",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-4096-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-4096-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-4096-c"
+          },
+          "bank": {
+            "authentication": "rsa-4096-d",
+            "encryption": "rsa-4096-e"
+          }
+        },
+        "params": {
+          "orderType": "Z53"
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>D5CF292DA280BA889337B1A95F2512D9</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>Z53</OrderType><OrderAttribute>DZHNN</OrderAttribute><StandardOrderParams/></OrderDetails><BankPubKeyDigests><Authentication Version=\"X002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">1FTU5bGNHN0heOxo1eoyZ8ANWMx/mJqVovBc4GPDNe4=</Authentication><Encryption Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">vTn4D4AUqI5Strmz+pEQT7PK3InNcHLOBKn8BIOsEO4=</Encryption></BankPubKeyDigests><SecurityMedium>0000</SecurityMedium></static><mutable><TransactionPhase>Initialisation</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>aSh53y1S0cZB5d/7R5wQsXHkJxgaehqHIcchUReM/gI=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>TGJsrJspwYEyg3l9I4IgUhyJdeRkoVqGUS1CBSJ/v3H6K8xWFYNPjwu/wxYWef9Cg/jnVotpEvzbRDlkSNK7FNIXwbspOSZwLqFZBQSaA78JQgj0YMCDPs7uY+GtcKkB8V8mF0kBTJHYLjBV7sTMmInlKhpcUYvw4YyDtvqYGidhu/IsBEeBhOZH1134sxCgw+kiN1nYyTwChgNT9J8Lbp4s72Jyl/78CrOCprJZTKB5Kdm6GYlkIhuifiJ4cIm4vKuwTVYbQnm/GamL1+tEo4YlqX3W3u7J06IN08ApMtyc8RYcF6o3h7cNm7OswsetGasQaBj1pwnflxaI04MMmOrufMYGE7eHfqpkxKALGWvRjgcwul91bgZGUEFGLUGkC/v6PT0dmV2+fA/MTX/Marsu7/WEoeALwiM4EDznsXPU/ThyD7felLcA1BuBTCZWVIc9kZLuKMO4f91I/oRCwLAtZfxOOBK13e5JCYLQ2njW0nAxAaNoFNJwA+nJ9P5m/YNCiLm0qXagkEO+snJwIgjCsUSSbHTccg/72WKH7ch/u9frlI+9ocdjsGJt4NwgE0GndFTQe2TQPWxHojU5DZLBlqoEv1Z3rgmyApMYfz3N2f4ofqIK2TmVoPT2AXvciKUWT/huoHhAdA5UZ7UpqS4fo/c10Nv340KD6EV5cb0=</ds:SignatureValue></AuthSignature><body/></ebicsRequest>\n",
+        "digestValue": "aSh53y1S0cZB5d/7R5wQsXHkJxgaehqHIcchUReM/gI=",
+        "signatureValue": "TGJsrJspwYEyg3l9I4IgUhyJdeRkoVqGUS1CBSJ/v3H6K8xWFYNPjwu/wxYWef9Cg/jnVotpEvzbRDlkSNK7FNIXwbspOSZwLqFZBQSaA78JQgj0YMCDPs7uY+GtcKkB8V8mF0kBTJHYLjBV7sTMmInlKhpcUYvw4YyDtvqYGidhu/IsBEeBhOZH1134sxCgw+kiN1nYyTwChgNT9J8Lbp4s72Jyl/78CrOCprJZTKB5Kdm6GYlkIhuifiJ4cIm4vKuwTVYbQnm/GamL1+tEo4YlqX3W3u7J06IN08ApMtyc8RYcF6o3h7cNm7OswsetGasQaBj1pwnflxaI04MMmOrufMYGE7eHfqpkxKALGWvRjgcwul91bgZGUEFGLUGkC/v6PT0dmV2+fA/MTX/Marsu7/WEoeALwiM4EDznsXPU/ThyD7felLcA1BuBTCZWVIc9kZLuKMO4f91I/oRCwLAtZfxOOBK13e5JCYLQ2njW0nAxAaNoFNJwA+nJ9P5m/YNCiLm0qXagkEO+snJwIgjCsUSSbHTccg/72WKH7ch/u9frlI+9ocdjsGJt4NwgE0GndFTQe2TQPWxHojU5DZLBlqoEv1Z3rgmyApMYfz3N2f4ofqIK2TmVoPT2AXvciKUWT/huoHhAdA5UZ7UpqS4fo/c10Nv340KD6EV5cb0=",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPmFTaDUzeTFTMGNaQjVkLzdSNXdRc1hIa0p4Z2FlaHFISWNjaFVSZU0vZ0k9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-btu-cct-ozhnn-2048",
+      "description": "upload order type CCT, OZHNN (initialisation; user signature and RSA padding are random)",
+      "compare": "verify",
+      "input": {
+        "protocol": "H004",
+        "order": "BTU",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "4d42d1793c8a8b933b36e2f625dfc7a1",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        },
+        "params": {
+          "orderType": "CCT",
+          "orderAttribute": "OZHNN",
+          "data": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48RG9jdW1lbnQgeG1sbnM9InVybjpleGFtcGxlOnN5bnRoZXRpYyI+MjA3Y2U0NTljNzM2ZWIyZjU3NzEyNWQzYjYyZTdiYWY3MWM2OWM5N2VmMjliNTVmYmYxZDgwZDUzODlmZWU4NGI4MDgyMTQyNjI2ZGMyYWU1ZmU1MjBiZDA5MDA4NzQ3ZGIxMmI0NzVjNmE1ZWUzYTU3MWJiNzc1OTA3MTZkY2ZhZjQ5YzM1MzlhODQ1NWFkYjZjMWZhNDVjYTEzZGIzMmM1Mjk4MTFmZTFlOTYxZWNjNzk5NzhlZWE2MWI0ZDNkM2FjNmNkZTUyYjE2OTNhYzYzNGVmMTRmODdlMzgxZGU5NDQ1NDFiNjJlY2E2ZGRiOTE2OGZjMDkwMmJlNDM4MDViNTdiOTA5MGQ0N2QxZTI0ZTk4ZWYxZDRlNTUwMTE0ZmI2NWJmNTEwZGFjMmVkMmUyMmM3Y2Y0MDE1OGNlMWQyNjE1ZjZjMzVlODNkZTU1MmNiMzY1YzEyMWRhMDQ0MGY0OTI5NTcxNDViYTFlZTdjYzExZGY2OWI1NWY4Yzk0NTQ3M2FmMzkwMWVhMTk1OTFjZDIyMjEzMjZkYjc2OWYzMmQyZThlYmU2YmNjODExNTkxNWVhYzFlNjgzNjZiNWUxOWYzMjgzNWIzYjM3MGU0OTk4NTJjNmNmMzQ5NzYyNTU5NzBmMGNlMmQ0YTJlNjBhOGJlZjM2MDQzM2Y1NDk5MTdhMTBiMzVjODhmYTU2ZTRmMTQyMzU4NTY0MGI2ZjA3MzJjZDYxM2NlNmVmZDBiY2FlMWEyZjRmYjQxODZiOTE3ODFjY2Q3NWYwYzExODc2ZWRhZTJiY2U5ZGQ5NDVjYjg4MWEwZWMwNTA4YmM3YTk5NTEzYzI5NWEyZDE0ZWQ3ZWFjZDUzOWQzNTQxOTc1MDczNzFiNDg5MzA5NjlkNGNlZjJiYzVmNmM0YjAxMDJhOTUzMGI0MGM2MDQ0ZWVhYTYyODMxNWNmYjk1ZTEwMWIzMDMwODY0MzM4MmU0ZGEwZjE4NjdiOGFmMTJiNWYzZDdjMGI0ZTEzOGYzNWRiNTcyMzZjNzAxOTZkOTJlYmIyZmRkOTMyNWJjMzlkODI8L0RvY3VtZW50Pg==",
+          "transactionKey": "XEQTVGPqRBNqiqM8OqRGOw=="
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>4D42D1793C8A8B933B36E2F625DFC7A1</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>CCT</OrderType><OrderAttribute>OZHNN</OrderAttribute><StandardOrderParams/></OrderDetails><BankPubKeyDigests><Authentication Version=\"X002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">vBkzm5+yEG06Yr5Rqu0Lg+ti5dQdnerzsUde7skoUUI=</Authentication><Encryption Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">v/cK4Actbzw/mNLO8AFg8DceVicUq3doaEhgCla87TA=</Encryption></BankPubKeyDigests><SecurityMedium>0000</SecurityMedium><NumSegments>1</NumSegments></static><mutable><TransactionPhase>Initialisation</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>JkBwfuLPnJJAz1Kl7KpPjpbA01bkaEX8/1en0aOi0m0=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>VXt7yev4fDuUuKIyLSaBln8xUoVyWtXwk4M6jxVL92BpEYe2GlY4YOnr3QWxH7KypakIq4GjOi2xH6/F71PA98/k0WGGLQlwQ4YB3B4XfWp/cpnaAdrI4QFumjNUHBV91Zji68MKCcZna6C1j5YgctTAq2s+4AFwGD2x/xI9idK/XGTrJI0wmZIFa0ig7F8L+d45QeklNDs+PtB8cpXmbnBI7MlvVyr5nqpl57zslGDVfc9DBgaSoYgMZn5/QpjJNtZk76pUlLQ/mbngWNhcYJ9n4vFVkNJWU3Ec8OAe8RPHw0u0N1eILpFGb3+FdSH4CaIADoOYUI0k1ywrup51Ig==</ds:SignatureValue></AuthSignature><body><DataTransfer><DataEncryptionInfo authenticate=\"true\"><EncryptionPubKeyDigest Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">v/cK4Actbzw/mNLO8AFg8DceVicUq3doaEhgCla87TA=</EncryptionPubKeyDigest><TransactionKey>cx5yTpgyjnMPnnOBZCMrAnuvVElVZC+Ql3DyKbZI5BkUZJqn+FYI29JZbzsO7Ye1/ke5x0GQwY5qBX8kMeJP0hYu2C9uNfY30h4LKIcX9XRxx98lfHriheKOG42f7Lg5MK2kT6nQ3MixJ2nulChcANP3KaMgnSOitr8Cz4VhqDMpAfLY/V5vJ7fuf/YnE9omGhedJYTPjYBEa+jkeAQvA48K6T8Ong4+ynWQo+ikF3tip4Pddx93RA1hlheqoVzpfSJ1UXjMU1ABT5hGfJQCWXSEjWLoeTvB+xtC54NL+82KbkrNOWl86pNPZ6diRc68YnJFCEBdzTHPQUfffAeOlA==</TransactionKey></DataEncryptionInfo><SignatureData authenticate=\"true\">pfTGldcTpughE3kdQk5cHVKcgOKx4zTxcrvY/Gjb7/6Wsu1BqabVwxlfNlLiaTdnAx+3EH1p9pjQN21t5HHDwGSFJyGiO33vLr7QCmeJhflOT6x7Q+6R4MZVXkQRh3pSN7ptBU/oyJrVilB3t1HMdUEjFN7V8NSX8z8OTKhUlRBkVMgfFS9IfKcn0+hZfpbSR7Lsno9E7Cf0PJEos57SB3MDqDNL2Xprmrp8fbaVHvje3CpdRZ3yR0XYMlQyoF6WqxDmiGvFmPqQ0KaLEW+H0YsDjwJDmElD5Hw7iydPPmsW4meW3KKwl1/yOpA7U80kFtGUIW3vdkn0/RKUmrEw2meu5D2SpnupqfFdR8f1d/zfCwmbqcg6gB2qM31P2z/iynZkkwNiScyUpaS4bExEabhg3ZOmbr8WdN7KWVLUxpiTxgqtilMADcP1CuaDfMrCwpWa7sjF4Kd4jsd3r79neE7rpNoQUuiSN4tdYthybA8odUwqFwIzmfavkFAfC6DPWoNRPXHUY7/s1yDrzrZnhZtFgI2DqAX52aSiio0I55jY3diC4U+jI4KZhPjmYJ7DYubuGS3XHFOH8ArGctWHfq7iuRbVQd9DXrmqmi2Kvs/dZrOgtkwWaVrgpfZJTtHbGkMvFB4mGoA4IfJUpAlgvv+N6aOwhJLHylBhejn7jLHBLG+dzAgVF2FfL84xyO8U</SignatureData></DataTransfer></body></ebicsRequest>\n",
+        "digestValue": "JkBwfuLPnJJAz1Kl7KpPjpbA01bkaEX8/1en0aOi0m0=",
+        "signatureValue": "VXt7yev4fDuUuKIyLSaBln8xUoVyWtXwk4M6jxVL92BpEYe2GlY4YOnr3QWxH7KypakIq4GjOi2xH6/F71PA98/k0WGGLQlwQ4YB3B4XfWp/cpnaAdrI4QFumjNUHBV91Zji68MKCcZna6C1j5YgctTAq2s+4AFwGD2x/xI9idK/XGTrJI0wmZIFa0ig7F8L+d45QeklNDs+PtB8cpXmbnBI7MlvVyr5nqpl57zslGDVfc9DBgaSoYgMZn5/QpjJNtZk76pUlLQ/mbngWNhcYJ9n4vFVkNJWU3Ec8OAe8RPHw0u0N1eILpFGb3+FdSH4CaIADoOYUI0k1ywrup51Ig==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPkprQndmdUxQbkpKQXoxS2w3S3BQanBiQTAxYmthRVg4LzFlbjBhT2kwbTA9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-btu-cct-dzhnn-3072",
+      "description": "upload order type CCT, DZHNN, 3072-bit keys",
+      "compare": "verify",
+      "input": {
+        "protocol": "H004",
+        "order": "BTU",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "42e3ce1c384ed115f1a60af6d2a46d69",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-3072-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-3072-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-3072-c"
+          },
+          "bank": {
+            "authentication": "rsa-3072-d",
+            "encryption": "rsa-3072-e"
+          }
+        },
+        "params": {
+          "orderType": "CCT",
+          "orderAttribute": "DZHNN",
+          "data": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48RG9jdW1lbnQgeG1sbnM9InVybjpleGFtcGxlOnN5bnRoZXRpYyI+YWRjZTE1OWU5YmFjMDZkMDU2ODk2YmNlMGZlMjU3NTBhMzQ4YjQ1Y2NjNWNmMzdkMWZlYjU0ZmUxOTExYzFjNTAyODM0NjA3MjZlZjdmMzE4MDY5ZDg2MzY0ODlkMTI5ODUyNTFhNjE5ZjNlNjVmNjU5YmE2ZTc3OWZhN2Q4ZmRmYTg1N2VhMzMxZjQzNmM4MzFlZjE1YzQzMjdmOWE3YWUxMTg0NTkxMjE0NDMyMGQ5ZTQyNzM4ZTUzZTY4ZDhiY2QwNTU3ZmNlODMyMTg2MmFhYTFmOWQ2Mzc4NzlmNWMxMmNkNzY5NDFlZWFhMzc2OWNiMTNkNTc5YTQ4ZWQwNzYwZmYxNGZkNGM2NDZiYjU3NjRiNDA0OGZlZmQ1MzgzMDJkMDc3ZjU2NDMwMmUwYWI2MTM2ZTIzODk3MzA4Yzk0YTc3ZDRkOTE4NGVjYzg3YjVlZWQ5NTA3MGQzZWMzNGVhYTMxYjNjMjNhNDM5ZjcyMGZhMzU2NDAyNDc3YmU3ODczODMzYWJlOTAwNzBhOTUxNjk4YWQ0MzZlZDFkYjQ4NTJlNjNjNTAzMjk5ZDQ5MmY3MzYwNTJjMzYyYjM3YTA2ODZiODRkMzA1OWJlM2UzMDM2ZjAwZTUxYWZjYmQ2ZjZhMWJkZWIzMmIyZTc3YjM5ZDgxZGM3YWM4NzhjMWQyNGRmMjc3MTIxYTdlZDMxZDczNGQ2MjI5NzgyZmE3ZDNhOTFjOTlhOWZiMTk1MjFkZTA0NDZjZjY3YmJiYjgxNzI5ODY4NmNlM2M4YzYxOGZhOWQxYjliPC9Eb2N1bWVudD4=",
+          "transactionKey": "XEQTVGPqRBNqiqM8OqRGOw=="
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><Nonce>42E3CE1C384ED115F1A60AF6D2A46D69</Nonce><Timestamp>2026-03-04T05:06:07.089Z</Timestamp><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><OrderType>CCT</OrderType><OrderAttribute>DZHNN</OrderAttribute><StandardOrderParams/></OrderDetails><BankPubKeyDigests><Authentication Version=\"X002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">t5DyvQkjfa9lKtXw/JfgiN/XS26gGpcvkxMSJpKOBnk=</Authentication><Encryption Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">0Jfticjk1hE3pOpv2o47tqaI1Gvomt8qrXI8QyWgPyw=</Encryption></BankPubKeyDigests><SecurityMedium>0000</SecurityMedium><NumSegments>1</NumSegments></static><mutable><TransactionPhase>Initialisation</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>dBXJoI6+5xC4wPLPCRfkqcRx9gdY23iVZ0JV5bnWXYA=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>qLpwqursY7kQBA0ty6JUsvvQC7TqZh8vnTi3AFPMhnPLcKDrbG1Jj9QqsXmNbgKw0vwShX8RO2VQL/UFUg1IYLdCBewKtyLdpQl6BuhRWp2J0wxXXbd4vGS4Ih7j+sGsVXavdDt75tTgzwc7scmnDb7QRCtRZ6KP6qv5mTsYcsIJwYwJeki8ktccYJuZiJUyD9SxV+GWLLEOdKJh7pwDf9JWVEJFJmi9Jmq7qUJGOZWM8F/d7CAQK+/ctmJv4EGHAhkx1j1ElDjQZMSlZwwtO/jOSikrtZN/ag9B6YJncDlsJ32d3MGFs76M6t55WzG1W8nOgzju8Le4RjQ09KWqOTQ7Glm/0lDQGy6opKv5Xpxqy8dAmwx6htUOTFVTSf2s5iwJ0I2yKBGTyTyUsaM3HbmW3k9qr6AVvmc+Bh67f7PlTe03vPQJZGsLlinDkwyFv9BAaGui+nop55T3K3f9rI0RQgOGAEKXCu4CZZJSmKt8+fkY1IrnqEDJGFnJ9Vjg</ds:SignatureValue></AuthSignature><body><DataTransfer><DataEncryptionInfo authenticate=\"true\"><EncryptionPubKeyDigest Version=\"E002\" Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\">0Jfticjk1hE3pOpv2o47tqaI1Gvomt8qrXI8QyWgPyw=</EncryptionPubKeyDigest><TransactionKey>6Ml7XM3H8nM/cICdTDAfqJCR6NlcePV6agKxtV0lJ+19EHn0e5H0gKtuqZo2g21mr5DJRR0ygrDiTJXd1kzqeclgVntPRwpvvijeRXICZN0YmHYQHpo1rSwMRd03wb3kq2IkKR9ip76gIM+zJY6KZAeHPM6aD9APJpdruplHs7IIOjp2Zz7wRp6BTz7pxOmmmXh4j7i5IETG3U6ACvsmgb+BUXByqD2Zfi38KAKGIzapbQv18VaIDnlS7oDHm3xDCojG7GFWoLin25lrIl3PvsmmIvRLNVJdm0enojPCMIeeQbjBsa+AgQrUP1meH65dSE3EcJzGHP3CUvcngyF/f1SPlRn4M8xI780qHda/1ZWICWt0B/X5ZY7zmJXMXY9qn3rQiAgTuqpFLkTHwWFkeUMgD30mL61FO6C4BgHWKJ7TrjduUD9LJEY6o5TtYDWwLeFVRKF4pOZA1s1XFxA1c5L4Swz0HpDKXIwxTGMjSUPkeoA1uCLEuO1futPsUv1f</TransactionKey></DataEncryptionInfo><SignatureData authenticate=\"true\">BPPIxukAHIjvKkVMXFbcSXOQZXxJUxd2sqBGf8FPE2n8XJ6/S1tz7Un+ANZ7iCqNK9o+ziWK9XberBOntJDzEo75pGJXbqdtUNoCVPDMRCHTyYrIz/QiyujWNXbEnEN/lUbPSEplUKTtaa4GYtA9KOQgPQXXfYes3Xke3uP6OK1xYZQQY588Ie2ZpcghCu17p+JLdzKFHQnRlEUtDK9/7cwqr7FVfu/ihgsh5/R+XzhVKhTSr7Xd/eBOKrcqjmSrte2cOhn1GqlclYNzBIBzE0IiWPf5P9cDufyBIQyI2SuTCpow5vt9DXssQHNCYWgHu+S3OjDcXSO7EqD872X8sFoEwLbvz1qJom9/wXmPHStX6cAmXZIg0OVscWOH7EBwZjsVAkZTeJHEqR2JZCLpcol2y7OkPZ/dKEC7cnGK36cklXrtwQ4tNvo6szddRKS+27RzNVvSFY4I7C1WO/oIygq/tdUo/1Jb3uiLJbsBn3gKdOZWNBSkzRDckXdvY6xV0cnae9FGh3o1VFyiJ32HVbW3WWIOaGPFpD0BqZU9Sg2wcJZ+VPLu0xTm79Ul4/z1vQVHizQvbRdM6hsxjjo+DCFB+9pKtcwrmZsGzEiLH5DtX8YGh+N3MaTIhZPkjWS3B7vF4iL3GBo4xxWonbREruLYBWKoYFT+rtYdL2mW3hKL+tUCfrzAzR/yHgoVNA/uoE2LVMQ+UB7hrnnteVzaqDpwHGw1CBRKS7yqYuFVo0bYby4xUDE9gp9u3WfAi7o8hR64gLocHH4QlN4X7u3o8c/dD3zK9RE2auiVmOaQmSQ/4M8aJy44Be0/h+tz2DxFa7HJ0f7QwW8+pYkZL9zglbQtwz2GL11iWRLnGk/xYOI=</SignatureData></DataTransfer></body></ebicsRequest>\n",
+        "digestValue": "dBXJoI6+5xC4wPLPCRfkqcRx9gdY23iVZ0JV5bnWXYA=",
+        "signatureValue": "qLpwqursY7kQBA0ty6JUsvvQC7TqZh8vnTi3AFPMhnPLcKDrbG1Jj9QqsXmNbgKw0vwShX8RO2VQL/UFUg1IYLdCBewKtyLdpQl6BuhRWp2J0wxXXbd4vGS4Ih7j+sGsVXavdDt75tTgzwc7scmnDb7QRCtRZ6KP6qv5mTsYcsIJwYwJeki8ktccYJuZiJUyD9SxV+GWLLEOdKJh7pwDf9JWVEJFJmi9Jmq7qUJGOZWM8F/d7CAQK+/ctmJv4EGHAhkx1j1ElDjQZMSlZwwtO/jOSikrtZN/ag9B6YJncDlsJ32d3MGFs76M6t55WzG1W8nOgzju8Le4RjQ09KWqOTQ7Glm/0lDQGy6opKv5Xpxqy8dAmwx6htUOTFVTSf2s5iwJ0I2yKBGTyTyUsaM3HbmW3k9qr6AVvmc+Bh67f7PlTe03vPQJZGsLlinDkwyFv9BAaGui+nop55T3K3f9rI0RQgOGAEKXCu4CZZJSmKt8+fkY1IrnqEDJGFnJ9Vjg",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPmRCWEpvSTYrNXhDNHdQTFBDUmZrcWNSeDlnZFkyM2lWWjBKVjVibldYWUE9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-transfer-download-2048",
+      "description": "download transfer phase, segment 2, not the last",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "TRANSFER_DOWNLOAD",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "86bcae0767a86c7fbffcb49c8b5530df",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        },
+        "params": {
+          "transactionId": "0123456789abcdef0123456789abcdef",
+          "segmentNumber": 2,
+          "lastSegment": false
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><TransactionID>0123456789ABCDEF0123456789ABCDEF</TransactionID></static><mutable><TransactionPhase>Transfer</TransactionPhase><SegmentNumber lastSegment=\"false\">2</SegmentNumber></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>TlQOXegXVIbbpKJpb80xGrrRW0LSrJKPxwATcXy2L6A=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>FQ3mUOSB7at++DiOTmB3vuvvqdM/QUcGfo+Z0iMiloh6yk1yJuR7OTIeFqGKV2sULJjaUYQlMObxN7xmX8vgyXBey8ocrG5uAYqYrxuH4pLcDuY4EwuqxDuycIo+pJ/S0F57Am5SU2mfvOj/2x0RodHMExuqf/ZNK/1rH8NkjFqFbCvlH/leN4Yk9bOwzCdoEriP2+khD7cTKG7eJv5wIc8+XHbJdH3UzJFrcyb9zBr5ie57+ckvA1OqNxDoGk4gBozEVYxy/UEMuwoGwIWS1x5tmrLJkQbB2MDUO2j2I49RCk+97EL2LiJ5BkKTBSmjPF6JCvmNNmF3SZjOvJERJA==</ds:SignatureValue></AuthSignature><body/></ebicsRequest>\n",
+        "digestValue": "TlQOXegXVIbbpKJpb80xGrrRW0LSrJKPxwATcXy2L6A=",
+        "signatureValue": "FQ3mUOSB7at++DiOTmB3vuvvqdM/QUcGfo+Z0iMiloh6yk1yJuR7OTIeFqGKV2sULJjaUYQlMObxN7xmX8vgyXBey8ocrG5uAYqYrxuH4pLcDuY4EwuqxDuycIo+pJ/S0F57Am5SU2mfvOj/2x0RodHMExuqf/ZNK/1rH8NkjFqFbCvlH/leN4Yk9bOwzCdoEriP2+khD7cTKG7eJv5wIc8+XHbJdH3UzJFrcyb9zBr5ie57+ckvA1OqNxDoGk4gBozEVYxy/UEMuwoGwIWS1x5tmrLJkQbB2MDUO2j2I49RCk+97EL2LiJ5BkKTBSmjPF6JCvmNNmF3SZjOvJERJA==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPlRsUU9YZWdYVkliYnBLSnBiODB4R3JyUlcwTFNySktQeHdBVGNYeTJMNkE9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-transfer-download-last-2048",
+      "description": "download transfer phase, segment 3, the last",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "TRANSFER_DOWNLOAD",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "d1979ef900a2223a525b51109d44ff50",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        },
+        "params": {
+          "transactionId": "0123456789abcdef0123456789abcdef",
+          "segmentNumber": 3,
+          "lastSegment": true
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><TransactionID>0123456789ABCDEF0123456789ABCDEF</TransactionID></static><mutable><TransactionPhase>Transfer</TransactionPhase><SegmentNumber lastSegment=\"true\">3</SegmentNumber></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>7zIVCDTA2yZ2nBNcDyBZbnr+LblYCA6oRTDHShj+GTM=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>Yefs93BclNRmMDMwkQQCS+z9o72/HGc9uDxo38AzuSUQJigTWrIbHXL8Bsn25hLTSP0jq5a9iastqnhaZndAAenuM2G+86b6CMe0u4/RqSGJjJXC1k4hvlIdrFNc3z/eS2yLVtoVs6C/pywPK2a6ZNhifqK+tXxMULyvGz+wdtaU8o7CVf6v/cIjCSVN2J+Cfzo+v10k7khB0QdlVzhCfvmHgLYnqthTom4+gEqxJY1E2+zGTYMzWKfH1MHHeqYAylOKyfEX5RPBL+SHJ/bJm92v138vLB9EJ2MKtFzsYJskhEUmtYz2BbmJIIuh2LoCzjhWzrtNeZ3xmsaUX5/ewg==</ds:SignatureValue></AuthSignature><body/></ebicsRequest>\n",
+        "digestValue": "7zIVCDTA2yZ2nBNcDyBZbnr+LblYCA6oRTDHShj+GTM=",
+        "signatureValue": "Yefs93BclNRmMDMwkQQCS+z9o72/HGc9uDxo38AzuSUQJigTWrIbHXL8Bsn25hLTSP0jq5a9iastqnhaZndAAenuM2G+86b6CMe0u4/RqSGJjJXC1k4hvlIdrFNc3z/eS2yLVtoVs6C/pywPK2a6ZNhifqK+tXxMULyvGz+wdtaU8o7CVf6v/cIjCSVN2J+Cfzo+v10k7khB0QdlVzhCfvmHgLYnqthTom4+gEqxJY1E2+zGTYMzWKfH1MHHeqYAylOKyfEX5RPBL+SHJ/bJm92v138vLB9EJ2MKtFzsYJskhEUmtYz2BbmJIIuh2LoCzjhWzrtNeZ3xmsaUX5/ewg==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPjd6SVZDRFRBMnlaMm5CTmNEeUJaYm5yK0xibFlDQTZvUlRESFNoaitHVE09PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-transfer-upload-2048",
+      "description": "upload transfer phase, segment 1 of 1 (PHP compresses and encrypts the given chunk)",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "TRANSFER_UPLOAD",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "e4d28478af337f836c37407a0885bd32",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        },
+        "params": {
+          "transactionId": "0123456789abcdef0123456789abcdef",
+          "segmentNumber": 1,
+          "lastSegment": true,
+          "data": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48RG9jdW1lbnQgeG1sbnM9InVybjpleGFtcGxlOnN5bnRoZXRpYyI+MzAxNWYzNjU3NmQ2ZTg2ZDJlZWM0NDFmNjY0OTY1Y2EzY2JiMDIyNzk2ZjM3YzAxZjAyZTQ3ZGFhOGRlOTRmZmZmNDA4YTA4NDY2NTM4N2ZmM2M3Mjk4ZTE2NDhlMTg2ODRiYjA3N2MxM2M1MzkyMTI4ZDkwZmRlMGU4MzgyNDBlMjJlZDVjNjgzNGRhMGEzNjM2YjYwZDJlNThkZDA1YTBhZmUxNWI2NDM0Y2QwNGQ1MTNjMGY2OGJmMjJkMmQ2YWE3OTUyNjZlZWUxYTI0NDY4OTEyNGRlZTk5MjQ3Y2IwNTI3OGUxODk5MjIxZGUxOGY3Mjc1MWMzZWE4NTI0NDY2M2U5Y2ZjODAyNmQ1OWIwZWM2YzA5OGU3Mzc4OTc5YzJlYzRkOGNjMjUyM2QxMTgyZjc0NzgxMjJkYmU1ZTEyMjhiZjM0ZDQ1OTkzNmI4OWQ1YTdiZmI0ZWI2NDJjYTIwYTU1MjJmNjczNzg0YmJiNTIxOTAzYWJhMWQ5ZDhhYjg1NTZlNjNjOGM5Y2MzNDgzNzM5ZGJiYWU1OTM0Y2QxMzY5NTYxNGVjNjA2MTQ3NjE3MDMzNDdjMmU5ZjEzYzMwYTgxZGFmMjhlZGE5MzlmNzA1ZWM0Yjk5MTZjOGZmM2JjMzlhOTIyNmQ1OTUxZjg5ZWQzOWU1NTU0N2IxNGIwYjM0MzdjZDAzYzRiZjM2ZGY5MzI1N2MwOWNkMDIwZWU5MmMzYzBiMWQzZjgyMTBkODNjNTkxNTRkNjhhYTQyMDYzYWI1ZmJiZTdlMTk3YWEzNTZkMWUxPC9Eb2N1bWVudD4=",
+          "transactionKey": "XEQTVGPqRBNqiqM8OqRGOw=="
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><TransactionID>0123456789ABCDEF0123456789ABCDEF</TransactionID></static><mutable><TransactionPhase>Transfer</TransactionPhase><SegmentNumber lastSegment=\"true\">1</SegmentNumber></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>jsu7hSMp16OPmjVYqkpnCrVQfjuTdVBWuau5S84sfT8=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>0sUIbQLuHZa2+AMnxf2PoOLKDzUNQxraCdA8h99+eRku9sFuDuf07SSoO5vJzwnyxOZypLScw73r8cCGCl+Cx8zLl2tJrPqLpuyfYcLDr/DtPyWtHQYO2P5bl719d/xwYSSqhRra81xQgJXXRtUVJfAssUVccKqmV4/UGQF9OnbHsgUzCoJ5FnbWYBs9jXqLDm2rik3wvWwVnfd3IqpdG2BCnp5pSLIoNZufpL/WPyfUKjtwSGimptjrptkG+9cPLBfgc15ebWmGj/RdXhvF0taQAkdvTzSZIlciuWl8DNhlda/zvl/pGcw1os7m7IkK40v8F/578vcLahnwU/2fMw==</ds:SignatureValue></AuthSignature><body><DataTransfer><OrderData>8RcpHGXPFjWxLAORMOx4+7xx6KyMwmNSD64KAWOlGoEqdD6Lx5PAmdSj9oTvda9FsifFKg3hXB3Vdyp9XBkSwU2kAz7fYViN+AvPd7dzCxLDeRbHk9SGAPhfTe8QMXibF6UqM8hfSSIgGnwArLj/6FDw1O2LugJ+V6bAV3BPAvtRLx7BeVZ5Qgm9X1wCSp0WB/FyfVWDTRQemqpcKvYCoh54eltuKjFVVje9YCgPledEHgIp7gr/5/NL7CwwuSqk5doqVTPs3mDhfU5ujD6ViSoV6aLt8XTwi9MSaJfE3otv4RgvhES7jrxZxWEHhczVvGvH9vthdG97Q5yWD1n1qwBKIH+L497p4Lxm0U9pEfXaSz0b6j29UIJrtYpNBL+iIb9BM4QG4QjCheVvIjcQE8oPGGlki55d5lvCnIowdGyWMwmBMo8es4hgrherOQHOzNMjc4IwPB3W2gkIcOdKUk8kGBV9ky3VgD9JsfsNUe57CQuKhdDQfQmu+fFCnFYzcLKk6+F2cmngevYQA9jn4jEkzxRKJ4Ncbi9scV/UyE/MbGKmT20mgI5WOmGAQT+rwKjG3r10rtEB6AY0VxsATg==</OrderData></DataTransfer></body></ebicsRequest>\n",
+        "digestValue": "jsu7hSMp16OPmjVYqkpnCrVQfjuTdVBWuau5S84sfT8=",
+        "signatureValue": "0sUIbQLuHZa2+AMnxf2PoOLKDzUNQxraCdA8h99+eRku9sFuDuf07SSoO5vJzwnyxOZypLScw73r8cCGCl+Cx8zLl2tJrPqLpuyfYcLDr/DtPyWtHQYO2P5bl719d/xwYSSqhRra81xQgJXXRtUVJfAssUVccKqmV4/UGQF9OnbHsgUzCoJ5FnbWYBs9jXqLDm2rik3wvWwVnfd3IqpdG2BCnp5pSLIoNZufpL/WPyfUKjtwSGimptjrptkG+9cPLBfgc15ebWmGj/RdXhvF0taQAkdvTzSZIlciuWl8DNhlda/zvl/pGcw1os7m7IkK40v8F/578vcLahnwU/2fMw==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPmpzdTdoU01wMTZPUG1qVllxa3BuQ3JWUWZqdVRkVkJXdWF1NVM4NHNmVDg9PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-receipt-positive-2048",
+      "description": "receipt phase, positive",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "RECEIPT",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "0416e908483732ff95af2d808fcab418",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        },
+        "params": {
+          "transactionId": "0123456789abcdef0123456789abcdef",
+          "receiptPositive": true
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><TransactionID>0123456789ABCDEF0123456789ABCDEF</TransactionID></static><mutable><TransactionPhase>Receipt</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>wKqnh6LuwaEBdrab8gcB5t/Bxvt2iwf7HwTWApkKgIM=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>ci4PJy2FxoH9GUbwATe1gipfK3RBEMqYxSIHqh4J0SlY0Kka6hQhn4KfSAwRtLjID/wjwF6pcv9wO73fXTml3ob2ynmum+NBMCWC2+S6VzWn9Mn0OSaaIV91N0CEmnqbFfz6PJfZ9sKV2H+1tXnLHbvrl8mw682hBIOuOSSiP3elNk7QFspI6uEpVsgFnwsCdnAw9MYO8grWn2cFC9MrYpM7yveEd40YbUF64t+cHJvPWJZ4UVJ9NJdZbfsPeK59S+lMDH0VKVqtbUF1fq++Zve7ekQXMLLQ7P5P0yzIdM9bFJ4jGMwr0tw+/MgnGvfcReWsI8JyDxlXcEBCMTi6Dg==</ds:SignatureValue></AuthSignature><body><TransferReceipt authenticate=\"true\"><ReceiptCode>0</ReceiptCode></TransferReceipt></body></ebicsRequest>\n",
+        "digestValue": "wKqnh6LuwaEBdrab8gcB5t/Bxvt2iwf7HwTWApkKgIM=",
+        "signatureValue": "ci4PJy2FxoH9GUbwATe1gipfK3RBEMqYxSIHqh4J0SlY0Kka6hQhn4KfSAwRtLjID/wjwF6pcv9wO73fXTml3ob2ynmum+NBMCWC2+S6VzWn9Mn0OSaaIV91N0CEmnqbFfz6PJfZ9sKV2H+1tXnLHbvrl8mw682hBIOuOSSiP3elNk7QFspI6uEpVsgFnwsCdnAw9MYO8grWn2cFC9MrYpM7yveEd40YbUF64t+cHJvPWJZ4UVJ9NJdZbfsPeK59S+lMDH0VKVqtbUF1fq++Zve7ekQXMLLQ7P5P0yzIdM9bFJ4jGMwr0tw+/MgnGvfcReWsI8JyDxlXcEBCMTi6Dg==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPndLcW5oNkx1d2FFQmRyYWI4Z2NCNXQvQnh2dDJpd2Y3SHdUV0Fwa0tnSU09PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    },
+    {
+      "name": "h004-receipt-negative-2048",
+      "description": "receipt phase, negative",
+      "compare": "structural",
+      "input": {
+        "protocol": "H004",
+        "order": "RECEIPT",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "e1c564f735b5ab06790037e4c64ecb5a",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a"
+          },
+          "authentication": {
+            "privateKey": "rsa-2048-b"
+          },
+          "encryption": {
+            "privateKey": "rsa-2048-c"
+          },
+          "bank": {
+            "authentication": "rsa-2048-d",
+            "encryption": "rsa-2048-e"
+          }
+        },
+        "params": {
+          "transactionId": "0123456789abcdef0123456789abcdef",
+          "receiptPositive": false
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsRequest xmlns=\"urn:org:ebics:H004\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H004\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H004 http://www.ebics.org/H004/ebics_H004.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><TransactionID>0123456789ABCDEF0123456789ABCDEF</TransactionID></static><mutable><TransactionPhase>Receipt</TransactionPhase></mutable></header><AuthSignature><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"#xpointer(//*[@authenticate='true'])\"><ds:Transforms><ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/></ds:Transforms><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>JCabnxCMU96FUBiROmcsgQAJvjXnwo7LWA26XmWMSOo=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>BVAfJ2YlDjUik/m6FjhuyxtJIredvx87eRcoV9sLZdk+VqPyv8nuCkWNz85Fx1NAG3G4/ILNGt7QNpKt3MJnffp+zOTOwgPvLlOukx4OdHCALa2Bvs2zrq7pG75IhPuKaR6tn5Pt/v+R4YGWhkeB8T82qpx6OSLSx5LjCCmfSKB72MPnYszmc/RfN6f76zwPFTkxyaT/jzWibeA7qmBic94Ee9ZBODRV7H+1Lji+r2OqS4Ggo28/KQaGkrbRmZ1ow+XHCwezTmNuhxzB8XPvRsCkPyuyDXYLGU5wNoocX12YL52GRNNjfs2bO/Wf1IxeEoZ8Hqz2QiIGwaeTl+a1Sw==</ds:SignatureValue></AuthSignature><body><TransferReceipt authenticate=\"true\"><ReceiptCode>1</ReceiptCode></TransferReceipt></body></ebicsRequest>\n",
+        "digestValue": "JCabnxCMU96FUBiROmcsgQAJvjXnwo7LWA26XmWMSOo=",
+        "signatureValue": "BVAfJ2YlDjUik/m6FjhuyxtJIredvx87eRcoV9sLZdk+VqPyv8nuCkWNz85Fx1NAG3G4/ILNGt7QNpKt3MJnffp+zOTOwgPvLlOukx4OdHCALa2Bvs2zrq7pG75IhPuKaR6tn5Pt/v+R4YGWhkeB8T82qpx6OSLSx5LjCCmfSKB72MPnYszmc/RfN6f76zwPFTkxyaT/jzWibeA7qmBic94Ee9ZBODRV7H+1Lji+r2OqS4Ggo28/KQaGkrbRmZ1ow+XHCwezTmNuhxzB8XPvRsCkPyuyDXYLGU5wNoocX12YL52GRNNjfs2bO/Wf1IxeEoZ8Hqz2QiIGwaeTl+a1Sw==",
+        "signedInfoC14n": "PGRzOlNpZ25lZEluZm8geG1sbnM9InVybjpvcmc6ZWJpY3M6SDAwNCIgeG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiPjxkczpDYW5vbmljYWxpemF0aW9uTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvVFIvMjAwMS9SRUMteG1sLWMxNG4tMjAwMTAzMTUiPjwvZHM6Q2Fub25pY2FsaXphdGlvbk1ldGhvZD48ZHM6U2lnbmF0dXJlTWV0aG9kIEFsZ29yaXRobT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS8wNC94bWxkc2lnLW1vcmUjcnNhLXNoYTI1NiI+PC9kczpTaWduYXR1cmVNZXRob2Q+PGRzOlJlZmVyZW5jZSBVUkk9IiN4cG9pbnRlcigvLypbQGF1dGhlbnRpY2F0ZT0ndHJ1ZSddKSI+PGRzOlRyYW5zZm9ybXM+PGRzOlRyYW5zZm9ybSBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnL1RSLzIwMDEvUkVDLXhtbC1jMTRuLTIwMDEwMzE1Ij48L2RzOlRyYW5zZm9ybT48L2RzOlRyYW5zZm9ybXM+PGRzOkRpZ2VzdE1ldGhvZCBBbGdvcml0aG09Imh0dHA6Ly93d3cudzMub3JnLzIwMDEvMDQveG1sZW5jI3NoYTI1NiI+PC9kczpEaWdlc3RNZXRob2Q+PGRzOkRpZ2VzdFZhbHVlPkpDYWJueENNVTk2RlVCaVJPbWNzZ1FBSnZqWG53bzdMV0EyNlhtV01TT289PC9kczpEaWdlc3RWYWx1ZT48L2RzOlJlZmVyZW5jZT48L2RzOlNpZ25lZEluZm8+"
+      }
+    }
+  ]
+}
