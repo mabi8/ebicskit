@@ -1,0 +1,49 @@
+name: Bug report
+description: Something does not behave as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste real bank keys, certificates, host / partner / user IDs, account numbers or captured
+        bank traffic.** Reproduce against the mock bank with synthetic data. Security problems: see SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: ebicskit version or commit
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      placeholder: "22.x"
+    validations:
+      required: true
+  - type: dropdown
+    id: protocol
+    attributes:
+      label: Protocol version
+      options: [H005 (EBICS 3.0), H004 (EBICS 2.5), not applicable]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction (against the mock bank, synthetic data)
+      render: ts
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Checks
+      options:
+        - label: I removed all real keys, IDs, account numbers and bank responses from this report.
+          required: true

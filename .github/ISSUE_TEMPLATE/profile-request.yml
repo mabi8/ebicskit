@@ -1,0 +1,36 @@
+name: Profile request
+description: Ask for a profile (bank family variant) or a change to an existing one.
+labels: [profile]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Profiles are data built from primary documents only (see PROVENANCE.md). Link the public
+        document and the page; do not paste anything obtained under NDA or from another EBICS library.
+  - type: input
+    id: scope
+    attributes:
+      label: Country / bank family / association
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: What differs from the existing profiles (roles, order types, formats)?
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Public sources, with document title, version and page
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Checks
+      options:
+        - label: Every source is public and listed (or I will add it to PROVENANCE.md).
+          required: true
+        - label: This request contains no real bank IDs, keys or captured traffic.
+          required: true

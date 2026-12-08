@@ -1,0 +1,55 @@
+name: Compatibility report
+description: Tell us how the library behaves against a real bank (success or failure).
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reports feed the compatibility matrix. **Do not include host IDs, partner / user IDs, keys,
+        certificates, account numbers or any captured request or response.** Describe behaviour in words.
+  - type: input
+    id: bank
+    attributes:
+      label: Bank (name and country) — only if you are allowed to say so
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ebicskit version
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Profile used
+      options: [de, ch, custom, none]
+    validations:
+      required: true
+  - type: dropdown
+    id: protocol
+    attributes:
+      label: Protocol version
+      options: [H005 (EBICS 3.0), H004 (EBICS 2.5)]
+    validations:
+      required: true
+  - type: checkboxes
+    id: worked
+    attributes:
+      label: What worked
+      options:
+        - label: Key setup (INI / HIA / HPB)
+        - label: Statement or document download
+        - label: Upload
+  - type: textarea
+    id: details
+    attributes:
+      label: What differed from the profile or from what you expected
+      description: Return codes and short, content-free descriptions only.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Checks
+      options:
+        - label: This report contains no keys, IDs, account numbers or captured bank traffic.
+          required: true

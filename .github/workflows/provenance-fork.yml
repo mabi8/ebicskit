@@ -1,0 +1,41 @@
+name: provenance (fork pull requests)
+
+# A pull request from a fork runs without repository secrets, so ci.yml's provenance job cannot see
+# PROVENANCE_EXTRA_DENY (our own bank / host names) there. This workflow runs in the base
+# repository's context instead (pull_request_target) and checks the fork's files WITHOUT executing
+# any of them: the checker script comes from the base branch, the pull request's tree is only read.
+# No npm install, no build, no test of the fork's code happens here.
+
+on:
+  pull_request_target:
+
+permissions:
+  contents: read
+
+jobs:
+  provenance:
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checker from the base branch (trusted)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: The pull request's tree and history (data only, never executed)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Check the pull request with the base branch's checker and the deny list
+        env:
+          PROVENANCE_EXTRA_DENY: ${{ secrets.PROVENANCE_EXTRA_DENY }}
+        run: >-
+          node base/scripts/provenance-check.mjs --root "$GITHUB_WORKSPACE/pr" --history HEAD
+          --baseline base/scripts/provenance-baseline.json --require-extra-deny
