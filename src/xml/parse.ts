@@ -5,7 +5,9 @@
  * Deliberately narrower than XML: no DOCTYPE at all (so no entity declarations, no external
  * entities, no expansion, no attribute defaults), only the five predefined entities and character
  * references, UTF-8 only. Everything else is an {@link XmlSyntaxError}. Single pass, iterative (no
- * recursion, so `maxDepth` cannot overflow the stack), linear in the input.
+ * recursion, so `maxDepth` cannot overflow the stack), linear in the input: no scan runs past
+ * the construct it reads, and the namespace scope is one map updated and unwound per element
+ * (never copied), so neither many attributes nor a wide scope multiply the work.
  */
 import {
   NS,
@@ -22,9 +24,11 @@ import { NAME_STICKY, NOT_CHAR, isXmlChar, splitQName } from "./chars.js";
 const DEFAULT_MAX_BYTES = 128 * 1024 * 1024;
 const DEFAULT_MAX_DEPTH = 64;
 
-/** Namespace scope: prefix ("" for the default namespace) → URI ("" = no namespace). */
-type Scope = ReadonlyMap<string, string>;
-const ROOT_SCOPE: Scope = new Map([["xml", NS.XML]]);
+/** One namespace binding an element made, and what it replaced (`undefined`: was unbound). */
+interface Undo {
+  readonly prefix: string;
+  readonly previous: string | undefined;
+}
 
 interface RawAttribute {
   readonly qname: string;
@@ -38,7 +42,8 @@ interface Frame {
   readonly namespaceUri: string | null;
   readonly attributes: readonly XmlAttribute[];
   readonly namespaces: readonly XmlNamespaceDeclaration[];
-  readonly scope: Scope;
+  /** Bindings this element made in {@link Parser.scope}, unwound when it closes. */
+  readonly undo: readonly Undo[];
   readonly children: XmlNode[];
   text: string;
 }
@@ -68,6 +73,8 @@ export function parseXml(input: Uint8Array | string, options: XmlParseOptions = 
 class Parser {
   private readonly s: string;
   private pos = 0;
+  /** In-scope namespaces at the current position: prefix ("" = default) → URI ("" = none). */
+  private readonly scope = new Map<string, string>([["xml", NS.XML]]);
 
   constructor(raw: string, private readonly maxDepth: number) {
     const bad = NOT_CHAR.exec(raw);
@@ -251,12 +258,11 @@ class Parser {
     const end = this.s.indexOf(q, this.pos + 1);
     if (end < 0) this.fail("unterminated attribute value");
     const start = this.pos + 1;
-    const lt = this.s.indexOf("<", start);
-    if (lt >= 0 && lt < end) this.fail("< in an attribute value", lt);
     let out = "";
     this.pos = start;
     while (this.pos < end) {
       const c = this.s.charCodeAt(this.pos);
+      if (c === 0x3c) this.fail("< in an attribute value");
       if (c === 0x26) {
         out += this.reference();
         if (this.pos > end) this.fail("malformed reference");
@@ -271,7 +277,6 @@ class Parser {
 
   private element(): XmlElement {
     const stack: Frame[] = [];
-    let parentScope = ROOT_SCOPE;
     for (;;) {
       // At a start tag.
       const tagAt = this.pos;
@@ -299,8 +304,9 @@ class Parser {
         raw.push({ qname: an, value: this.attributeValue() });
       }
       if (stack.length + 1 > this.maxDepth) this.fail(`element depth exceeds ${this.maxDepth}`, tagAt);
-      const frame = this.openFrame(qname, raw, parentScope, tagAt);
+      const frame = this.openFrame(qname, raw, tagAt);
       if (selfClosing) {
+        this.unwind(frame);
         const el = closeFrame(frame);
         const parent = stack.at(-1);
         if (!parent) return el;
@@ -308,7 +314,6 @@ class Parser {
         parent.children.push(el);
       } else {
         stack.push(frame);
-        parentScope = frame.scope;
       }
 
       // Content until the next start tag, or until the root closes.
@@ -328,12 +333,12 @@ class Parser {
           this.expect(">", "> closing an end tag");
           if (n !== top.qname) this.fail(`end tag does not match <${top.qname}>`, at);
           stack.pop();
+          this.unwind(top);
           const el = closeFrame(top);
           const parent = stack.at(-1);
           if (!parent) return el;
           flushText(parent);
           parent.children.push(el);
-          parentScope = parent.scope;
           continue;
         }
         if (this.startsWith("<!--")) {
@@ -360,11 +365,21 @@ class Parser {
     }
   }
 
-  private openFrame(qname: string, raw: readonly RawAttribute[], parentScope: Scope, at: number): Frame {
+  /** Restores the bindings an element made, latest first. */
+  private unwind(f: Frame): void {
+    for (let i = f.undo.length - 1; i >= 0; i--) {
+      const u = f.undo[i];
+      if (!u) continue;
+      if (u.previous === undefined) this.scope.delete(u.prefix);
+      else this.scope.set(u.prefix, u.previous);
+    }
+  }
+
+  private openFrame(qname: string, raw: readonly RawAttribute[], at: number): Frame {
     const namespaces: XmlNamespaceDeclaration[] = [];
     const plain: RawAttribute[] = [];
     const seen = new Set<string>();
-    let scope: Map<string, string> | null = null;
+    const undo: Undo[] = [];
     for (const a of raw) {
       if (seen.has(a.qname)) this.fail("duplicate attribute", at);
       seen.add(a.qname);
@@ -379,14 +394,15 @@ class Parser {
         }
         if (uri === NS.XML || uri === NS.XMLNS) this.fail("reserved namespace URI bound to another prefix", at);
         if (prefix !== null && uri === "") this.fail("a prefixed namespace cannot be undeclared in XML 1.0", at);
-        scope ??= new Map(parentScope);
-        scope.set(prefix ?? "", uri);
+        // Duplicate attribute names were refused above, so each prefix is bound once per element.
+        undo.push({ prefix: prefix ?? "", previous: this.scope.get(prefix ?? "") });
         namespaces.push(Object.freeze({ prefix, uri }));
       } else {
         plain.push(a);
       }
     }
-    const inScope: Scope = scope ?? parentScope;
+    for (const d of namespaces) this.scope.set(d.prefix ?? "", d.uri);
+    const inScope = this.scope;
     const en = splitQName(qname);
     if (!en) this.fail("bad element name", at);
     let namespaceUri: string | null;
@@ -422,7 +438,7 @@ class Parser {
       namespaceUri,
       attributes: Object.freeze(attributes),
       namespaces: Object.freeze(namespaces),
-      scope: inScope,
+      undo,
       children: [],
       text: "",
     };

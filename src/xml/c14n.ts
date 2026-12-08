@@ -12,9 +12,16 @@
  *   empty default, and the `xml:*` attributes of its ancestors are added unless the apex carries
  *   the same one (§ 2.4, nearest ancestor wins);
  * - a selected element inside an already selected one is rendered once, as part of the outer one.
+ *
+ * Bounded work: the in-scope namespaces and inherited `xml:*` attributes are one mutable map each,
+ * updated and unwound per element, and below an apex only an element's own declarations are
+ * compared. What an apex re-emits from its ancestors is the one place output can exceed input
+ * (every apex repeats the whole scope), so that total is capped at {@link MAX_APEX_INHERITED}
+ * characters and an input past it is an {@link XmlSyntaxError}, before it can exhaust memory.
  */
 import {
   NS,
+  XmlSyntaxError,
   type C14nOptions,
   type XmlAttribute,
   type XmlDocument,
@@ -32,21 +39,17 @@ import {
 
 /** prefix ("" = default) → URI ("" = none). */
 type Scope = ReadonlyMap<string, string>;
-const EMPTY: Scope = new Map();
+
+/**
+ * Cap on the characters all subtree apexes together render from their ancestors (namespace
+ * declarations in scope and `xml:*` attributes). An EBICS message has a handful of apexes with a
+ * handful of namespaces each, a few KB; 16 Mi characters is far above that and far below what would
+ * endanger the process.
+ */
+export const MAX_APEX_INHERITED = 16 * 1024 * 1024;
 
 function qname(prefix: string | null, localName: string): string {
   return prefix === null ? localName : `${prefix}:${localName}`;
-}
-
-/** Applies an element's declarations to its parent's scope. */
-function extend(parent: Scope, el: XmlElement): Scope {
-  if (el.namespaces.length === 0) return parent;
-  const s = new Map(parent);
-  for (const d of el.namespaces) {
-    if (d.prefix === "xml") continue;
-    s.set(d.prefix ?? "", d.uri);
-  }
-  return s;
 }
 
 /** The tree must say what it means: every prefix in use resolves to the URI the node carries. */
@@ -73,34 +76,85 @@ function piText(target: string, data: string): string {
   return data === "" ? `<?${target}?>` : `<?${target} ${data}?>`;
 }
 
+/** A map changed in place and unwound in reverse; `undefined` = the key was absent. */
+type Undo = [key: string, previous: string | undefined][];
+type AttrUndo = [key: string, previous: XmlAttribute | undefined][];
+
+function unwind<V>(m: Map<string, V>, undo: [string, V | undefined][]): void {
+  for (let i = undo.length - 1; i >= 0; i--) {
+    const u = undo[i];
+    if (!u) continue;
+    if (u[1] === undefined) m.delete(u[0]);
+    else m.set(u[0], u[1]);
+  }
+}
+
 class Canonicalizer {
   readonly out: string[] = [];
+  /** The tree's namespace scope at the current element (prefix "" = default). */
+  private readonly scope = new Map<string, string>();
+  /** Ancestors' `xml:*` attributes by local name, nearest wins; maintained only while selecting. */
+  private readonly xmlAttrs = new Map<string, XmlAttribute>();
+  private inherited = 0;
+
+  /** Applies an element's declarations to {@link scope}; returns how to undo them. */
+  private declare(el: XmlElement): Undo {
+    const undo: Undo = [];
+    for (const d of el.namespaces) {
+      if (d.prefix === "xml") continue;
+      const p = d.prefix ?? "";
+      undo.push([p, this.scope.get(p)]);
+      this.scope.set(p, d.uri);
+    }
+    return undo;
+  }
+
+  private charge(chars: number): void {
+    this.inherited += chars;
+    if (this.inherited > MAX_APEX_INHERITED) {
+      throw new XmlSyntaxError(
+        `xml: canonical form would re-emit more than ${MAX_APEX_INHERITED} characters of inherited namespaces and xml:* attributes across its subtrees`,
+      );
+    }
+  }
 
   /**
-   * Renders `el` with everything below it. `rendered` is the namespace scope the output already
-   * established (that of the nearest rendered ancestor, empty at an apex); `scope` is the tree's
-   * scope at the parent. `inheritedXml` are ancestors' `xml:*` attributes, set only at an apex.
+   * Renders `el` with everything below it. At an apex (`apex`: its parent is not rendered) every
+   * namespace in scope is output and `inheritedXml` (ancestors' `xml:*`) is added; below one, only
+   * the element's own declarations that change what the rendered parent established.
    */
-  element(el: XmlElement, parentScope: Scope, rendered: Scope, inheritedXml: readonly XmlAttribute[] | null): void {
-    const scope = extend(parentScope, el);
-    assertConsistent(el, scope);
+  element(el: XmlElement, apex: boolean, inheritedXml: readonly XmlAttribute[] | null): void {
+    const before = new Map<string, string | undefined>();
+    for (const d of el.namespaces) {
+      if (d.prefix === "xml") continue;
+      const p = d.prefix ?? "";
+      if (!before.has(p)) before.set(p, this.scope.get(p));
+    }
+    const undo = this.declare(el);
+    assertConsistent(el, this.scope);
 
     const nsOut: [string, string][] = [];
-    for (const [prefix, uri] of scope) {
-      if (prefix === "xml") continue;
-      const before = rendered.get(prefix) ?? "";
-      if (prefix === "") {
-        if (uri !== before) nsOut.push([prefix, uri]);
-      } else if (rendered.get(prefix) !== uri) {
+    if (apex) {
+      for (const [prefix, uri] of this.scope) {
+        if (prefix === "" && uri === "") continue;
         nsOut.push([prefix, uri]);
+      }
+    } else {
+      // Below an apex the rendered parent's scope is the tree's scope at the parent (`before`).
+      for (const [prefix, prev] of before) {
+        const uri = this.scope.get(prefix) ?? "";
+        if (prefix === "" ? uri !== (prev ?? "") : uri !== prev) nsOut.push([prefix, uri]);
       }
     }
     nsOut.sort((a, b) => compareCodePoints(a[0], b[0]));
 
     let attrs: readonly XmlAttribute[] = el.attributes;
+    let fromAncestors: ReadonlySet<XmlAttribute> | null = null;
     if (inheritedXml && inheritedXml.length > 0) {
       const own = new Set(el.attributes.filter((a) => a.namespaceUri === NS.XML).map((a) => a.localName));
-      attrs = [...el.attributes, ...inheritedXml.filter((a) => !own.has(a.localName))];
+      const added = inheritedXml.filter((a) => !own.has(a.localName));
+      fromAncestors = new Set(added);
+      attrs = [...el.attributes, ...added];
     }
     const sorted = [...attrs].sort(
       (a, b) => compareCodePoints(a.namespaceUri ?? "", b.namespaceUri ?? "") || compareCodePoints(a.localName, b.localName),
@@ -110,22 +164,29 @@ class Canonicalizer {
     let tag = `<${name}`;
     for (const [prefix, uri] of nsOut) {
       assertAbsoluteNamespace(uri);
-      tag += prefix === "" ? ` xmlns="${escapeAttribute(uri)}"` : ` xmlns:${prefix}="${escapeAttribute(uri)}"`;
+      const decl = prefix === "" ? ` xmlns="${escapeAttribute(uri)}"` : ` xmlns:${prefix}="${escapeAttribute(uri)}"`;
+      if (apex && !before.has(prefix)) this.charge(decl.length);
+      tag += decl;
     }
-    for (const a of sorted) tag += ` ${qname(a.prefix, a.localName)}="${escapeAttribute(a.value)}"`;
+    for (const a of sorted) {
+      const attr = ` ${qname(a.prefix, a.localName)}="${escapeAttribute(a.value)}"`;
+      if (fromAncestors?.has(a)) this.charge(attr.length);
+      tag += attr;
+    }
     this.out.push(`${tag}>`);
-    this.content(el.children, scope);
+    this.content(el.children);
     this.out.push(`</${name}>`);
+    unwind(this.scope, undo);
   }
 
-  content(children: readonly XmlNode[], scope: Scope): void {
+  content(children: readonly XmlNode[]): void {
     for (const c of children) {
       switch (c.type) {
         case "text":
           this.out.push(escapeText(c.value));
           break;
         case "element":
-          this.element(c, scope, scope, null);
+          this.element(c, false, null);
           break;
         case "pi":
           this.out.push(piText(c.target, c.data));
@@ -137,22 +198,23 @@ class Canonicalizer {
   }
 
   /** Walks the document, rendering each outermost element the predicate selects. */
-  select(el: XmlElement, ancestors: XmlElement[], scope: Scope, xmlAttrs: ReadonlyMap<string, XmlAttribute>, pick: NonNullable<C14nOptions["subtrees"]>): void {
+  select(el: XmlElement, ancestors: XmlElement[], pick: NonNullable<C14nOptions["subtrees"]>): void {
     if (pick(el, ancestors)) {
-      this.element(el, scope, EMPTY, [...xmlAttrs.values()]);
+      this.element(el, true, [...this.xmlAttrs.values()]);
       return;
     }
-    const inner = extend(scope, el);
-    let innerXml = xmlAttrs;
-    const own = el.attributes.filter((a) => a.namespaceUri === NS.XML);
-    if (own.length > 0) {
-      const m = new Map(xmlAttrs);
-      for (const a of own) m.set(a.localName, a);
-      innerXml = m;
+    const undo = this.declare(el);
+    const xmlUndo: AttrUndo = [];
+    for (const a of el.attributes) {
+      if (a.namespaceUri !== NS.XML) continue;
+      xmlUndo.push([a.localName, this.xmlAttrs.get(a.localName)]);
+      this.xmlAttrs.set(a.localName, a);
     }
     ancestors.push(el);
-    for (const c of el.children) if (c.type === "element") this.select(c, ancestors, inner, innerXml, pick);
+    for (const c of el.children) if (c.type === "element") this.select(c, ancestors, pick);
     ancestors.pop();
+    unwind(this.xmlAttrs, xmlUndo);
+    unwind(this.scope, undo);
   }
 }
 
@@ -161,12 +223,12 @@ export function canonicalizeToString(document: XmlDocument, options: C14nOptions
   const c = new Canonicalizer();
   const pick = options.subtrees;
   if (pick) {
-    c.select(document.root, [], EMPTY, new Map(), pick);
+    c.select(document.root, [], pick);
   } else {
     let afterRoot = false;
     for (const n of document.children) {
       if (n.type === "element") {
-        c.element(n, EMPTY, EMPTY, null);
+        c.element(n, true, null);
         afterRoot = true;
       } else if (n.type === "pi") {
         // § 2.3: a line feed between a top-level PI and the document element, on the root's side.
@@ -187,8 +249,15 @@ export function serializeToString(node: XmlDocument | XmlElement, declaration: b
     if (v.includes("--") || v.endsWith("-")) throw new Error("xml: comment text contains -- or ends with -");
     return `<!--${v}-->`;
   };
-  const element = (el: XmlElement, parentScope: Scope): void => {
-    const scope = extend(parentScope, el);
+  const scope = new Map<string, string>();
+  const element = (el: XmlElement): void => {
+    const undo: Undo = [];
+    for (const d of el.namespaces) {
+      if (d.prefix === "xml") continue;
+      const p = d.prefix ?? "";
+      undo.push([p, scope.get(p)]);
+      scope.set(p, d.uri);
+    }
     assertConsistent(el, scope);
     const name = qname(el.prefix, el.localName);
     let tag = `<${name}`;
@@ -199,19 +268,20 @@ export function serializeToString(node: XmlDocument | XmlElement, declaration: b
     out.push(`${tag}>`);
     for (const c of el.children) {
       if (c.type === "text") out.push(escapeText(c.value));
-      else if (c.type === "element") element(c, scope);
+      else if (c.type === "element") element(c);
       else if (c.type === "pi") out.push(piText(c.target, c.data));
       else out.push(comment(c.value));
     }
     out.push(`</${name}>`);
+    unwind(scope, undo);
   };
   if (node.type === "element") {
-    element(node, EMPTY);
+    element(node);
   } else {
     let afterRoot = false;
     for (const n of node.children) {
       if (n.type === "element") {
-        element(n, EMPTY);
+        element(n);
         afterRoot = true;
       } else if (n.type === "pi" || n.type === "comment") {
         const t = n.type === "pi" ? piText(n.target, n.data) : comment(n.value);
