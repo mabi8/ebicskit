@@ -174,12 +174,26 @@ async function toPdf(pages: readonly Page[], input: LetterInput, s: LetterString
   for (const p of pages) {
     let page = doc.addPage([W, H]);
     let y = H - M;
-    const draw = (t: string, x: number, font: PDFFont, size: number): void => {
-      if (y < M) {
-        // very long keys: continue on a fresh page rather than draw off the sheet
-        page = doc.addPage([W, H]);
-        y = H - M;
+    const title = p.lines.find((l) => l.k === "title");
+    /** A fresh sheet for the same letter: its title again, so a loose continuation page is still identifiable. */
+    const continuation = (): void => {
+      page = doc.addPage([W, H]);
+      y = H - M;
+      if (title?.k === "title") {
+        for (const t of wrap(bold, 11, title.t, W - 2 * M)) {
+          page.drawText(safe(bold, t), { x: M, y, size: 11, font: bold, color: rgb(0, 0, 0) });
+          y -= 15;
+        }
+        y -= 9;
       }
+    };
+    /** Breaks to a continuation page unless `h` points still fit above the bottom margin. */
+    const room = (h: number): void => {
+      if (y - h < M) continuation();
+    };
+    const draw = (t: string, x: number, font: PDFFont, size: number): void => {
+      // very long keys: continue on a fresh page rather than draw off the sheet
+      room(0);
       page.drawText(safe(font, t), { x, y, size, font, color: rgb(0, 0, 0) });
     };
     for (const ln of p.lines) {
@@ -221,6 +235,8 @@ async function toPdf(pages: readonly Page[], input: LetterInput, s: LetterString
           y -= 9;
           break;
         case "sign":
+          // the rule and its caption are one signature field: never split across sheets
+          room(9);
           page.drawLine({ start: { x: M, y: y + 4 }, end: { x: W - M, y: y + 4 }, thickness: 0.5, color: rgb(0, 0, 0) });
           y -= 9;
           draw(ln.t, M, regular, 8);

@@ -10,6 +10,7 @@
  */
 import { createPublicKey, X509Certificate } from "node:crypto";
 import { inflateSync } from "node:zlib";
+import { PDFDocument, PDFArray, PDFRawStream, type PDFObject } from "pdf-lib";
 import { describe, expect, test } from "vitest";
 import { ClientError } from "../errors.js";
 import type { LetterInput, LetterKey } from "../internal/contracts.js";
@@ -96,6 +97,36 @@ function pdfText(pdf: Uint8Array): string {
   }
   return out.join("");
 }
+/** Every Tj of every page, with the y of its text matrix (pdf-lib writes `1 0 0 1 x y Tm` before each Tj). */
+async function pdfPages(
+  pdf: Uint8Array,
+): Promise<{ width: number; height: number; runs: { y: number; t: string }[]; rules: number[] }[]> {
+  const doc = await PDFDocument.load(pdf);
+  return doc.getPages().map((pg) => {
+    const c = pg.node.Contents();
+    const parts: PDFObject[] = c instanceof PDFArray ? Array.from({ length: c.size() }, (_, i) => c.get(i)) : c ? [c] : [];
+    let content = "";
+    for (const ref of parts) {
+      const st = doc.context.lookup(ref);
+      if (!(st instanceof PDFRawStream)) continue;
+      const raw = Buffer.from(st.getContents());
+      try {
+        content += inflateSync(raw).toString("latin1");
+      } catch {
+        content += raw.toString("latin1");
+      }
+    }
+    const runs = [...content.matchAll(/1 0 0 1 (-?[\d.]+) (-?[\d.]+) Tm\s*<([0-9A-Fa-f]*)>\s*Tj/g)].map((m) => ({
+      y: Number(m[2]),
+      t: Buffer.from(m[3] ?? "", "hex").toString("latin1"),
+    }));
+    // the signature rule: pdf-lib's drawLine writes `x1 y1 m x2 y2 l S`
+    const rules = [...content.matchAll(/-?[\d.]+ (-?[\d.]+) m\s+-?[\d.]+ -?[\d.]+ l/g)].map((m) => Number(m[1]));
+    const { width, height } = pg.getSize();
+    return { width, height, runs, rules };
+  });
+}
+
 const norm = (s: string): string => s.toLowerCase().replace(/[\s:]/g, "");
 
 const renderer = createLetterRenderer();
@@ -200,13 +231,89 @@ describe("refusals", () => {
 });
 
 describe("long keys", () => {
-  test("a 4096-bit key-value HIA letter keeps every modulus line on a page", async () => {
-    const mk = (role: SubscriberKeyRole, name: string): LetterKey => letterKey(role, name);
-    const inp = input({
+  /** Lowest baseline allowed: the 56 pt margin. Text below it would be cut by a printer or fall off the sheet. */
+  const BOTTOM = 56;
+  const k4096 = (): LetterInput =>
+    input({
       hashForm: "public-key",
-      keys: { signature: mk("signature", "rsa-4096-a"), authentication: mk("authentication", "rsa-4096-b"), encryption: mk("encryption", "rsa-4096-c") },
+      protocol: "H004",
+      lang: "de",
+      keys: {
+        signature: letterKey("signature", "rsa-4096-a"),
+        authentication: letterKey("authentication", "rsa-4096-b"),
+        encryption: letterKey("encryption", "rsa-4096-c"),
+      },
     });
+
+  test("a 3072-bit key-value letter fits INI and HIA on one page each, all text on the sheet", async () => {
+    const pages = await pdfPages((await renderer.render(input({ hashForm: "public-key", protocol: "H004", lang: "de" }))).pdf);
+    expect(pages.length).toBe(2);
+    for (const p of pages) for (const r of p.runs) expect(r.y).toBeGreaterThanOrEqual(BOTTOM);
+  });
+
+  test("a 4096-bit key-value HIA letter spills onto a continuation page instead of off the sheet", async () => {
+    const inp = k4096();
+    const pages = await pdfPages((await renderer.render(inp)).pdf);
+    // INI page + HIA page + HIA continuation
+    expect(pages.length).toBe(3);
+    for (const [i, p] of pages.entries()) {
+      expect(p.runs.length, `page ${i + 1} is empty`).toBeGreaterThan(0);
+      for (const r of p.runs) {
+        expect(r.y, `page ${i + 1}: "${r.t}" drawn below the margin`).toBeGreaterThanOrEqual(BOTTOM);
+        expect(r.y).toBeLessThanOrEqual(p.height);
+      }
+    }
+  });
+
+  const SIZES = [2048, 3072, 4096] as const;
+  const FORMS: LetterHashForm[] = ["public-key", "certificate"];
+  const LANGS: LetterLanguage[] = ["de", "en", "fr"];
+  const combos = SIZES.flatMap((bits) => FORMS.flatMap((hashForm) => LANGS.map((lang) => [bits, hashForm, lang] as const)));
+
+  test.each(combos)("%i-bit %s %s: every line on the sheet, each signature rule with its caption", async (bits, hashForm, lang) => {
+    const inp = input({
+      hashForm,
+      lang,
+      keys: {
+        signature: letterKey("signature", `rsa-${bits}-a`),
+        authentication: letterKey("authentication", `rsa-${bits}-b`),
+        encryption: letterKey("encryption", `rsa-${bits}-c`),
+      },
+    });
+    const s = (await renderer.render(inp)).text.split("\n");
+    const caption = s[s.indexOf("______________________________") + 1] ?? "";
+    expect(caption).not.toBe("");
+    const pages = await pdfPages((await renderer.render(inp)).pdf);
+    let captions = 0;
+    for (const [i, p] of pages.entries()) {
+      for (const r of p.runs) expect(r.y, `page ${i + 1}: "${r.t}" below the margin`).toBeGreaterThanOrEqual(BOTTOM);
+      for (const y of p.rules) expect(y, `page ${i + 1}: signature rule below the margin`).toBeGreaterThanOrEqual(BOTTOM);
+      const here = p.runs.filter((r) => r.t === caption);
+      // a rule without its caption (or a caption without its rule) is a signature field nobody can place
+      expect(p.rules.length, `page ${i + 1}: rules vs captions`).toBe(here.length);
+      for (const c of here) expect(p.rules.some((y) => y > c.y && y - c.y < 20)).toBe(true);
+      captions += here.length;
+    }
+    expect(captions).toBe(2); // one on the INI letter, one on the HIA letter
+  });
+
+  test("a continuation page repeats its letter's title", async () => {
+    const pages = await pdfPages((await renderer.render(k4096())).pdf);
+    expect(pages.length).toBe(3);
+    const firstRun = (i: number): string => pages[i]?.runs[0]?.t ?? "";
+    expect(firstRun(2).startsWith(firstRun(1).slice(0, 20))).toBe(true);
+  });
+
+  test("a 4096-bit key-value HIA letter keeps every modulus line on the sheet", async () => {
+    const inp = k4096();
     const letter = await renderer.render(inp);
+    const pages = await pdfPages(letter.pdf);
+    const onSheet = pages.flatMap((p) => p.runs.filter((r) => r.y >= BOTTOM && r.y <= p.height).map((r) => r.t.replace(/\s/g, "")));
+    for (const role of ["authentication", "encryption"] as const) {
+      const hex = inp.keys[role].modulusHex;
+      // the on-sheet runs, concatenated in page order, contain the whole modulus
+      expect(onSheet.join("")).toContain(hex);
+    }
     const t = pdfText(letter.pdf).replace(/\s/g, "");
     expect(t).toContain(inp.keys.authentication.modulusHex);
     expect(t).toContain(inp.keys.encryption.modulusHex);
