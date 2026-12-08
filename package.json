@@ -39,7 +39,9 @@
     "test:watch": "vitest",
     "test:ebics-oracle": "vitest run --config test/oracle/vitest.config.ts",
     "lint": "eslint .",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "provenance": "node scripts/provenance-check.mjs",
+    "provenance:history": "node scripts/provenance-check.mjs --history HEAD",
+    "check": "npm run typecheck && npm run lint && npm test && npm run provenance"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",

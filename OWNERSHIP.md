@@ -1,0 +1,13 @@
+# Ownership amendments
+
+The build plan's package table (section 12.1) says which package owns which paths; "owns" is
+exclusive. These paths were missing from it or are shared seams. This file amends that table; the
+integration agent's ownership check reads both.
+
+| Path | Owner | Why |
+|---|---|---|
+| `package-lock.json` | P0 | follows `package.json`; a package that adds a dependency lists it in its report and integration reconciles both files |
+| `test/contracts/**` | P0 | contract-level tests (public API types, profile schema, provenance, repo seams); QA findings on contracts are fixed here by the fix round |
+| `src/internal/wire.ts` | Int | the only place real objects are wired together; no package imports another package's module |
+| `scripts/provenance-baseline.json` | H | reviewed history findings of `scripts/provenance-check.mjs`; changed only in a reviewed pull request |
+| `OWNERSHIP.md` | Int | amended by integration when a path has no owner |
