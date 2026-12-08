@@ -26,7 +26,7 @@ listed here adds a row to this file in the same pull request, with URL and versi
 | Source | Publisher | URL | Version / date read | Used for |
 |---|---|---|---|---|
 | EBICS specification 3.0 (H005), incl. annexes (return codes, BTF lists) | EBICS SCRL | https://www.ebics.org/en/technical-information/ebics-specification | 3.0.x, version recorded per use in `src/profiles/*.ts` `sources` | protocol, orders, BTF, return codes |
-| EBICS XML schemas H005 / S002 / H000 | EBICS SCRL | https://www.ebics.org/en/technical-information/ebics-schema | as published; files and SHA-256 recorded with the copies under `test/fixtures/` | request / response structure, XSD validation in tests |
+| EBICS XML schemas H005 / S002 / H000 | EBICS SCRL | https://www.ebics.org/en/technical-information/ebics-schema | as published; the copies under `test/fixtures/xsd/` and their SHA-256 are in `SOURCES.json` — **see "XSD copies" below** | request / response structure, XSD validation in tests |
 | EBICS specification 2.5 (H004) | EBICS SCRL | https://www.ebics.org/en/technical-information/archive-ebics/specification | 2.5 | protocol H004, order types |
 | EBICS XML schemas H004 / S001 | EBICS SCRL | https://www.ebics.org/en/technical-information/archive-ebics/schema | 2.5 | as for H005 |
 | DFÜ-Abkommen, Anlage 3 (data formats) and the DK BTF / order-type mapping | Deutsche Kreditwirtschaft, via ebics.de | https://www.ebics.de/de/datenformate | version recorded per use in `src/profiles/de.ts` | profile `de` |
@@ -56,11 +56,22 @@ listed here adds a row to this file in the same pull request, with URL and versi
 
 | Source | URL | Pinned commit | Licence | Used for |
 |---|---|---|---|---|
-| ebics-client-php 3.2.1 | https://github.com/ebics-api/ebics-client-php | `6f6d430c4adb2d93fd485abe36f20767bc8444bd` (2026-11-27) | MIT, © 2019-2020 EBICS API — text in `NOTICE` | protocol logic ported to TypeScript (file headers name the PHP files); the differential test oracle (`test/oracle/`, one patch file for a fixed nonce); its copies of the EBICS XSDs (`doc/schema/`) as a cross-check of the ebics.org originals |
+| ebics-client-php 3.2.1 | https://github.com/ebics-api/ebics-client-php | `6f6d430c4adb2d93fd485abe36f20767bc8444bd` (2026-11-27) | MIT, © 2019-2020 EBICS API — text in `NOTICE` | protocol logic ported to TypeScript (file headers name the PHP files); the differential test oracle (`test/oracle/`, one patch file for a fixed nonce); its copies of the EBICS XSDs (`doc/schema/`): the **only** source of the copies under `test/fixtures/xsd/` (see "XSD copies" below) |
 | @kage0x3b/ebics-client 6.0.0-beta.4 (node-ebics-client) | https://github.com/Kage0x3B/node-ebics-client | `bd2608142f266f8128c53d1b531af6e5c406ce93` (2026-09-29) | MIT, © 2022 Dimitar Nanov — text in `NOTICE` | test cases only (transaction, response parsing, key handling checklists), credited per test; no library code |
 
 A newer commit of either reference may replace the pinned one; the row is updated in the same
 commit, and for `ebics-client-php` the golden vectors are regenerated and the diff reviewed.
+
+## XSD copies — unresolved, a blocker before the repository is public
+
+The EBICS schemas under `test/fixtures/xsd/` were taken from `ebics-client-php`'s `doc/schema/` at the
+pinned commit, which states they are the ebics.org originals. They have **not** been compared with the
+ZIPs on ebics.org (those downloads sit behind a terms-of-use form), and whether EBICS SCRL permits
+redistributing its schemas in a public MIT repository is **not settled**. `test/fixtures/xsd/SOURCES.json`
+→ `status` records both (`comparedWithEbicsOrg`, `redistribution`). The release workflow refuses to run
+while either is open, and the repository must not be made public before both are resolved — by
+recording the SHA-256 comparison and the licence answer there, or by removing the copies and fetching
+the schemas at test time.
 
 ## Tooling (not a source of protocol knowledge)
 

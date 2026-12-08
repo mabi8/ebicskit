@@ -7,7 +7,11 @@
   },
   "retrievedFrom": "The ebics.org download links appear only after the site's terms-of-use form is accepted in a browser (a login-style POST); they are not public URLs and this tooling does not submit that form. The files below are the unmodified copies shipped in the MIT-licensed ebics-client-php at its pinned commit (PROVENANCE.md), which states they are the ebics.org originals. Each file's url is the raw GitHub URL at that commit; sha256 is of the bytes at that URL. `node scripts/gen-fixtures.mjs --fetch-xsd` re-downloads and verifies; `--verify-xsd` checks the committed copies.",
   "pinnedCommit": "6f6d430c4adb2d93fd485abe36f20767bc8444bd",
-  "todo": "A maintainer who has accepted the ebics.org terms should compare these sha256 values with the files in the official ZIPs and record the result here (open issue of package I).",
+  "status": {
+    "comparedWithEbicsOrg": false,
+    "redistribution": "unresolved",
+    "note": "The files below come ONLY from ebics-client-php at the pinned commit; they have not been compared with the ebics.org ZIPs, and whether EBICS SCRL permits redistributing its schemas in a public MIT repository is not settled. Both are release and go-public blockers: the release workflow refuses while comparedWithEbicsOrg is not true or redistribution is not \"permitted\". To resolve: a maintainer who has accepted the ebics.org terms downloads the ZIPs, records the sha256 comparison here, and records the licence answer (or removes the XSDs from the repository and fetches them at test time)."
+  },
   "files": [
     {
       "path": "H000/ebics_hev.xsd",
