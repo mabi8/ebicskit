@@ -31,9 +31,10 @@ describe("stub signature files", () => {
   });
 
   test("a stub throws NotImplementedError naming its package", async () => {
-    const { createCrypto } = await import("../../src/crypto/index.js");
-    expect(() => createCrypto({ rng: { randomBytes: (n) => new Uint8Array(n) } })).toThrow(NotImplementedError);
-    expect(() => createCrypto({ rng: { randomBytes: (n) => new Uint8Array(n) } })).toThrow(/package A crypto/);
+    // Wave 1 replaced A's stub; G (letter) stays a stub until wave 2's integration.
+    const { createLetterRenderer } = await import("../../src/letter/index.js");
+    expect(() => createLetterRenderer()).toThrow(NotImplementedError);
+    expect(() => createLetterRenderer()).toThrow(/package G letter/);
   });
 
   test("F profiles export de and ch", async () => {

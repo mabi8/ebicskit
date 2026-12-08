@@ -11,3 +11,5 @@ integration agent's ownership check reads both.
 | `src/internal/wire.ts` | Int | the only place real objects are wired together; no package imports another package's module |
 | `scripts/provenance-baseline.json` | H | reviewed history findings of `scripts/provenance-check.mjs`; changed only in a reviewed pull request |
 | `OWNERSHIP.md` | Int | amended by integration when a path has no owner |
+| `test/profiles/**` | F | F's acceptance test; 12.1 gives F no test path (Int-1) |
+| `test/integration/**` | Int | tests of the wiring in `src/internal/wire.ts` (Int-1) |
