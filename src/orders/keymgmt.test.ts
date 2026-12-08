@@ -332,31 +332,49 @@ describe("HPB order data", () => {
     expect(spki(r.authentication.publicKey).equals(spki(pub("rsa-2048-d")))).toBe(true);
   });
 
-  test("every malformed or untrusted shape is order_data_invalid", async () => {
+  test("every malformed or untrusted shape is order_data_invalid, at the check it names", async () => {
     const d = pub("rsa-2048-d");
     const e = pub("rsa-2048-e");
-    const bad: [string, Uint8Array, ProtocolVersion?][] = [
-      ["not XML", Buffer.from("<html><body>oops", "utf8")],
-      ["empty", new Uint8Array(0)],
-      ["DOCTYPE", Buffer.from(`<!DOCTYPE x [<!ENTITY a "b">]><HPBResponseOrderData xmlns="urn:org:ebics:H005"/>`, "utf8")],
-      ["wrong root", doc("H005", cert("rsa-2048-d"), cert("rsa-2048-e"), { root: "HTDResponseOrderData" })],
-      ["wrong namespace", doc("H005", cert("rsa-2048-d"), cert("rsa-2048-e"), { ns: NS.H004 })],
-      ["H004 data read as H005", doc("H004", kv(d), kv(e)), "H005"],
-      ["no key at all", doc("H005", "", cert("rsa-2048-e"))],
-      ["authentication version X001", doc("H005", cert("rsa-2048-d"), cert("rsa-2048-e"), { authVersion: "X001" })],
-      ["encryption version E001", doc("H004", kv(d), kv(e), { encVersion: "E001" })],
-      ["bad base64 in certificate", doc("H005", "<ds:X509Data><ds:X509Certificate>MII*not-base64</ds:X509Certificate></ds:X509Data>", cert("rsa-2048-e"))],
-      ["garbage certificate", doc("H005", "<ds:X509Data><ds:X509Certificate>AAAA</ds:X509Certificate></ds:X509Data>", cert("rsa-2048-e"))],
-      ["bad base64 in modulus", doc("H004", "<PubKeyValue><ds:RSAKeyValue><ds:Modulus>@@</ds:Modulus><ds:Exponent>AQAB</ds:Exponent></ds:RSAKeyValue></PubKeyValue>", kv(e))],
-      ["missing exponent", doc("H004", "<PubKeyValue><ds:RSAKeyValue><ds:Modulus>AQAB</ds:Modulus></ds:RSAKeyValue></PubKeyValue>", kv(e))],
-      ["empty modulus", doc("H004", "<PubKeyValue><ds:RSAKeyValue><ds:Modulus></ds:Modulus><ds:Exponent>AQAB</ds:Exponent></ds:RSAKeyValue></PubKeyValue>", kv(e))],
-      ["certificate and key value disagree", doc("H004", cert("rsa-2048-d") + kv(e), kv(e))],
-      ["two certificates", doc("H005", cert("rsa-2048-d") + cert("rsa-2048-e"), cert("rsa-2048-e"))],
-      ["two key infos", doc("H005", cert("rsa-2048-d"), cert("rsa-2048-e") + "</EncryptionPubKeyInfo><EncryptionPubKeyInfo>" + cert("rsa-2048-e"))],
+    // Each case names the protocol it is parsed as and the message of the check it must reach. A
+    // case that fails earlier (e.g. H004 data parsed as H005 stops at the root namespace) would
+    // otherwise pass while never exercising the check it is named after.
+    const bad: [string, ProtocolVersion, Uint8Array, RegExp][] = [
+      ["not XML", "H005", Buffer.from("<html><body>oops", "utf8"), /not well-formed XML/],
+      ["empty", "H005", new Uint8Array(0), /not well-formed XML/],
+      ["DOCTYPE", "H005", Buffer.from(`<!DOCTYPE x [<!ENTITY a "b">]><HPBResponseOrderData xmlns="urn:org:ebics:H005"/>`, "utf8"), /not well-formed XML/],
+      ["wrong root", "H005", doc("H005", cert("rsa-2048-d"), cert("rsa-2048-e"), { root: "HTDResponseOrderData" }), /root element is not/],
+      ["wrong namespace", "H005", doc("H005", cert("rsa-2048-d"), cert("rsa-2048-e"), { ns: NS.H004 }), /root element is not/],
+      ["H004 data read as H005", "H005", doc("H004", kv(d), kv(e)), /root element is not \{urn:org:ebics:H005\}/],
+      ["no key at all", "H005", doc("H005", "", cert("rsa-2048-e")), /AuthenticationPubKeyInfo: neither a certificate nor a key value/],
+      ["authentication version X001", "H005", doc("H005", cert("rsa-2048-d"), cert("rsa-2048-e"), { authVersion: "X001" }), /AuthenticationVersion must be X002/],
+      ["encryption version E001", "H004", doc("H004", kv(d), kv(e), { encVersion: "E001" }), /EncryptionVersion must be E002/],
+      ["bad base64 in certificate", "H005", doc("H005", "<ds:X509Data><ds:X509Certificate>MII*not-base64</ds:X509Certificate></ds:X509Data>", cert("rsa-2048-e")), /X509Certificate is not base64/],
+      ["garbage certificate", "H005", doc("H005", "<ds:X509Data><ds:X509Certificate>AAAA</ds:X509Certificate></ds:X509Data>", cert("rsa-2048-e")), /not a usable RSA certificate/],
+      ["bad base64 in modulus", "H004", doc("H004", "<PubKeyValue><ds:RSAKeyValue><ds:Modulus>@@</ds:Modulus><ds:Exponent>AQAB</ds:Exponent></ds:RSAKeyValue></PubKeyValue>", kv(e)), /ds:Modulus is missing or not base64/],
+      ["missing exponent", "H004", doc("H004", "<PubKeyValue><ds:RSAKeyValue><ds:Modulus>AQAB</ds:Modulus></ds:RSAKeyValue></PubKeyValue>", kv(e)), /ds:Exponent is missing or not base64/],
+      ["empty modulus", "H004", doc("H004", "<PubKeyValue><ds:RSAKeyValue><ds:Modulus></ds:Modulus><ds:Exponent>AQAB</ds:Exponent></ds:RSAKeyValue></PubKeyValue>", kv(e)), /AuthenticationPubKeyInfo: ds:Modulus is missing or not base64/],
+      ["certificate and key value disagree", "H004", doc("H004", cert("rsa-2048-d") + kv(e), kv(e)), /AuthenticationPubKeyInfo: the certificate and the key value are different keys/],
+      ["two certificates", "H005", doc("H005", cert("rsa-2048-d") + cert("rsa-2048-e"), cert("rsa-2048-e")), /more than one X509Data/],
+      ["two key infos", "H005", doc("H005", cert("rsa-2048-d"), cert("rsa-2048-e") + "</EncryptionPubKeyInfo><EncryptionPubKeyInfo>" + cert("rsa-2048-e")), /expected exactly one EncryptionPubKeyInfo, found 2/],
     ];
-    for (const [name, data, protocol] of bad) {
-      await expect(expectInvalid(() => km.parseHpbOrderData(protocol ?? "H005", data)), name).resolves.toBeUndefined();
+    for (const [name, protocol, data, message] of bad) {
+      const err = await catchErr(() => km.parseHpbOrderData(protocol, data));
+      expect(err, name).toBeInstanceOf(VerificationError);
+      expect((err as VerificationError).code, name).toBe("order_data_invalid");
+      expect((err as VerificationError).sent, name).toBe(true);
+      expect((err as VerificationError).message, name).toMatch(message);
     }
+  });
+
+  test("the certificate / key-value agreement check is reached and is the only thing failing", () => {
+    // Same document with the key value matching the certificate parses; with it disagreeing it is
+    // refused. Pins `sameKey` directly, independent of the malformed-shape table.
+    const ok = km.parseHpbOrderData("H004", doc("H004", cert("rsa-2048-d") + kv(pub("rsa-2048-d")), kv(pub("rsa-2048-e"))));
+    expect(spki(ok.authentication.publicKey).equals(spki(pub("rsa-2048-d")))).toBe(true);
+    expect(Buffer.from(ok.authentication.certificate ?? []).equals(Buffer.from(certDer("rsa-2048-d")))).toBe(true);
+    expect(() => km.parseHpbOrderData("H004", doc("H004", cert("rsa-2048-d"), cert("rsa-2048-e") + kv(pub("rsa-2048-d"))))).toThrow(
+      /EncryptionPubKeyInfo: the certificate and the key value are different keys/,
+    );
   });
 });
 
