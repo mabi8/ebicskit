@@ -12,7 +12,7 @@
  */
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { OracleCommand, OracleRequest, OracleResponse, RunOracle } from "../harness/oracle.js";
 import { TEST_KEYS_DIR, materializeTestKeys } from "./test-keys.js";
@@ -26,6 +26,20 @@ export const PATCH_FILE = "test/oracle/docker/ebics-client-php.patch";
 
 /** The pinned reference commit (also in the Dockerfile; a test checks they agree). */
 export const REFERENCE_COMMIT = "6f6d430c4adb2d93fd485abe36f20767bc8444bd";
+
+/**
+ * The default key directory the container mounts: the seed-derived PEMs, plus the committed
+ * `test/vectors/keys/index.json` when it exists — build-request reads the certificates of KeyRefs
+ * from it (H005 needs them), so without it every H005 build-request by KeyRef is refused.
+ */
+function prepareDefaultKeys(): void {
+  materializeTestKeys(TEST_KEYS_DIR);
+  const index = `${VECTORS_DIR}keys/index.json`;
+  if (existsSync(index)) {
+    copyFileSync(index, `${TEST_KEYS_DIR}index.json`);
+    chmodSync(`${TEST_KEYS_DIR}index.json`, 0o644);
+  }
+}
 
 const sha256 = (b: Buffer | string): string => createHash("sha256").update(b).digest("hex");
 
@@ -113,7 +127,7 @@ function parseResponse<C extends OracleCommand>(done: Done): OracleResponse<C> {
  */
 export const runOracle: RunOracle = async <C extends OracleCommand>(request: OracleRequest<C>) => {
   const tag = await ensureImage();
-  materializeTestKeys(TEST_KEYS_DIR);
+  prepareDefaultKeys();
   const done = await docker(
     ["run", "--rm", "-i", "--network", "none", "-v", `${TEST_KEYS_DIR}:/vectors/keys:ro`, tag],
     JSON.stringify(request),
@@ -137,13 +151,14 @@ export interface OracleSession {
 
 /**
  * Starts one long-lived container (`sleep infinity`, `--network none`) with `keysDir` mounted
- * read-only at /vectors/keys (default: the seed-derived test keys, written to test/oracle/.work/keys/)
+ * read-only at /vectors/keys (default: the seed-derived test keys, written to test/oracle/.work/keys/,
+ * with the committed keys/index.json beside them)
  * and runs every call in it.
  */
 export async function startOracle(options: { readonly keysDir?: string } = {}): Promise<OracleSession> {
   const tag = await ensureImage();
   const keysDir = options.keysDir ?? TEST_KEYS_DIR;
-  if (options.keysDir === undefined) materializeTestKeys(keysDir);
+  if (options.keysDir === undefined) prepareDefaultKeys();
   const started = await docker([
     "run", "--detach", "--rm", "--network", "none",
     "-v", `${keysDir}:/vectors/keys:ro`,
