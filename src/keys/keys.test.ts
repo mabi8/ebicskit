@@ -29,7 +29,7 @@ import { describe, expect, test } from "vitest";
 import { ClientError, VerificationError } from "../errors.js";
 import {
   isInternalKeyring,
-  KEYRING_INTERNALS,
+  keyringInternals,
   type BankKeySet,
   type Crypto,
   type InternalKeyring,
@@ -73,7 +73,7 @@ function rsa(bits = 2048): { privateKey: KeyObject; publicKey: KeyObject } {
 const spki = (k: KeyObject): Buffer => k.export({ type: "spki", format: "der" });
 const pkcs8Pem = (k: KeyObject): string => k.export({ type: "pkcs8", format: "pem" }) as string;
 const pkcs8Der = (k: KeyObject): Buffer => k.export({ type: "pkcs8", format: "der" });
-const internals = (k: InternalKeyring) => k[KEYRING_INTERNALS];
+const internals = (k: InternalKeyring) => keyringInternals(k);
 
 function must<T>(v: T | null | undefined): T {
   if (v === null || v === undefined) throw new Error("expected a value");
@@ -147,7 +147,7 @@ async function subscriberKeys(): Promise<SubscriberKeySet> {
 }
 
 describe("createKeyring / state", { timeout: T }, () => {
-  test("an empty keyring, safe to log, internals behind a non-enumerable symbol", async () => {
+  test("an empty keyring, safe to log, internals not on the object", async () => {
     const k = await store.createKeyring({ passphrase: PASS });
     expect(isInternalKeyring(k)).toBe(true);
     expect(k.state).toEqual({
@@ -156,8 +156,7 @@ describe("createKeyring / state", { timeout: T }, () => {
       subscriber: { signature: null, authentication: null, encryption: null, iniSentAt: null, hiaSentAt: null },
       bank: { status: "none", authentication: null, encryption: null, fetchedAt: null, activatedAt: null },
     });
-    expect(Object.keys(k)).not.toContain(String(KEYRING_INTERNALS));
-    expect(Object.getOwnPropertyDescriptor(k, KEYRING_INTERNALS)?.enumerable).toBe(false);
+    expect(Object.getOwnPropertySymbols(k)).toEqual([]);
     expect(internals(k).bankKeysStatus()).toBe("none");
     expect(internals(k).pendingBankKeys()).toBeNull();
     expect(internals(k).subscriberKeys()).toBeNull();

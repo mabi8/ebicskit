@@ -1,6 +1,6 @@
 /**
  * The open keyring: subscriber keys, bank keys (pending or activated), binding, INI / HIA marks —
- * in memory, behind {@link KEYRING_INTERNALS}; sealed as one JSON document (see `seal.ts`).
+ * in memory, registered with {@link attachKeyringInternals} (never on the object); sealed as one JSON document (see `seal.ts`).
  *
  * Content of the sealed document (UTF-8 JSON, `content` version 1):
  *
@@ -17,7 +17,7 @@
 import { createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
 import { ClientError, VerificationError } from "../errors.js";
 import {
-  KEYRING_INTERNALS,
+  attachKeyringInternals,
   type ActivatedBankKeySet,
   type BankKeyRecord,
   type BankKeySet,
@@ -383,6 +383,5 @@ export function makeKeyring(model: KeyringModel, sealKey: SealKey, deps: Keyring
       return this.state;
     },
   };
-  Object.defineProperty(keyring, KEYRING_INTERNALS, { value: Object.freeze(internals), enumerable: false, writable: false, configurable: false });
-  return Object.freeze(keyring) as unknown as InternalKeyring;
+  return attachKeyringInternals(Object.freeze(keyring), Object.freeze(internals));
 }

@@ -14,7 +14,7 @@
  */
 import type { KeyObject } from "node:crypto";
 import { ClientError } from "../errors.js";
-import { isInternalKeyring, KEYRING_INTERNALS, type BankKeyRecord, type BankKeySet, type SubscriberKeyRecord } from "../internal/contracts.js";
+import { isInternalKeyring, keyringInternals, type BankKeyRecord, type BankKeySet, type SubscriberKeyRecord } from "../internal/contracts.js";
 import type { ImportedBankKey, ImportedKey, ImportKeyringOptions, Keyring } from "../types.js";
 import { pkcs8Der, spkiDer } from "./material.js";
 
@@ -49,7 +49,7 @@ export function exportKeyring(keyring: Keyring, options: ExportKeyringOptions = 
   if (!isInternalKeyring(keyring)) {
     throw new ClientError("invalid_options", "not a keyring made by this library", { sent: false });
   }
-  const i = keyring[KEYRING_INTERNALS];
+  const i = keyringInternals(keyring);
   const sub = i.subscriberKeys();
   if (!sub) throw new ClientError("keys_missing", "the keyring holds no subscriber keys to export", { sent: false });
 

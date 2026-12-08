@@ -21,7 +21,7 @@ import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, ty
 import { describe, expect, test } from "vitest";
 import { ClientError, VerificationError } from "../../src/errors.js";
 import {
-  KEYRING_INTERNALS,
+  keyringInternals,
   joinOrderDataSegments,
   type BankKeySet,
   type RequestContext,
@@ -113,7 +113,7 @@ describe("seam: bank keys enter a keyring only at 2048–16384 bits", () => {
   ])("setPendingBankKeys refuses %s; nothing is stored", async (_name, make) => {
     const pk = crypto.publicKeyFromComponents(crypto.publicComponents(make()));
     const ring = await realKeyStore().createKeyring({ passphrase: "x".repeat(12) });
-    const i = ring[KEYRING_INTERNALS];
+    const i = keyringInternals(ring);
     expect(() => i.setPendingBankKeys(set(pk), new Date())).toThrow();
     try {
       i.setPendingBankKeys(set(pk), new Date());
@@ -127,7 +127,7 @@ describe("seam: bank keys enter a keyring only at 2048–16384 bits", () => {
   test("2048 and 16384 bits are accepted", async () => {
     for (const bits of [2048, 16384]) {
       const ring = await realKeyStore().createKeyring({ passphrase: "x".repeat(12) });
-      const i = ring[KEYRING_INTERNALS];
+      const i = keyringInternals(ring);
       i.setPendingBankKeys(set(rsaPublic(bits)), new Date());
       expect(i.bankKeysStatus()).toBe("pending");
     }
@@ -160,7 +160,7 @@ describe("seam: download segments are cuts of the base64 text, joined before dec
       return k;
     };
     const ring = await realKeyStore().createKeyring({ passphrase: "fix-2-segments" });
-    const i = ring[KEYRING_INTERNALS];
+    const i = keyringInternals(ring);
     i.setPendingBankKeys(
       {
         authentication: { version: "X002", publicKey: vb.auth, certificate: mc.pemToDer(entry("d").certificate) },

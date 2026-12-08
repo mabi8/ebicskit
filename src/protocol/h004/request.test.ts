@@ -26,7 +26,7 @@ import { validateXML } from "xmllint-wasm";
 import { beforeAll, describe, expect, test } from "vitest";
 import { ClientError } from "../../errors.js";
 import {
-  KEYRING_INTERNALS,
+  keyringInternals,
   NS,
   type ActivatedBankKeySet,
   type RequestContext,
@@ -89,7 +89,7 @@ async function keysFor(bits: Bits): Promise<KeySet> {
   const activate = async (withCertificates: boolean) => {
     // ActivatedBankKeySet only through the key store (test/contracts/bank-keys.test.ts).
     const ring = await realKeyStore().createKeyring({ passphrase: "h004-request-test" });
-    const internals = ring[KEYRING_INTERNALS];
+    const internals = keyringInternals(ring);
     internals.setPendingBankKeys(
       {
         authentication: { version: "X002", publicKey: bankAuth, certificate: withCertificates ? pemToDer(info("d").certificate) : null },

@@ -21,7 +21,7 @@ import { createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { FunctionalError, TechnicalError, TransportError, VerificationError } from "../../errors.js";
 import type { EbicsError } from "../../errors.js";
-import { KEYRING_INTERNALS, joinOrderDataSegments, type ActivatedBankKeySet, type BankKeySet, type Crypto, type ResponseExpectation } from "../../internal/contracts.js";
+import { keyringInternals, joinOrderDataSegments, type ActivatedBankKeySet, type BankKeySet, type Crypto, type ResponseExpectation } from "../../internal/contracts.js";
 import { realCrypto, realKeyStore, realXml } from "../../internal/wire.js";
 import type { MockFaultTrigger } from "../../../test/harness/mock-bank.js";
 import { loadKeyPem } from "../../../test/oracle/vectors.js";
@@ -115,7 +115,7 @@ const bankWith = (faults: { when: MockFaultTrigger; fault: MockFaultExt }[] = []
  */
 async function activatedKeysOf(bank: MockBankExt): Promise<Activated> {
   const ring = await realKeyStore().createKeyring({ passphrase: "k-response-h005-test" });
-  const i = ring[KEYRING_INTERNALS];
+  const i = keyringInternals(ring);
   const k = bank.bankKeys;
   const pending: BankKeySet = {
     authentication: { version: "X002", publicKey: createPublicKey(k.authentication.publicKeyPem), certificate: null },
@@ -129,7 +129,7 @@ async function activatedKeysOf(bank: MockBankExt): Promise<Activated> {
 /** Activates `authentication` as if it were a bank's X002 key (for the oracle's documents). */
 async function activatedFor(authentication: KeyObject): Promise<Activated> {
   const ring = await realKeyStore().createKeyring({ passphrase: "k-response-h005-test" });
-  const i = ring[KEYRING_INTERNALS];
+  const i = keyringInternals(ring);
   const encryption = vb.enc;
   i.setPendingBankKeys(
     { authentication: { version: "X002", publicKey: authentication, certificate: null }, encryption: { version: "E002", publicKey: encryption, certificate: null } },

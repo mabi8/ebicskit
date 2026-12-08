@@ -16,7 +16,7 @@ import { describe, expect, test } from "vitest";
 import { EbicsError, VerificationError, type TechnicalError } from "../../errors.js";
 import {
   joinOrderDataSegments,
-  KEYRING_INTERNALS,
+  keyringInternals,
   type InternalKeyring,
   type KeyOrderDataInput,
   type RequestContext,
@@ -76,13 +76,13 @@ async function keyring(): Promise<InternalKeyring> {
   if (ring) return ring;
   const r = await keyStore.createKeyring({ passphrase: "package-p-e2e" });
   const keys = await keyStore.generateSubscriberKeys({ bits: 2048, certificates: false, subject: { commonName: "ebicskit test" }, validityDays: 365 });
-  r[KEYRING_INTERNALS].setSubscriberKeys(keys);
+  keyringInternals(r).setSubscriberKeys(keys);
   ring = r;
   return r;
 }
 
 async function ctx(withBank = true): Promise<RequestContext> {
-  const i = (await keyring())[KEYRING_INTERNALS];
+  const i = keyringInternals(await keyring());
   const keys = i.subscriberKeys();
   if (!keys) throw new Error("no subscriber keys");
   n += 1;
@@ -114,7 +114,7 @@ const keyInput = (): KeyOrderDataInput => ({ protocol: "H004", form: "rsa-key-va
 
 /** Opens the order data of a download: RSA-unwraps the key, AES-decrypts the joined text, inflates. */
 async function open(first: TransactionResponse, texts: readonly string[], expect_: ResponseExpectation): Promise<Uint8Array> {
-  const keys = (await keyring())[KEYRING_INTERNALS].subscriberKeys();
+  const keys = keyringInternals(await keyring()).subscriberKeys();
   if (!keys || !first.encryptedTransactionKey) throw new Error("nothing to open");
   // The bank names the subscriber key it encrypted for: EBICS 2.5's public-key hash.
   expect(Buffer.from(first.encryptionKeyDigest ?? [])).toEqual(Buffer.from(crypto.publicKeyHash(keys.encryption.publicKey)));
@@ -124,7 +124,7 @@ async function open(first: TransactionResponse, texts: readonly string[], expect
 
 /** A whole download: initialisation, every transfer, then a receipt. Returns the plain order data. */
 async function download(order: OrderSpec, label: string, positive: boolean, range?: { from: string; to: string }): Promise<{ data: Uint8Array; segments: number }> {
-  const bankKeys = (await keyring())[KEYRING_INTERNALS].activatedBankKeys();
+  const bankKeys = keyringInternals(await keyring()).activatedBankKeys();
   const initExpect: ResponseExpectation = { phase: "initialisation", order: label, quirks: [] };
   const init = reader.readTransaction(await send(builder.downloadInit(await ctx(), { order, ...(range ? { range } : {}) })), initExpect, bankKeys);
   expect((await lastLog())?.clientSignatureValid).toBe(true);
@@ -156,7 +156,7 @@ async function download(order: OrderSpec, label: string, positive: boolean, rang
 
 /** A whole upload: user signature, E002, initialisation, transfers. Returns the bank's log entry. */
 async function upload(order: OrderTypeSpec, data: Uint8Array, segments: number) {
-  const i = (await keyring())[KEYRING_INTERNALS];
+  const i = keyringInternals(await keyring());
   const keys = i.subscriberKeys();
   const bankKeys = i.activatedBankKeys();
   if (!keys) throw new Error("no keys");
@@ -207,7 +207,7 @@ const filler = (k: number) => Array.from({ length: k }, (_, i) => Buffer.from(cr
 describe("H004 end to end against the mock bank (key-value keys)", { timeout: T }, () => {
   test("INI and HIA are accepted unsigned; HPB is refused until the bank has the letter", async () => {
     const bank = await bankP;
-    const i = (await keyring())[KEYRING_INTERNALS];
+    const i = keyringInternals(await keyring());
     const keys = i.subscriberKeys();
     if (!keys) throw new Error("no keys");
     expect(keys.signature.certificate).toBeNull();
@@ -242,7 +242,7 @@ describe("H004 end to end against the mock bank (key-value keys)", { timeout: T 
   test("HPB after release: the bank keys arrive in RSAKeyValue form, pending until the typed hashes match", async () => {
     const bank = await bankP;
     bank.release(PARTNER, USER);
-    const i = (await keyring())[KEYRING_INTERNALS];
+    const i = keyringInternals(await keyring());
     const keys = i.subscriberKeys();
     if (!keys) throw new Error("no keys");
     const r = reader.readKeyManagement(await send(builder.hpb(await ctx(false))), "HPB");
@@ -288,7 +288,7 @@ describe("H004 end to end against the mock bank (key-value keys)", { timeout: T 
     const none = reader.readTransaction(
       await send(builder.downloadInit(await ctx(), { order: { kind: "orderType", orderType: "STA" } })),
       { phase: "initialisation", order: "STA", acceptCodes: ["090005"], quirks: [] },
-      (await keyring())[KEYRING_INTERNALS].activatedBankKeys(),
+      keyringInternals(await keyring()).activatedBankKeys(),
     );
     expect(none.business?.code).toBe("090005");
     expect(none.segmentBase64).toBeNull();
@@ -299,14 +299,14 @@ describe("H004 end to end against the mock bank (key-value keys)", { timeout: T 
     const r = reader.readTransaction(
       await send(builder.downloadInit(await ctx(), { order: { kind: "orderType", orderType: "STA" }, range: { from: "2026-01-01", to: "2026-01-31" } })),
       { phase: "initialisation", order: "STA", acceptCodes: ["090005"], quirks: [] },
-      (await keyring())[KEYRING_INTERNALS].activatedBankKeys(),
+      keyringInternals(await keyring()).activatedBankKeys(),
     );
     expect(["000000", "090005"]).toContain(r.business?.code);
   });
 
   test("an order the subscriber may not use is the bank's functional error, signed and verified", async () => {
     const body = await send(builder.downloadInit(await ctx(), { order: { kind: "orderType", orderType: "Z53" } }));
-    const keys = (await keyring())[KEYRING_INTERNALS].activatedBankKeys();
+    const keys = keyringInternals(await keyring()).activatedBankKeys();
     expect(() => reader.readTransaction(body, { phase: "initialisation", order: "Z53", quirks: [] }, keys)).toThrow(expect.objectContaining({ kind: "functional", returnCode: "090003", sent: true }) as Error);
   });
 
@@ -329,7 +329,7 @@ describe("H004 end to end against the mock bank (key-value keys)", { timeout: T 
     const bank = await bankP;
     await bank.rotateBankKeys();
     const body = await send(builder.downloadInit(await ctx(), { order: { kind: "admin", type: "HTD" } }));
-    const keys = (await keyring())[KEYRING_INTERNALS].activatedBankKeys();
+    const keys = keyringInternals(await keyring()).activatedBankKeys();
     expect(() => reader.readTransaction(body, { phase: "initialisation", order: "HTD", quirks: [] }, keys)).toThrow(
       expect.objectContaining({ code: "bank_signature_invalid" }) as Error,
     );

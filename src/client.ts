@@ -38,7 +38,7 @@ import {
   type SubscriberKeyRecord,
   type TransactionRunner,
 } from "./internal/contracts.js";
-import { KEYRING_INTERNALS } from "./internal/contracts.js";
+import { keyringInternals } from "./internal/contracts.js";
 import { roleSpecFor, validateProfile, type Profile, type RoleSpec } from "./profiles/schema.js";
 import type {
   AdminDownloadOrder,
@@ -311,7 +311,7 @@ function buildClient<P extends Profile>(deps: ClientDeps, options: ClientOptions
   const binding = Object.freeze({ hostId: hostCfg.hostId, partnerId: subscriberCfg.partnerId, userId: subscriberCfg.userId });
 
   const keyring = options.keyring as InternalKeyring;
-  const ring: KeyringInternals = keyring[KEYRING_INTERNALS];
+  const ring: KeyringInternals = keyringInternals(keyring);
   const bound = ring.binding();
   if (bound && (bound.hostId !== binding.hostId || bound.partnerId !== binding.partnerId || bound.userId !== binding.userId)) {
     throw refuse("keyring_binding_mismatch", "the keyring belongs to another host / partner / user");

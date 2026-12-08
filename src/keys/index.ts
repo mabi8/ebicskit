@@ -10,7 +10,7 @@
 import { createPublicKey, generateKeyPair, type KeyObject } from "node:crypto";
 import { ClientError } from "../errors.js";
 import {
-  KEYRING_INTERNALS,
+  keyringInternals,
   type BankKeyRecord,
   type BankKeySet,
   type CreateKeyStore,
@@ -124,7 +124,7 @@ export const createKeyStore: CreateKeyStore = ({ rng, clock }) => {
           : { authentication: importBankKey("authentication", options.bank.authentication), encryption: importBankKey("encryption", options.bank.encryption) };
 
       const keyring = makeKeyring(emptyModel(), await newSealKey(options.passphrase), deps);
-      const i = keyring[KEYRING_INTERNALS];
+      const i = keyringInternals(keyring);
       if (options.binding !== undefined) i.bind(options.binding);
       i.setSubscriberKeys(subscriber);
       if (options.initialised ?? true) {

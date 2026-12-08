@@ -548,17 +548,45 @@ export interface KeyringInternals {
   seal(): Promise<Uint8Array>;
 }
 
-/** The symbol under which a keyring made by package C carries its internals. */
-export const KEYRING_INTERNALS: unique symbol = Symbol.for("ebicskit.keyring.internals");
+/**
+ * The internals of every keyring package C made, keyed by the public keyring object. Module-private
+ * on purpose: nothing hangs off the keyring itself, so `Reflect.ownKeys(keyring)` shows only the
+ * public members, a forged object cannot pass {@link isInternalKeyring}, and code outside this
+ * library cannot reach the private keys or the mutating API. (Was `Symbol.for(...)` on the object
+ * until Fix-3: the global symbol registry made both reachable from anywhere in the process.)
+ * Consequence: a keyring is recognised only by the copy of ebicskit that made it — two copies of
+ * the library in one process do not accept each other's keyrings.
+ */
+const internalsByKeyring = new WeakMap<object, KeyringInternals>();
 
-/** A keyring as package C makes it: the public {@link Keyring} plus internals behind a symbol. */
+/** Type-only brand: an {@link InternalKeyring} is a {@link Keyring} whose internals are registered. */
+declare const internalKeyringBrand: unique symbol;
+
+/** A keyring as package C makes it: the public {@link Keyring}, internals registered here. */
 export interface InternalKeyring extends Keyring {
-  readonly [KEYRING_INTERNALS]: KeyringInternals;
+  readonly [internalKeyringBrand]: true;
 }
 
-/** `true` if `keyring` was made by this library's key store. */
+/**
+ * Registers `internals` for `keyring` (package C, once, at creation). Throws if the keyring already
+ * has internals, so nothing can swap them later.
+ */
+export function attachKeyringInternals(keyring: Keyring, internals: KeyringInternals): InternalKeyring {
+  if (internalsByKeyring.has(keyring)) throw new Error("ebicskit: keyring internals are already attached");
+  internalsByKeyring.set(keyring, internals);
+  return keyring as InternalKeyring;
+}
+
+/** The internals of a keyring this library made; throws for any other object. */
+export function keyringInternals(keyring: Keyring): KeyringInternals {
+  const i = typeof keyring === "object" && keyring !== null ? internalsByKeyring.get(keyring) : undefined;
+  if (i === undefined) throw new Error("ebicskit: not a keyring made by this library");
+  return i;
+}
+
+/** `true` if `keyring` was made by this library's key store (this copy of it). */
 export function isInternalKeyring(keyring: Keyring): keyring is InternalKeyring {
-  return typeof keyring === "object" && keyring !== null && KEYRING_INTERNALS in keyring;
+  return typeof keyring === "object" && keyring !== null && internalsByKeyring.has(keyring);
 }
 
 /** Options of {@link KeyStore.generateSubscriberKeys}, defaults resolved by the client. */

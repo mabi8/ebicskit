@@ -32,7 +32,7 @@ import { describe, expect, test } from "vitest";
 import { ClientError, FunctionalError, TechnicalError, TransportError, VerificationError, type EbicsError } from "../errors.js";
 import {
   DEFAULT_UNPACK_LIMITS,
-  KEYRING_INTERNALS,
+  keyringInternals,
   MAX_SEGMENT_BYTES,
   type KeyringInternals,
   type SubscriberKeyRecord,
@@ -90,7 +90,7 @@ interface KeyringSetup {
 
 async function keyring(setup: KeyringSetup = {}): Promise<KeyringInternals> {
   const ring = await realKeyStore().createKeyring({ passphrase: "package-o-tests" });
-  const i = ring[KEYRING_INTERNALS];
+  const i = keyringInternals(ring);
   if (setup.subscriber !== false) {
     i.setSubscriberKeys({
       signature: await subscriberRecord("rsa-2048-a", "A006"),
