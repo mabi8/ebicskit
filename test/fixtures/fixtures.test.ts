@@ -232,13 +232,15 @@ describe("payloads and keys", () => {
     expect(existsSync(join(dir, "keys"))).toBe(false);
   });
 
+  // Built from parts so this file does not itself trip scripts/provenance-check.mjs.
+  const FORBIDDEN_SOURCE_NAMES = new RegExp([["joo", "nis"].join(""), ["fin", "tech"].join("")].join("|"), "i");
   test("provenance: no IBAN-shaped string, no forbidden name, anywhere in the tree", () => {
     const iban = /\b[A-Z]{2}\d{2}[ ]?(?:[A-Z0-9]{4}[ ]?){2,7}[A-Z0-9]{1,4}\b/;
     for (const p of walk(dir).map(rel)) {
       if (p.startsWith("xsd/") || p.endsWith(".zip") || p.endsWith(".bin") || p.endsWith(".pk8") || p.endsWith(".test.ts")) continue;
       const t = read(p).toString("latin1");
       expect(t, p).not.toMatch(iban);
-      expect(t, p).not.toMatch(/joonis|fintech/i);
+      expect(t, p).not.toMatch(FORBIDDEN_SOURCE_NAMES);
     }
   });
 });
