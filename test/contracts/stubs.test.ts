@@ -31,10 +31,22 @@ describe("stub signature files", () => {
   });
 
   test("a stub throws NotImplementedError naming its package", async () => {
-    // Wave 2 replaced G's stub; O (transaction) stays a stub until wave 3's integration.
+    // Every package stub is built on `notImplemented`; Q (wave 3) was the last facade stub, so the
+    // helper itself is the contract checked here — independent of which wave is still stubbed.
+    const { notImplemented } = await import("../../src/internal/contracts.js");
+    expect(() => notImplemented("O transaction", "createTransactionRunner")).toThrow(NotImplementedError);
+    expect(() => notImplemented("O transaction", "createTransactionRunner")).toThrow(/package O transaction/);
+  });
+
+  test("Q client is no longer a stub", async () => {
     const { createClientFactory } = await import("../../src/client.js");
-    expect(() => createClientFactory({} as never)({} as never)).toThrow(NotImplementedError);
-    expect(() => createClientFactory({} as never)({} as never)).toThrow(/package Q client/);
+    let thrown: unknown;
+    try {
+      createClientFactory({} as never)({} as never);
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).not.toBeInstanceOf(NotImplementedError);
   });
 
   test("F profiles export de and ch", async () => {

@@ -6,31 +6,18 @@
  *
  * The client is built exactly as `src/internal/wire.ts` will build it: real crypto (A), xml (B),
  * key store (C), letter (G), H005 kit (J, K), key-management + admin orders (L) and the unpacker
- * (Q). Two collaborators belong to packages of the same wave and may still be P0 stubs here:
- *
- * - **the transaction runner (O)**: when `src/transaction` is still a stub, a minimal stand-in
- *   runner defined below drives the H005 kit. It does only the happy path plus receipts, so the
- *   facade can be proven end to end now; once O is real, the same tests run against O and the
- *   stand-in is unused (it never ships: it lives in this test file);
- * - **the H004 kit (P)**: H004 combinations are skipped while `src/protocol/h004` is a stub.
+ * (Q), the transaction runner (O) and the H004 kit (P). There is no stand-in for any of them: the
+ * facade is proven only against the real packages. On a package branch where O or P is still a P0
+ * stub, the combinations that need it are skipped with the reason in their name; at Int-3 both are
+ * real and every combination runs (the guard test below fails if the flags say otherwise while the
+ * suite is run with `EBICSKIT_E2E_REQUIRED=1`).
  */
 import { randomBytes } from "node:crypto";
 import { describe, expect, test } from "vitest";
-import { ClientError, EbicsError, TransportError } from "./errors.js";
+import { EbicsError } from "./errors.js";
 import { createClientFactory } from "./client.js";
 import { createCrypto } from "./crypto/index.js";
-import {
-  joinOrderDataSegments,
-  MAX_SEGMENT_BYTES,
-  NotImplementedError,
-  orderLabel,
-  type ClientDeps,
-  type CreateTransactionRunner,
-  type ProtocolKit,
-  type RequestContext,
-  type TransactionDeps,
-  type TransactionRunner,
-} from "./internal/contracts.js";
+import { NotImplementedError, type ClientDeps, type ProtocolKit, type TransactionDeps } from "./internal/contracts.js";
 import { createKeyStore } from "./keys/index.js";
 import { createLetterRenderer } from "./letter/index.js";
 import { createAdminOrders } from "./orders/admin.js";
@@ -42,7 +29,7 @@ import { createH005RequestBuilder } from "./protocol/h005/request.js";
 import { createH005ResponseReader } from "./protocol/h005/response.js";
 import { createH005UserSignature } from "./protocol/h005/user-signature.js";
 import { createTransactionRunner } from "./transaction/index.js";
-import type { Clock, DownloadedFile, KeyringState, ProtocolVersion, ReceiptResult, Rng } from "./types.js";
+import type { Clock, DownloadedFile, KeyringState, ProtocolVersion, Rng } from "./types.js";
 import { createUnpacker } from "./unpack.js";
 import { createXmlCodec } from "./xml/index.js";
 import { createKeyring, openKeyring } from "./internal/wire.js";
@@ -64,161 +51,22 @@ const isStub = (f: () => unknown): boolean => {
 const RUNNER_IS_STUB = isStub(() => createTransactionRunner({} as TransactionDeps));
 const H004_IS_STUB = isStub(() => createH004RequestBuilder({} as never));
 
-// ---------------------------------------------------------------------------------------------
-// The stand-in runner (only while package O is a stub)
-// ---------------------------------------------------------------------------------------------
+/** Why a combination cannot run on this branch, or null: never a stand-in, only a skip. */
+function skipReason(protocol: ProtocolVersion): string | null {
+  if (RUNNER_IS_STUB) return "src/transaction (package O) is a stub";
+  if (protocol === "H004" && H004_IS_STUB) return "src/protocol/h004 (package P) is a stub";
+  return null;
+}
 
-/**
- * Minimal runner over a {@link ProtocolKit}: one request per phase, segments joined before
- * decoding, explicit receipts, a negative receipt for an abandoned file. No fault handling beyond
- * what the kit throws; it exists so the facade can be proven against the mock bank before O lands.
- */
-const standInRunner: CreateTransactionRunner = (d) => {
-  const { kit, crypto } = d;
-  const subscriber = () => {
-    const k = d.keyring.subscriberKeys();
-    if (!k) throw new Error("stand-in: no keys");
-    return k;
-  };
-  const ctx = (auth: "none" | "subscriber" | "full"): RequestContext => ({
-    hostId: d.host.hostId,
-    partnerId: d.subscriber.partnerId,
-    userId: d.subscriber.userId,
-    ...(d.subscriber.systemId !== undefined && { systemId: d.subscriber.systemId }),
-    product: d.product,
-    nonce: d.rng.randomBytes(16),
-    timestamp: d.clock.now(),
-    ...(auth !== "none" && { authenticationKey: subscriber().authentication }),
-    ...(auth === "full" && { bankKeys: d.keyring.activatedBankKeys() }),
+describe("the e2e runs only against the real packages", () => {
+  test("the client is built with package O's runner, never a stand-in", () => {
+    expect(deps().createTransactionRunner).toBe(createTransactionRunner);
   });
-  const post = async (body: Uint8Array, signal?: AbortSignal): Promise<Uint8Array> => {
-    const r = await d.transport.post({ url: d.host.url, body, headers: { "content-type": "text/xml; charset=UTF-8" }, ...(signal && { signal }) });
-    if (r.status !== 200) throw new TransportError("http_status", `HTTP ${r.status}`, true, { httpStatus: r.status });
-    return r.body;
-  };
-  const decrypt = (encKey: Uint8Array, data: Uint8Array): Uint8Array => {
-    const tk = crypto.decryptTransactionKey(subscriber().encryption.privateKey, encKey);
-    return crypto.inflate(crypto.decryptOrderData(tk, data), d.unpackLimits.maxTotalBytes);
-  };
 
-  return {
-    exchange: (body, _order, signal) => post(body, signal),
-    async sendKeyManagement(order, data) {
-      kit.response.readKeyManagement(await post(kit.request.keyManagement(ctx("none"), order, data)), order);
-    },
-    async fetchHpb() {
-      const r = kit.response.readKeyManagement(await post(kit.request.hpb(ctx("subscriber"))), "HPB");
-      if (!r.orderData) throw new Error("stand-in: no HPB data");
-      return decrypt(r.orderData.encryptedTransactionKey, r.orderData.data);
-    },
-    download(params) {
-      const label = orderLabel(params.order, "download");
-      return (async function* () {
-        for (let n = 0; n < params.maxFiles; n++) {
-          const bank = d.keyring.activatedBankKeys();
-          const init = kit.response.readTransaction(
-            await post(kit.request.downloadInit(ctx("full"), { order: params.order, ...(params.range && { range: params.range }) }), params.signal),
-            { phase: "initialisation", order: label, acceptCodes: ["090005"], quirks: d.quirks },
-            bank,
-          );
-          if (init.technical.code === "090005" || init.business?.code === "090005") return;
-          const tx = init.transactionId ?? "";
-          const texts = [init.segmentBase64 ?? ""];
-          const total = init.numSegments ?? 1;
-          for (let s = 2; s <= total; s++) {
-            const r = kit.response.readTransaction(
-              await post(kit.request.transfer(ctx("full"), "download", { transactionId: tx, segmentNumber: s, lastSegment: s === total })),
-              { phase: "transfer", order: label, transactionId: tx, segmentNumber: s, quirks: d.quirks },
-              bank,
-            );
-            texts.push(r.segmentBase64 ?? "");
-          }
-          const data = decrypt(init.encryptedTransactionKey ?? new Uint8Array(), joinOrderDataSegments(texts, { phase: "transfer", order: label }));
-          const container = params.order.kind === "btf" ? (params.order.container ?? "auto") : "auto";
-          const members = d.unpacker.unpack(data, container, d.unpackLimits, `${label.replace(/[^A-Za-z0-9.]+/g, "_")}.bin`);
-          const ack: { result: ReceiptResult | null } = { result: null };
-          const receipt = async (positive: boolean): Promise<ReceiptResult> => {
-            const r = kit.response.readTransaction(
-              await post(kit.request.receipt(ctx("full"), tx, positive)),
-              { phase: "receipt", order: label, transactionId: tx, acceptCodes: ["011000", "011001"], quirks: d.quirks },
-              bank,
-            );
-            ack.result = { positive, returnCode: r.technical.code };
-            d.emit({ type: "receipt", order: label, transactionId: tx, positive });
-            return ack.result;
-          };
-          const file: DownloadedFile = {
-            role: params.role,
-            spec: params.order,
-            transactionId: tx,
-            orderId: init.orderId,
-            segments: total,
-            data,
-            sha256: Buffer.from(crypto.sha256(data)).toString("hex"),
-            members,
-            get acknowledged() {
-              return ack.result;
-            },
-            acknowledge: async (positive) => {
-              if (ack.result) throw new ClientError("already_acknowledged", "twice", { sent: false });
-              return receipt(positive);
-            },
-          };
-          try {
-            yield file;
-          } finally {
-            if (!ack.result) await receipt(false);
-          }
-          if (ack.result?.positive !== true) return;
-        }
-      })();
-    },
-    async upload(params) {
-      const keys = subscriber();
-      const bank = d.keyring.activatedBankKeys();
-      const label = orderLabel(params.order, "upload");
-      const tk = d.rng.randomBytes(16);
-      const sig = kit.userSignature.build({ orderData: params.data, signatureKey: keys.signature, partnerId: d.subscriber.partnerId, userId: d.subscriber.userId, signatureClass: "transport" });
-      const encrypted = crypto.encryptOrderData(tk, crypto.deflate(params.data));
-      const size = MAX_SEGMENT_BYTES - (MAX_SEGMENT_BYTES % 3);
-      const segments: Uint8Array[] = [];
-      for (let at = 0; at < encrypted.length; at += size) segments.push(encrypted.subarray(at, at + size));
-      const init = kit.response.readTransaction(
-        await post(
-          kit.request.uploadInit(ctx("full"), {
-            order: params.order,
-            encryptedUserSignature: crypto.encryptOrderData(tk, crypto.deflate(sig)),
-            encryptedTransactionKey: crypto.encryptTransactionKey(bank.encryption.publicKey, tk),
-            numSegments: segments.length,
-            dataDigest: crypto.sha256(params.data),
-            ...(params.fileName !== undefined && { fileName: params.fileName }),
-          }),
-          params.signal,
-        ),
-        { phase: "initialisation", order: label, quirks: d.quirks },
-        bank,
-      );
-      const tx = init.transactionId ?? "";
-      let last = init;
-      for (const [i, segment] of segments.entries()) {
-        last = kit.response.readTransaction(
-          await post(kit.request.transfer(ctx("full"), "upload", { transactionId: tx, segmentNumber: i + 1, lastSegment: i === segments.length - 1, segment })),
-          { phase: "transfer", order: label, transactionId: tx, segmentNumber: i + 1, quirks: d.quirks },
-          bank,
-        );
-      }
-      return {
-        orderId: last.orderId ?? init.orderId ?? "",
-        transactionId: tx,
-        sent: true,
-        segments: segments.length,
-        returnCode: (last.business ?? last.technical).code,
-        reportText: (last.business ?? last.technical).text,
-        sha256: Buffer.from(crypto.sha256(params.data)).toString("hex"),
-      };
-    },
-  } satisfies TransactionRunner;
-};
+  test.runIf(process.env.EBICSKIT_E2E_REQUIRED === "1")("at integration no combination is skipped", () => {
+    expect({ runner: RUNNER_IS_STUB, h004: H004_IS_STUB }).toEqual({ runner: false, h004: false });
+  });
+});
 
 // ---------------------------------------------------------------------------------------------
 // Deps as the wiring builds them
@@ -255,7 +103,7 @@ function deps(): ClientDeps {
     adminOrders: createAdminOrders({ xml }),
     letter: createLetterRenderer(),
     unpacker: createUnpacker(),
-    createTransactionRunner: RUNNER_IS_STUB ? standInRunner : createTransactionRunner,
+    createTransactionRunner,
     createDefaultTransport: () => {
       throw new Error("the e2e test always injects the mock bank's transport");
     },
@@ -319,8 +167,7 @@ function scenario(c: Case): MockBankScenario {
 }
 
 describe.each(cases)("$profile.id × $protocol: the examples' flow against the mock bank", (c) => {
-  const skip = c.protocol === "H004" && (H004_IS_STUB || RUNNER_IS_STUB);
-  test.skipIf(skip)("keys → INI/HIA → letter → HPB → activate → info → download → upload → reopen", async () => {
+  test.skipIf(skipReason(c.protocol) !== null)("keys → INI/HIA → letter → HPB → activate → info → download → upload → reopen", async () => {
     const bank = await createMockBank(scenario(c));
     const passphrase = "correct horse battery staple";
     const keyring = await createKeyring({ passphrase });
@@ -432,7 +279,7 @@ describe.each(cases)("$profile.id × $protocol: the examples' flow against the m
 });
 
 describe("an abandoned download sends a negative receipt and the bank keeps the file", () => {
-  test("break before acknowledging → the next run gets the same file again", async () => {
+  test.skipIf(skipReason("H005") !== null)("break before acknowledging → the next run gets the same file again", async () => {
     const c = cases[0];
     if (!c) throw new Error("no case");
     const bank = await createMockBank(scenario(c));
