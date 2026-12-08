@@ -96,10 +96,30 @@ describe("what the README must keep saying", () => {
     "not externally reviewed",
     "not yet run against a bank",
     "signature is always verified",
+    "every authenticated response",
     "B8N Pty Ltd",
   ];
   test.each(needles)("README says: %s", async (needle) => {
     expect((await read("README.md")).toLowerCase()).toContain(needle.toLowerCase());
+  });
+
+  test("the signature promise is the contract's: every AUTHENTICATED response, never every response", async () => {
+    // types.ts: "verified on every authenticated response". HEV, INI, HIA and HPB carry no bank
+    // signature; a page saying "every response" promises what the library cannot do.
+    const overclaim = /(every|each|all|any) (response|answer|reply)s?( from the bank)?,? (has|have|is|are) (its |their )?signatures? verified|(?<!authenticated )response is never trusted unless the bank signed it/i;
+    for (const file of await markdownFiles()) {
+      expect((await read(file)).replace(/\s+/g, " "), file).not.toMatch(overclaim);
+    }
+  });
+
+  test("the first screen and the security model name the unsigned responses and their trust anchor", async () => {
+    for (const file of ["README.md", "docs/security-model.md"]) {
+      const text = (await read(file)).replace(/\s+/g, " ");
+      const intro = file === "README.md" ? text.slice(0, text.indexOf("## ")) : text;
+      for (const order of ["HEV", "INI", "HIA", "HPB"]) expect(intro, `${file} names ${order}`).toContain(order);
+      expect(intro.toLowerCase(), file).toMatch(/not signed|no bank signature|unsigned/);
+      expect(intro.toLowerCase(), file).toMatch(/hash(es)? you type|typed hash/);
+    }
   });
 
   test("the quick start is short: the first ts block is at most 20 lines", async () => {

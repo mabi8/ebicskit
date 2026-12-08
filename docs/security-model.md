@@ -6,11 +6,16 @@ reviewer can check them too. To report a weakness, see [SECURITY.md](../SECURITY
 
 ## What it defends
 
-**A response is never trusted unless the bank signed it.** Every authenticated response has its `AuthSignature`
+**An authenticated response is never trusted unless the bank signed it.** Every authenticated response has its `AuthSignature`
 verified with the bank's activated X002 key, and every signed digest checked against the canonicalised content,
 before anything in the response is read. A missing signature, a wrong digest, a signature from a key that is
 not activated, a document that is not EBICS at all: each ends in a `VerificationError` and the answer is thrown
 away. There is no option to turn this off.
+
+**Four answers are not signed by the bank, by design.** HEV (which versions the host supports), INI and HIA
+(the answers to your key submissions) and HPB (the bank's keys) carry no bank signature you could check: before
+HPB you hold no bank key, and HPB is what brings one. HEV and the INI / HIA answers give a return code and nothing
+the library acts on beyond it. HPB's keys are never used until you confirm them, which is the next point.
 
 **The bank's keys are trusted only by a hash you type.** HPB brings the bank's keys; they stay pending until you
 give the hashes the bank itself told you (`activateBankKeys`). The library will not take them from its own

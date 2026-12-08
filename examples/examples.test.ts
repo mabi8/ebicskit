@@ -32,7 +32,14 @@ async function clientIsWired(): Promise<boolean> {
 }
 
 const wired = await clientIsWired();
+const inCi = (process.env.CI ?? "") !== "" && process.env.CI !== "false";
 if (!wired) process.stderr.write("examples: createClient is not wired yet (package Q); the end-to-end tests are skipped\n");
+
+// Locally a stub client skips the end-to-end runs; in CI it fails them, so "every example runs in
+// CI against the mock bank" cannot pass by skipping.
+test.runIf(!wired && inCi)("in CI, the end-to-end examples may not be skipped: createClient must be wired", () => {
+  expect.fail("createClient throws NotImplementedError (package Q not wired); the examples did not run");
+});
 
 const combos: [("de" | "ch"), ProtocolVersion][] = [
   ["de", "H005"],
@@ -42,7 +49,7 @@ const combos: [("de" | "ch"), ProtocolVersion][] = [
 ];
 
 describe.skipIf(!wired).each(combos)("examples against the mock bank: %s / %s", (profile, protocol) => {
-  test("setup, statements, upload and doctor", async () => {
+  test("setup, statements, upload and doctor", { timeout: 120_000 }, async () => {
     const { io, stored, upload, report, bank } = await runAll(profile, protocol, { bits: 2048 });
 
     // Setup: the letter was written and the bank keys are active.

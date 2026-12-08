@@ -2,8 +2,11 @@
 
 An EBICS client for Node.js, written in TypeScript. It sets up a subscriber's keys (INI, HIA, HPB), downloads
 statements and other files, and uploads payment files, for EBICS 3.0 (H005) and EBICS 2.5 (H004). It uses
-`node:crypto` and a small set of runtime dependencies, and every response from the bank has its signature
-verified: **the bank's signature is always verified**, and there is no option to turn that off.
+`node:crypto` and a small set of runtime dependencies, and every authenticated response from the bank has its
+signature checked: **the bank's signature is always verified**, and there is no option to turn that off. Four
+answers carry no bank signature by the protocol's design: HEV (version query), INI and HIA (your key
+submissions) and HPB (the bank's keys). For those the trust anchor is the hashes you type from the bank's own
+letter: HPB's keys stay pending until you activate them with those hashes.
 
 Maintained by B8N Pty Ltd. MIT licensed. ebicskit is not affiliated with, endorsed by or certified by EBICS SCRL,
 the organisation that publishes the EBICS specification.

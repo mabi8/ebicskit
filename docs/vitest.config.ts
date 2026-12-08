@@ -1,27 +1,21 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
-
-const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+import { rAlias, rInclude } from "./tools/vitest-r.js";
 
 /**
- * The docs, examples and compatibility checks of package R. Run with
- * `npx vitest run --config docs/vitest.config.ts`.
+ * The docs, examples and compatibility checks of package R, on their own. Run with
+ * `npx vitest run --config docs/vitest.config.ts`. `npm test` runs the same files once the root
+ * config spreads `rInclude` / `rAlias` (see `tools/vitest-r.ts`; `ci.test.ts` checks that it does).
  *
  * `ebicskit` and `@ebicskit/mock-bank` are aliased to the sources, so the examples and the docs
  * import the library exactly as a user would, and the same code type-checks (see
  * `examples/tsconfig.json`, which has the same two paths).
  */
 export default defineConfig({
-  root: at(".."),
-  resolve: {
-    alias: {
-      ebicskit: at("../src/index.ts"),
-      "@ebicskit/mock-bank": at("../test/mock-bank/index.ts"),
-    },
-  },
+  root: fileURLToPath(new URL("..", import.meta.url)),
+  resolve: { alias: rAlias },
   test: {
-    include: ["examples/**/*.test.ts", "docs/**/*.test.ts", "compat/**/*.test.ts"],
+    include: rInclude,
     environment: "node",
-    testTimeout: 60_000,
   },
 });
