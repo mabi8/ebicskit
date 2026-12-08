@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "..",
+    "paths": {
+      "ebicskit": ["../src/index.ts"],
+      "@ebicskit/mock-bank": ["../test/mock-bank/index.ts"]
+    }
+  },
+  "include": ["./**/*.ts", "../compat/**/*.ts", "../docs/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

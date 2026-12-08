@@ -1,0 +1,58 @@
+# Security model
+
+ebicskit is software that holds the keys of a bank subscriber and signs and verifies financial messages. It has
+**not been externally reviewed**; this page says what it is built to do so that you can check the claims and the
+reviewer can check them too. To report a weakness, see [SECURITY.md](../SECURITY.md): privately, please.
+
+## What it defends
+
+**A response is never trusted unless the bank signed it.** Every authenticated response has its `AuthSignature`
+verified with the bank's activated X002 key, and every signed digest checked against the canonicalised content,
+before anything in the response is read. A missing signature, a wrong digest, a signature from a key that is
+not activated, a document that is not EBICS at all: each ends in a `VerificationError` and the answer is thrown
+away. There is no option to turn this off.
+
+**The bank's keys are trusted only by a hash you type.** HPB brings the bank's keys; they stay pending until you
+give the hashes the bank itself told you (`activateBankKeys`). The library will not take them from its own
+pending state. See [key setup](key-setup.md).
+
+**Keys at rest.** The keyring is sealed with AES-256-GCM under a key from scrypt over your passphrase; the header,
+KDF parameters, salt and IV are authenticated too. The library never writes it anywhere: it gives the sealed bytes
+to your `onKeyringChange` and waits. Private keys have no getter. The cryptographic operations on them are
+`node:crypto` calls; no big-integer arithmetic on a private exponent is written here. A wrong passphrase and a
+tampered keyring give one and the same error.
+
+**It cannot release a payment.** Uploads carry a transport signature only. There is no call for the orders that
+sign, release, list or cancel orders waiting for signatures, and none for key changes or locking a subscriber.
+What the bank does with a transport-signed order depends on the subscriber's class at the bank.
+
+**It tells you whether a request left.** Every error has `sent`. The transport hands the request to the socket
+only after the TLS handshake and certificate check have completed, so every failure before that is `sent: false`;
+from then on every failure is `sent: true`, even a microsecond later. When in doubt, `true`.
+
+**The network.** TLS certificate verification is always on. An extra CA you supply is added to Node's roots,
+never instead of them. TLS 1.2 is the minimum. There is one connection per request, so "connected" is never
+ambiguous. Error messages carry the failure class and Node's error code, never the URL path, a header or the body.
+
+**Hostile input.** The XML reader is strict and bounded; canonicalisation is linear in the input; decompression
+and ZIP unpacking have limits (sizes, member count, ratio) that you can tighten. A file that breaks them is rejected
+whole.
+
+**Secrets in logs.** Errors, events (`onEvent`) and `toJSON` carry no key material, order data or full XML.
+
+## What it does not defend
+
+- **A compromised process or host.** Keys are in memory while the keyring is open. Anyone who can read your
+  process memory, or run code in it, has them.
+- **A weak passphrase.** scrypt slows guessing; it does not stop it.
+- **A malicious bank.** Once activated, the bank's keys are trusted. A bank that signs a lie, signs a lie.
+- **What a bank does with the order it holds.** Class, limits and release rules are the bank's.
+- **Your payment file.** The bytes go out as given. The library does not check amounts, accounts or who is paid.
+- **Denial of service by the bank or the network.** Timeouts exist; availability is not defended.
+- **Protocol-level limits of EBICS itself**, such as the use of PKCS#1 v1.5 padding in E002 and X002 where the
+  specification prescribes it. Implemented as specified, with strict padding checks.
+
+## The dependencies
+
+One runtime dependency (`pdf-lib`, for the letter). From launch on, releases come from CI on a signed tag with npm provenance,
+with no long-lived publishing token. The lockfile is committed.

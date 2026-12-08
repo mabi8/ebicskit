@@ -1,0 +1,16 @@
+{
+  "format": "ebicskit-compat/1",
+  "kind": "mock",
+  "bank": "ebicskit mock bank",
+  "country": "ZZ",
+  "protocol": "H004",
+  "profile": "ch",
+  "libraryVersion": "0.0.0",
+  "date": "2026-12-08",
+  "reporter": "ebicskit CI",
+  "roles": {
+    "statement.camt053": "works",
+    "payment.sepa": "works"
+  },
+  "notes": "Synthetic. The examples in examples/ run these two roles against test/mock-bank in CI."
+}
