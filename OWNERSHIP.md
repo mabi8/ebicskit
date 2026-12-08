@@ -16,3 +16,6 @@ integration agent's ownership check reads both.
 | `src/protocol/h005/request.test.ts` | J | J's acceptance test; 12.1 gives J no test path (Int-2) |
 | `src/protocol/h005/response.test.ts` | K | K's acceptance test; 12.1 gives K no test path (Int-2) |
 | `src/orders/keymgmt.test.ts`, `src/orders/admin.test.ts` | L | L's acceptance tests; 12.1 gives L no test path (Int-2) |
+| `src/client.test.ts`, `src/client.e2e.test.ts`, `src/unpack.test.ts` | Q | Q's acceptance tests; 12.1 gives Q no test path (Int-3) |
+| `src/transaction/transaction.test.ts` | O | inside O's `src/transaction/**`; listed for completeness (Int-3) |
+| `docs/tools/**`, `docs/vitest.config.ts`, `docs/*.test.ts` | R | R's docs tooling and acceptance tests, under its `docs/**` (Int-3) |

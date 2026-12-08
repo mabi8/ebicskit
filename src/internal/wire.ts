@@ -9,31 +9,39 @@
  * Int-2 (wave 2): the H005 protocol kit (J request + user signature, K response), the
  * key-management and admin-order tables (L), the HTTPS transport (M) as the default transport
  * and the letter renderer (G) are real and built from the same crypto and xml objects.
- * `createClient` still throws until Int-3 wires the client (Q) together with the transaction
- * runner (O) and the H004 kit (P) of wave 3.
+ *
+ * Int-3 (wave 3): the H004 protocol kit (P), the transaction runner (O), the container unpacker
+ * (Q) and the client facade (Q) are real; `createClient` builds a client from every real object
+ * above. {@link LIBRARY_VERSION} is the default `Product` version and is kept equal to
+ * `package.json`'s `version` (a test in `test/integration/` pins it).
  */
 import { randomBytes } from "node:crypto";
+import { createClientFactory } from "../client.js";
 import { createCrypto } from "../crypto/index.js";
 import { createKeyStore } from "../keys/index.js";
 import { createLetterRenderer } from "../letter/index.js";
 import { createAdminOrders } from "../orders/admin.js";
 import { createKeyManagementOrders } from "../orders/keymgmt.js";
+import { createH004RequestBuilder, createH004ResponseReader, createH004UserSignature } from "../protocol/h004/index.js";
 import { createH005RequestBuilder } from "../protocol/h005/request.js";
 import { createH005ResponseReader } from "../protocol/h005/response.js";
 import { createH005UserSignature } from "../protocol/h005/user-signature.js";
+import { createTransactionRunner } from "../transaction/index.js";
 import { createHttpsTransport } from "../transport/index.js";
+import { createUnpacker } from "../unpack.js";
 import { createXmlCodec } from "../xml/index.js";
 import type { Clock, Rng, Transport } from "../types.js";
-import {
-  notImplemented,
-  type AdminOrders,
-  type Crypto,
-  type KeyManagementOrders,
-  type KeyStore,
-  type LetterRenderer,
-  type ProtocolKit,
-  type WiredApi,
-  type XmlCodec,
+import type {
+  AdminOrders,
+  ClientDeps,
+  Crypto,
+  KeyManagementOrders,
+  KeyStore,
+  LetterRenderer,
+  ProtocolKit,
+  Unpacker,
+  WiredApi,
+  XmlCodec,
 } from "./contracts.js";
 
 /** The production randomness source: `node:crypto.randomBytes`. */
@@ -48,6 +56,12 @@ let h005: ProtocolKit | undefined;
 let keyManagement: KeyManagementOrders | undefined;
 let adminOrders: AdminOrders | undefined;
 let letter: LetterRenderer | undefined;
+let h004: ProtocolKit | undefined;
+let unpacker: Unpacker | undefined;
+let clientDeps: ClientDeps | undefined;
+
+/** The library's version: the default `Product` is `ebicskit <version>`. Equal to `package.json`'s. */
+export const LIBRARY_VERSION = "0.0.0";
 
 /** The real crypto package (A), built once on first use. */
 export function realCrypto(): Crypto {
@@ -76,6 +90,18 @@ export function realH005Kit(): ProtocolKit {
   return h005;
 }
 
+/** The real H004 protocol kit (P): EBICS 2.5 request builder, S001 user signature, response reader. */
+export function realH004Kit(): ProtocolKit {
+  if (h004) return h004;
+  const deps = { crypto: realCrypto(), xml: realXml() };
+  h004 = Object.freeze({
+    request: createH004RequestBuilder(deps),
+    response: createH004ResponseReader(deps),
+    userSignature: createH004UserSignature(deps),
+  });
+  return h004;
+}
+
 /** The real key-management order data (L): HEV, INI, HIA, HPB. */
 export function realKeyManagement(): KeyManagementOrders {
   return (keyManagement ??= createKeyManagementOrders({ crypto: realCrypto(), xml: realXml(), keys: realKeyStore() }));
@@ -94,8 +120,32 @@ export function realLetter(): LetterRenderer {
 /** The client's default transport when none is given: the library's HTTPS transport (M), default options. */
 export const createDefaultTransport = (): Transport => createHttpsTransport();
 
-/** `createClient` with real dependencies. */
-export const createClient: WiredApi["createClient"] = () => notImplemented("Int", "wire createClient");
+/** The real container unpacker (Q). */
+export function realUnpacker(): Unpacker {
+  return (unpacker ??= createUnpacker());
+}
+
+/** Every real object the client facade (Q) needs, built once on first use. */
+export function realClientDeps(): ClientDeps {
+  return (clientDeps ??= Object.freeze({
+    crypto: realCrypto(),
+    xml: realXml(),
+    keyStore: realKeyStore(),
+    protocols: Object.freeze({ H005: realH005Kit(), H004: realH004Kit() }),
+    keyManagement: realKeyManagement(),
+    adminOrders: realAdminOrders(),
+    letter: realLetter(),
+    unpacker: realUnpacker(),
+    createTransactionRunner,
+    createDefaultTransport,
+    defaultRng,
+    defaultClock,
+    version: LIBRARY_VERSION,
+  }));
+}
+
+/** `createClient` with real dependencies (Q's facade over O's runner and the J/K and P kits). */
+export const createClient: WiredApi["createClient"] = (options) => createClientFactory(realClientDeps())(options);
 /** `createKeyring` with real dependencies. */
 export const createKeyring: WiredApi["createKeyring"] = (options) => realKeyStore().createKeyring(options);
 /** `openKeyring` with real dependencies. */

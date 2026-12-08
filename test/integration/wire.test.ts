@@ -1,11 +1,11 @@
 /**
  * Int-1: the public keyring entry points reach the real key store (C) through
- * `src/internal/wire.ts`, and the client stays unwired until Int-3.
+ * `src/internal/wire.ts`. `createClient` is wired since Int-3 (`wire-wave3.test.ts`).
  */
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, test } from "vitest";
-import { ClientError, createClient, createKeyring, importKeyring, openKeyring } from "../../src/index.js";
-import { isInternalKeyring, NotImplementedError } from "../../src/internal/contracts.js";
+import { ClientError, createKeyring, importKeyring, openKeyring } from "../../src/index.js";
+import { isInternalKeyring } from "../../src/internal/contracts.js";
 
 const pkcs8 = (): string =>
   generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
@@ -35,8 +35,4 @@ describe("wire (Int-1)", () => {
     expect(isInternalKeyring(ring)).toBe(true);
     expect((await ring.seal()).byteLength).toBeGreaterThan(0);
   }, 30_000);
-
-  test("createClient is not wired before Int-3", () => {
-    expect(() => createClient({} as never)).toThrow(NotImplementedError);
-  });
 });

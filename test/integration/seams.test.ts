@@ -249,7 +249,6 @@ describe("seam: download segments are cuts of the base64 text, joined before dec
     expect(() => crypto.inflate(crypto.decryptOrderData(key, perSegment), 1 << 20)).toThrow();
   }, 30_000);
 
-  // Package O is a stub until wave 3. Its acceptance (plan § 12.1 "O transaction") must include
-  // this case against the mock bank, through createTransactionRunner, replacing this todo.
-  test.todo("O: client.download of a file the bank cuts at 1001 characters yields the file (TransactionRunner.download joins segmentBase64)");
+  // Through the transaction runner and the public client: `src/transaction/transaction.test.ts`
+  // ("3 segments cut at 1001 characters") and `test/integration/wire-wave3.test.ts` (H005 + H004).
 });

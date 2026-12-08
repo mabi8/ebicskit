@@ -58,7 +58,8 @@ describe.skipIf(!wired).each(combos)("examples against the mock bank: %s / %s", 
 
     // Statements: both ZIP members stored, and the receipt was positive and came last.
     expect(stored.sort()).toEqual(["camt053-a.xml", "camt053-b.xml"]);
-    const receipts = bank.log.filter((e) => e.phase === "receipt");
+    // The doctor's HAA and HTD are admin downloads with their own receipts; count the statements'.
+    const receipts = bank.log.filter((e) => e.phase === "receipt" && e.order !== "HAA" && e.order !== "HTD");
     expect(receipts).toHaveLength(1);
     expect(receipts[0]?.receiptPositive).toBe(true);
 
@@ -66,7 +67,7 @@ describe.skipIf(!wired).each(combos)("examples against the mock bank: %s / %s", 
     expect(upload.sent).toBe(true);
     const sent = bank.log.find((e) => e.upload);
     expect(sent?.upload?.signatureValid).toBe(true);
-    expect(sent?.upload?.signatureClass).toBe("transport");
+    expect(sent?.upload?.signatureClass).toBe("T"); // EBICS signature class T: transport signature
 
     // Doctor: four steps, ids hashed, no raw ID anywhere.
     expect(report.steps.map((s) => s.step)).toEqual(["HEV", "HPB", "HTD", "HAA"]);
