@@ -1,0 +1,11 @@
+{
+  "format": "ebicskit-provenance-baseline/1",
+  "note": "History findings of scripts/provenance-check.mjs --history that were reviewed and are harmless. One entry per (full object id, rule), each with a reason. The working tree can never be baselined. Add an entry only in a reviewed pull request.",
+  "entries": [
+    {
+      "object": "0402c0f29b3eab679524c4709ea5738433c12175",
+      "rule": "forbidden-source-name",
+      "reason": "test/fixtures/fixtures.test.ts as committed in fd62b70: a regex that asserts the forbidden source names do NOT occur in the fixtures. It names them in order to forbid them; no content from that source. The current version builds the regex from parts. Commit fd62b70 is on main and is not rewritten."
+    }
+  ]
+}
