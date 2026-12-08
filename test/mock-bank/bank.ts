@@ -1115,7 +1115,8 @@ class Bank {
           valid = version === "A005" ? verifyX002(key, data, sig) : version === "A006" ? verifyA006(key, data, sig) : false;
         }
         entry.upload = { data: new Uint8Array(data), signatureValid: valid, signatureClass: this.uploadLevels.get(tx) ?? "T" };
-        business = tx.upload?.businessCode ?? "000000";
+        // A bank does not accept an order whose user signature does not verify (EBICS_SIGNATURE_VERIFICATION_FAILED).
+        business = valid ? (tx.upload?.businessCode ?? "000000") : "091301";
       }
     }
     const el = this.responseTree(protocol, {

@@ -165,13 +165,13 @@ describe("normal operation", () => {
     expect(ex?.upload?.signatureClass).toBe("T");
   });
 
-  test("uploads: a signature by another key is recorded as invalid; H004 works too", async () => {
+  test("uploads: a signature by another key is refused (091301) and recorded as invalid; H004 works too", async () => {
     const bank = await bankWith();
     const data = Buffer.from("<Document/>");
     const u = upload("H004", me, BANK, { orderType: "CCT" }, data, 1, { signWith: me.authentication });
     const i = await send(bank, u.init);
     const t = await send(bank, transfer("H004", me, i.txId ?? "", 1, true, u.segments[0]));
-    expect(t.technical).toBe("000000");
+    expect([t.technical, t.business]).toEqual(["000000", "091301"]);
     expect(bank.log.find((e) => e.upload)?.upload?.signatureValid).toBe(false);
     expect(bank.log.find((e) => e.upload)?.order).toBe("CCT");
   });

@@ -167,11 +167,11 @@ describe("oracle upload requests", () => {
     expect([i.technical, i.txId]).toEqual(["000000", TX]);
     expect(textOf(path(i.root, "header", "mutable", "OrderID"))).toBe("B042");
     const t = read(await bank.transport.post(post(v(tr))), bankAuth);
-    expect([t.technical, t.business]).toEqual(["000000", "000000"]);
+    // The oracle's BTU signed its own (different) data, so the bank refuses the order: 091301.
+    expect([t.technical, t.business]).toEqual(["000000", "091301"]);
     const up = bank.log[1]?.upload;
     const trData = file.cases.find((c) => c.name === tr)?.input.params?.data ?? "";
     expect(Buffer.from(up?.data ?? []).toString("base64")).toBe(trData);
-    // The oracle's BTU signed its own (different) data, so this transfer's data does not verify.
     expect(up?.signatureValid).toBe(false);
     expect(up?.signatureClass).toBe("T");
     // The same signature over the BTU vector's own data does verify: crypto.test.ts.

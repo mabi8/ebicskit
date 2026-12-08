@@ -225,7 +225,7 @@ export function upload(
   order: Order,
   data: Uint8Array,
   segments: number,
-  opts: { signWith?: KeyObject } = {},
+  opts: { signWith?: KeyObject; signature?: Uint8Array } = {},
 ): { init: string; segments: string[] } {
   const tk = Buffer.alloc(16, 0x5a);
   const usd = build([
@@ -235,7 +235,7 @@ export function upload(
       "OrderSignatureData",
       {},
       ["SignatureVersion", {}, "A006"],
-      ["SignatureValue", {}, signA006(opts.signWith ?? party.signature, data).toString("base64")],
+      ["SignatureValue", {}, Buffer.from(opts.signature ?? signA006(opts.signWith ?? party.signature, data)).toString("base64")],
       ["PartnerID", {}, PARTNER],
       ["UserID", {}, USER],
     ],

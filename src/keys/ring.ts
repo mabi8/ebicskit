@@ -28,7 +28,7 @@ import {
 } from "../internal/contracts.js";
 import type { LetterHashForm } from "../profiles/schema.js";
 import type { BankKeyHashes, BankKeysStatus, KeyInfo, KeyringBinding, KeyringState, KeyVersion, SubscriberKeyRole } from "../types.js";
-import { certificateHash, certificateHolds, keyInfo, pkcs8Der, publicKeyHash, samePublicKey, spkiDer } from "./material.js";
+import { certificateHash, certificateHolds, keyInfo, MAX_IMPORT_BITS, MIN_BITS, pkcs8Der, publicKeyHash, samePublicKey, spkiDer } from "./material.js";
 import { SEAL_FORMAT_VERSION, seal as sealBytes, type SealKey } from "./seal.js";
 
 const CONTENT = "ebicskit-keyring";
@@ -92,12 +92,21 @@ function checkSubscriberSet(s: SubscriberKeySet): void {
   }
 }
 
-/** Bank keys from HPB. A wrong version is a bug; a certificate that does not hold its key is bad bank data. */
+/**
+ * Bank keys from HPB (either form) or from a sealed keyring. A wrong version is a bug; a key
+ * outside {@link MIN_BITS}–{@link MAX_IMPORT_BITS} bits, or a certificate that does not hold its
+ * key, is bad bank data. Every bank key set enters a keyring through here, so the size floor
+ * holds whatever path (certificate or `RSAKeyValue`) produced the key.
+ */
 function checkBankSet(s: BankKeySet): void {
   for (const role of BANK_ROLES) {
     const r = s[role];
     if (r.version !== BANK_VERSIONS[role]) throw new TypeError(`bank ${role} key must be ${BANK_VERSIONS[role]}`);
     if (r.publicKey.type !== "public" || r.publicKey.asymmetricKeyType !== "rsa") throw new TypeError(`bank ${role} key must be an RSA public key`);
+    const bits = r.publicKey.asymmetricKeyDetails?.modulusLength ?? 0;
+    if (bits < MIN_BITS || bits > MAX_IMPORT_BITS) {
+      throw new VerificationError("order_data_invalid", `bank ${role} key has ${bits} bits; EBICS needs ${MIN_BITS}–${MAX_IMPORT_BITS}`);
+    }
     if (r.certificate && !certificateHolds(r.certificate, r.publicKey)) {
       throw new VerificationError("order_data_invalid", `bank ${role} certificate does not hold the ${r.version} public key`);
     }

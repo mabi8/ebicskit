@@ -97,7 +97,10 @@ export interface MockDownload {
 /** How the bank answers uploads of an order. */
 export interface MockUpload {
   readonly order: MockOrderMatch;
-  /** Business return code of the last response. Default `000000`. */
+  /**
+   * Business return code of the last response. Default `000000`. An upload whose user signature
+   * does not verify answers `091301` (EBICS_SIGNATURE_VERIFICATION_FAILED) instead, whatever is set here.
+   */
   readonly businessCode?: string;
   /** The order ID the bank assigns. Default: a counter, `A001`, `A002`, … */
   readonly orderId?: string;
@@ -187,7 +190,11 @@ export interface MockExchange {
   readonly clientSignatureValid?: boolean;
   /** For receipts. */
   readonly receiptPositive?: boolean;
-  /** For completed uploads: the decrypted order data and whether its A006 transport signature verified. */
+  /**
+   * For completed uploads: the decrypted order data and whether its A006 transport signature
+   * verified (as RSASSA-PSS over SHA-256 of the order data). When it did not, the last response
+   * carried business code `091301`.
+   */
   readonly upload?: { readonly data: Uint8Array; readonly signatureValid: boolean; readonly signatureClass: string };
   /** Header and body return codes sent. */
   readonly technicalCode?: string;

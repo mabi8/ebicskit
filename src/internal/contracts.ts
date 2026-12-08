@@ -211,10 +211,18 @@ export interface Crypto {
 
   /**
    * A006 user signature: RSASSA-PSS, SHA-256, MGF1-SHA-256, salt length 32, over `message`
-   * (hashed inside). Any modulus size node supports.
+   * (hashed inside, as EMSA-PSS does). Any modulus size node supports.
+   *
+   * For an EBICS order signature, `message` is the **32-byte SHA-256 digest of the order data**
+   * (`sha256(orderData)`), never the order data itself: the bank hashes the order data and checks
+   * the PSS signature over that digest, so SHA-256 is applied twice in total. Signing the raw order
+   * data gives a signature no bank verifies (091301). Pinned by test/integration/seams.test.ts.
    */
   signA006(privateKey: KeyObject, message: Uint8Array): Uint8Array;
-  /** Verifies an A006 signature. Returns `false` for any failure, never throws on bad input. */
+  /**
+   * Verifies an A006 signature; `message` as for {@link Crypto.signA006} (for an order signature:
+   * `sha256(orderData)`). Returns `false` for any failure, never throws on bad input.
+   */
   verifyA006(publicKey: KeyObject, message: Uint8Array, signature: Uint8Array): boolean;
 
   /** X002 authentication signature: RSASSA-PKCS1-v1_5, SHA-256, over `data` (hashed inside). */
@@ -487,7 +495,8 @@ export interface KeyringInternals {
   /**
    * Stores keys from HPB as pending, replacing pending ones. If activated keys exist and these
    * differ, the activated ones are dropped and the status becomes `"pending"`; if they are equal,
-   * nothing changes.
+   * nothing changes. Refuses (`VerificationError` `order_data_invalid`, nothing stored) an RSA key
+   * outside 2048–16384 bits, whichever HPB form it came in; HPB code need not check the size.
    */
   setPendingBankKeys(keys: BankKeySet, fetchedAt: Date): void;
   /**
@@ -711,7 +720,11 @@ export type CreateRequestBuilder = (deps: { readonly crypto: Crypto; readonly xm
 
 /** Input of {@link UserSignatureBuilder.build}. */
 export interface UserSignatureInput {
-  /** The order data exactly as it will be uploaded (before compression). */
+  /**
+   * The order data exactly as it will be uploaded (before compression). The builder signs
+   * `crypto.signA006(signatureKey.privateKey, crypto.sha256(orderData))` — the digest, not these
+   * bytes (see {@link Crypto.signA006}).
+   */
   readonly orderData: Uint8Array;
   /** The subscriber's A006 key. */
   readonly signatureKey: SubscriberKeyRecord;
