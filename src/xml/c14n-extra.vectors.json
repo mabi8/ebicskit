@@ -1,0 +1,100 @@
+{
+  "note": "Expected outputs produced by the test/oracle image (ebics-client-php 6f6d430, libxml2 inclusive C14N 1.0 without comments) through its `c14n` command, same protocol as test/vectors/c14n. W3C cases are the examples of https://www.w3.org/TR/2001/REC-xml-c14n-20010315#Examples with the DOCTYPE / DTD parts removed (ebicskit refuses DTDs); 3.5, 3.7 and 3.8 do not apply (entity declarations, XPath subsets, C14N 1.1).",
+  "oracle": {
+    "reference": "ebics-client-php",
+    "commit": "6f6d430c4adb2d93fd485abe36f20767bc8444bd",
+    "command": "c14n"
+  },
+  "cases": [
+    {
+      "name": "w3c-3.1-pis-comments",
+      "mode": "document",
+      "xml": "<?xml version=\"1.0\"?>\n\n<?xml-stylesheet   href=\"doc.xsl\"\n   type=\"text/xsl\"   ?>\n\n<doc>Hello, world!<!-- Comment 1 --></doc>\n\n<?pi-without-data     ?>\n\n<!-- Comment 2 -->\n\n<!-- Comment 3 -->",
+      "canonical": "<?xml-stylesheet href=\"doc.xsl\"\n   type=\"text/xsl\"   ?>\n<doc>Hello, world!</doc>\n<?pi-without-data?>"
+    },
+    {
+      "name": "w3c-3.2-whitespace",
+      "mode": "document",
+      "xml": "<doc>\n   <clean>   </clean>\n   <dirty>   A   B   </dirty>\n   <mixed>\n      A\n      <clean>   </clean>\n      B\n      <dirty>   A   B   </dirty>\n      C\n   </mixed>\n</doc>",
+      "canonical": "<doc>\n   <clean>   </clean>\n   <dirty>   A   B   </dirty>\n   <mixed>\n      A\n      <clean>   </clean>\n      B\n      <dirty>   A   B   </dirty>\n      C\n   </mixed>\n</doc>"
+    },
+    {
+      "name": "w3c-3.3-tags",
+      "mode": "document",
+      "xml": "<doc>\n   <e1   />\n   <e2   ></e2>\n   <e3   name = \"elem3\"   id=\"elem3\"   />\n   <e4   name=\"elem4\"   id=\"elem4\"   ></e4>\n   <e5 a:attr=\"out\" b:attr=\"sorted\" attr2=\"all\" attr=\"I'm\"\n      xmlns:b=\"http://www.ietf.org\"\n      xmlns:a=\"http://www.w3.org\"\n      xmlns=\"http://example.org\"/>\n   <e6 xmlns=\"\" xmlns:a=\"http://www.w3.org\">\n      <e7 xmlns=\"http://www.ietf.org\">\n         <e8 xmlns=\"\" xmlns:a=\"http://www.w3.org\">\n            <e9 xmlns=\"\" xmlns:a=\"http://www.ietf.org\"/>\n         </e8>\n      </e7>\n   </e6>\n</doc>",
+      "canonical": "<doc>\n   <e1></e1>\n   <e2></e2>\n   <e3 id=\"elem3\" name=\"elem3\"></e3>\n   <e4 id=\"elem4\" name=\"elem4\"></e4>\n   <e5 xmlns=\"http://example.org\" xmlns:a=\"http://www.w3.org\" xmlns:b=\"http://www.ietf.org\" attr=\"I'm\" attr2=\"all\" b:attr=\"sorted\" a:attr=\"out\"></e5>\n   <e6 xmlns:a=\"http://www.w3.org\">\n      <e7 xmlns=\"http://www.ietf.org\">\n         <e8 xmlns=\"\">\n            <e9 xmlns:a=\"http://www.ietf.org\"></e9>\n         </e8>\n      </e7>\n   </e6>\n</doc>"
+    },
+    {
+      "name": "w3c-3.4-characters",
+      "mode": "document",
+      "xml": "<doc>\n   <text>First line&#x0d;&#10;Second line</text>\n   <value>&#x32;</value>\n   <compute><![CDATA[value>\"0\" && value<\"10\" ?\"valid\":\"error\"]]></compute>\n   <compute expr='value>\"0\" &amp;&amp; value&lt;\"10\" ?\"valid\":\"error\"'>valid</compute>\n   <norm attr=' &apos;   &#x20;&#13;&#xa;&#9;   &apos; '/>\n   <normNames attr='   A   &#x20;&#13;&#xa;&#9;   B   '/>\n   <normId id=' &apos;   &#x20;&#13;&#xa;&#9;   &apos; '/>\n</doc>",
+      "canonical": "<doc>\n   <text>First line&#xD;\nSecond line</text>\n   <value>2</value>\n   <compute>value&gt;\"0\" &amp;&amp; value&lt;\"10\" ?\"valid\":\"error\"</compute>\n   <compute expr=\"value>&quot;0&quot; &amp;&amp; value&lt;&quot;10&quot; ?&quot;valid&quot;:&quot;error&quot;\">valid</compute>\n   <norm attr=\" '    &#xD;&#xA;&#x9;   ' \"></norm>\n   <normNames attr=\"   A    &#xD;&#xA;&#x9;   B   \"></normNames>\n   <normId id=\" '    &#xD;&#xA;&#x9;   ' \"></normId>\n</doc>"
+    },
+    {
+      "name": "w3c-3.6-utf8",
+      "mode": "document",
+      "xml": "<?xml version=\"1.0\"?>\n<doc>&#169;</doc>",
+      "canonical": "<doc>©</doc>"
+    },
+    {
+      "name": "subtree-inherits-xml-attributes",
+      "mode": "authenticate",
+      "xml": "<r xml:lang=\"de\" xmlns=\"urn:x\" xmlns:p=\"urn:p\"><m xml:space=\"preserve\" xml:lang=\"en\"><a authenticate=\"true\" xml:base=\"b\">t</a></m></r>",
+      "canonical": "<a xmlns=\"urn:x\" xmlns:p=\"urn:p\" authenticate=\"true\" xml:base=\"b\" xml:lang=\"en\" xml:space=\"preserve\">t</a>"
+    },
+    {
+      "name": "subtree-apex-no-empty-default",
+      "mode": "authenticate",
+      "xml": "<r xmlns=\"urn:x\" xmlns:p=\"urn:p\"><a authenticate=\"true\" xmlns=\"\"/></r>",
+      "canonical": "<a xmlns:p=\"urn:p\" authenticate=\"true\"></a>"
+    },
+    {
+      "name": "subtree-undeclared-default-below",
+      "mode": "authenticate",
+      "xml": "<r xmlns=\"urn:x\"><e xmlns=\"\"><a authenticate=\"true\"><b xmlns=\"urn:y\"/></a></e></r>",
+      "canonical": "<a authenticate=\"true\"><b xmlns=\"urn:y\"></b></a>"
+    },
+    {
+      "name": "subtree-pi-inside",
+      "mode": "authenticate",
+      "xml": "<r><?x y?><a authenticate=\"true\"><?x y?>z</a></r>",
+      "canonical": "<a authenticate=\"true\"><?x y?>z</a>"
+    },
+    {
+      "name": "prefix-rebinding",
+      "mode": "document",
+      "xml": "<r xmlns:p=\"urn:p\"><p:e xmlns:p=\"urn:q\"><p:f xmlns:p=\"urn:p\"/></p:e></r>",
+      "canonical": "<r xmlns:p=\"urn:p\"><p:e xmlns:p=\"urn:q\"><p:f xmlns:p=\"urn:p\"></p:f></p:e></r>"
+    },
+    {
+      "name": "line-endings-and-attribute-normalisation",
+      "mode": "document",
+      "xml": "<r a=\"x\ty\r\nz\">a\r\nb&#13;c\rd</r>",
+      "canonical": "<r a=\"x y z\">a\nb&#xD;c\nd</r>"
+    },
+    {
+      "name": "pi-empty-data",
+      "mode": "document",
+      "xml": "<?xml version=\"1.0\"?><?p?><r><?q?></r>",
+      "canonical": "<?p?>\n<r><?q?></r>"
+    },
+    {
+      "name": "same-uri-two-prefixes",
+      "mode": "document",
+      "xml": "<r xmlns:a=\"urn:a\" xmlns:b=\"urn:a\" b:y=\"2\" a:x=\"1\"/>",
+      "canonical": "<r xmlns:a=\"urn:a\" xmlns:b=\"urn:a\" a:x=\"1\" b:y=\"2\"></r>"
+    },
+    {
+      "name": "astral-characters",
+      "mode": "document",
+      "xml": "<r a=\"&#x20AC;&#x1F600;\">😀 &#xFFFD;</r>",
+      "canonical": "<r a=\"€😀\">😀 �</r>"
+    },
+    {
+      "name": "xml-prefix-declared",
+      "mode": "document",
+      "xml": "<r xmlns:xml=\"http://www.w3.org/XML/1998/namespace\" xml:lang=\"x\"/>",
+      "canonical": "<r xml:lang=\"x\"></r>"
+    }
+  ]
+}
