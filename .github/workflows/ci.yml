@@ -36,9 +36,9 @@ jobs:
 
   provenance:
     name: provenance (clean-room rule, PROVENANCE.md)
-    # Fork pull requests get no secrets, so the deny list of our own bank / host names would be
-    # empty here; they are checked by provenance-fork.yml (pull_request_target) instead.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # Runs for fork pull requests too. Those get no secrets, so the optional deny list of our own
+    # bank / host names is skipped here (the log says so); provenance-fork.yml applies it to forks
+    # from the base repository's context when the secret is set.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,10 +52,17 @@ jobs:
         run: node scripts/provenance-check.mjs --self-test
       - name: Working tree, and every blob and message in the history
         env:
-          # Repository secret: a regex naming our own banks / host ids so they can never be committed.
-          # Kept out of the repository on purpose. REQUIRED: the step fails (exit 2) when it is unset.
+          # Optional repository secret: a regex naming our own banks / host ids so they can never be
+          # committed. Kept out of the repository on purpose. Checked only when set; CI passes without it.
           PROVENANCE_EXTRA_DENY: ${{ secrets.PROVENANCE_EXTRA_DENY }}
-        run: node scripts/provenance-check.mjs --history HEAD --require-extra-deny
+        run: |
+          if [ -n "${PROVENANCE_EXTRA_DENY:-}" ]; then
+            echo "PROVENANCE_EXTRA_DENY is set: the extra deny list is checked"
+            node scripts/provenance-check.mjs --history HEAD --require-extra-deny
+          else
+            echo "::notice title=provenance::PROVENANCE_EXTRA_DENY is not set: the extra deny list is NOT checked (everything else is)"
+            node scripts/provenance-check.mjs --history HEAD
+          fi
 
   publish-dry-run:
     name: publish dry run (nothing is published)

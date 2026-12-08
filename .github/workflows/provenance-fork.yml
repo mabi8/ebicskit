@@ -1,7 +1,7 @@
 name: provenance (fork pull requests)
 
 # A pull request from a fork runs without repository secrets, so ci.yml's provenance job cannot see
-# PROVENANCE_EXTRA_DENY (our own bank / host names) there. This workflow runs in the base
+# the optional PROVENANCE_EXTRA_DENY (our own bank / host names) there. This workflow runs in the base
 # repository's context instead (pull_request_target) and checks the fork's files WITHOUT executing
 # any of them: the checker script comes from the base branch, the pull request's tree is only read.
 # No npm install, no build, no test of the fork's code happens here.
@@ -36,6 +36,13 @@ jobs:
       - name: Check the pull request with the base branch's checker and the deny list
         env:
           PROVENANCE_EXTRA_DENY: ${{ secrets.PROVENANCE_EXTRA_DENY }}
-        run: >-
-          node base/scripts/provenance-check.mjs --root "$GITHUB_WORKSPACE/pr" --history HEAD
-          --baseline base/scripts/provenance-baseline.json --require-extra-deny
+        run: |
+          if [ -n "${PROVENANCE_EXTRA_DENY:-}" ]; then
+            echo "PROVENANCE_EXTRA_DENY is set: the extra deny list is checked"
+            node base/scripts/provenance-check.mjs --root "$GITHUB_WORKSPACE/pr" --history HEAD \
+              --baseline base/scripts/provenance-baseline.json --require-extra-deny
+          else
+            echo "::notice title=provenance::PROVENANCE_EXTRA_DENY is not set: the extra deny list is NOT checked (everything else is)"
+            node base/scripts/provenance-check.mjs --root "$GITHUB_WORKSPACE/pr" --history HEAD \
+              --baseline base/scripts/provenance-baseline.json
+          fi

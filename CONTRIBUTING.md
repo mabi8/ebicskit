@@ -25,7 +25,8 @@ it on the tree. It fails on forbidden source names, IBAN-shaped strings, private
 long base64 blobs outside generated files, binary files outside `test/fixtures/`, and any file in
 `test/fixtures/` or `test/vectors/` that its generator does not vouch for (`MANIFEST.json` /
 `xsd/SOURCES.json` with matching SHA-256, or the oracle's vector envelope). The maintainers' CI also
-checks a private deny list of names (a repository secret, also applied to pull requests from forks).
+checks a private deny list of names when that optional repository secret is set (also applied to
+pull requests from forks); without it CI passes and its log says the list was not checked.
 A synthetic documentation value that happens to look like an IBAN may carry the marker
 `provenance-allow` on its line; a reviewer confirms each use. Run it locally with
 `node scripts/provenance-check.mjs` before you push.
