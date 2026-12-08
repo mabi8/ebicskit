@@ -2,7 +2,7 @@
   "format": "ebicskit-vectors/1",
   "command": "hash",
   "suite": "basic",
-  "description": "SHA-256, EBICS public-key hashes and certificate hashes of the committed test keys",
+  "description": "SHA-256, EBICS public-key hashes and certificate hashes of the seed-derived test keys",
   "generator": {
     "tool": "test/oracle",
     "reference": {
