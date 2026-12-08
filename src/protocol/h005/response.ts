@@ -24,7 +24,11 @@
  *    The `SignedInfo` must name exactly the algorithms EBICS uses (C14N 1.0, RSA-SHA256, SHA-256)
  *    and exactly one reference, to the authenticated node-set.
  * 4. **Strict decoding.** Base64 is canonical (length, alphabet, padding, zero trailing bits);
- *    only XML whitespace is ignored. Return codes are six digits.
+ *    only XML whitespace is ignored. Return codes are six digits. The one exception is a
+ *    download segment's `OrderData`: EBICS segments the base64 text and a bank may cut it at any
+ *    character count, so a segment is returned as text, undecoded, checked for what one segment
+ *    can show (alphabet; padding only at the end of the last segment; canonical when it is the
+ *    whole order data). The runner joins the segments with `joinOrderDataSegments` (Fix-2).
  * 5. **Every error is a {@link VerificationError}, {@link TechnicalError} or
  *    {@link FunctionalError}** — all `sent: true`: an answer arrived, so the request reached
  *    something.
@@ -127,6 +131,19 @@ function base64OrNull(text: string): Uint8Array | null {
 
 function base64(text: string, what: string, ctx: Ctx): Uint8Array {
   return base64OrNull(text) ?? fail("invalid_base64", `${what} is not valid base64`, ctx);
+}
+
+/**
+ * One download segment's `OrderData` text, XML whitespace removed, NOT decoded: a segment boundary
+ * need not fall on a multiple of 4 characters. Checks what a single segment can show.
+ */
+function segmentText(text: string, segmentNumber: number | null, lastSegment: boolean | null, ctx: Ctx): string {
+  const t = text.replace(XML_SPACE, "");
+  if (!BASE64.test(t)) fail("invalid_base64", "OrderData is not base64 text (a foreign character, or padding before the end)", ctx);
+  if (t.endsWith("=") && lastSegment === false) fail("invalid_base64", "OrderData of a segment that is not the last ends in padding", ctx);
+  // The whole order data in one answer: nothing more is coming, so it must be canonical now.
+  if (segmentNumber === 1 && lastSegment === true) base64(t, "OrderData", ctx);
+  return t;
 }
 
 /** A six-digit return code with the answer's report text. */
@@ -387,7 +404,7 @@ export const createH005ResponseReader: CreateResponseReader = (deps) => {
     // 6. Order data.
     let encryptedTransactionKey: Uint8Array | null = null;
     let encryptionKeyDigest: Uint8Array | null = null;
-    let segment: Uint8Array | null = null;
+    let orderDataText: string | null = null;
     const dt = optional(bodyEl, NS.H005, "DataTransfer", ctx);
     if (dt) {
       if (phase === "receipt") fail("malformed_response", "a receipt answer carries order data", ctx);
@@ -402,7 +419,7 @@ export const createH005ResponseReader: CreateResponseReader = (deps) => {
         encryptedTransactionKey = info.transactionKey;
         encryptionKeyDigest = info.digest;
       }
-      segment = base64(leafText(xml, required(dt, NS.H005, "OrderData", ctx), ctx), "OrderData", ctx);
+      orderDataText = leafText(xml, required(dt, NS.H005, "OrderData", ctx), ctx);
       if (segmentNumber === null) fail("malformed_response", "order data arrived without a SegmentNumber", ctx);
       if (phase === "initialisation" && segmentNumber !== 1) fail("segment_mismatch", `the first answer carries segment ${segmentNumber ?? "?"}`, ctx);
       if (phase === "initialisation" && numSegments === null && !expect.quirks.includes("segment-count-absent")) {
@@ -415,6 +432,8 @@ export const createH005ResponseReader: CreateResponseReader = (deps) => {
         fail("segment_mismatch", `segment ${segmentNumber} of ${numSegments} is flagged lastSegment=${String(lastSegment)}`, ctx);
       }
     }
+    // Decoding checks after the structural ones: a contradictory answer is a segment mismatch first.
+    const segmentBase64 = orderDataText === null ? null : segmentText(orderDataText, segmentNumber, lastSegment, ctx);
 
     return {
       technical,
@@ -426,7 +445,7 @@ export const createH005ResponseReader: CreateResponseReader = (deps) => {
       orderId,
       encryptedTransactionKey,
       encryptionKeyDigest,
-      segment,
+      segmentBase64,
     };
   }
 

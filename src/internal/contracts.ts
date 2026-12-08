@@ -73,8 +73,7 @@ import type {
   CertificateSubject,
   HttpsTransportOptions,
 } from "../types.js";
-import type { VerificationError } from "../errors.js";
-import { EbicsError, TransportError } from "../errors.js";
+import { EbicsError, TransportError, VerificationError, type ErrorContext } from "../errors.js";
 
 export type { Transport, Rng, Clock };
 
@@ -115,8 +114,47 @@ export const ALGORITHMS = Object.freeze({
 export const TRANSACTION_KEY_BYTES = 16;
 /** Length of a request nonce in bytes (rendered as 32 hex characters). */
 export const NONCE_BYTES = 16;
-/** Maximum size of one order-data segment, in bytes of base64 text, as EBICS fixes it (1 MB). */
+/**
+ * Maximum size of one order-data segment, in bytes of base64 text, as EBICS fixes it (1 MB).
+ *
+ * EBICS segments the base64 TEXT, not the bytes it encodes. Two consequences, one per direction
+ * (Fix-2, QA-2 "seam K x bank segmentation"):
+ * - **Download:** a bank may cut the text at any character count (not necessarily a multiple of
+ *   4), so one segment is not base64 on its own. The reader hands each segment's text over
+ *   undecoded ({@link TransactionResponse.segmentBase64}); the runner joins all of them with
+ *   {@link joinOrderDataSegments} and decodes once.
+ * - **Upload:** the builder base64-encodes each {@link TransferParams.segment} on its own, so the
+ *   runner must slice the encrypted bytes at multiples of 3 bytes (every segment but the last),
+ *   or the concatenated texts would carry padding in the middle.
+ */
 export const MAX_SEGMENT_BYTES = 1024 * 1024;
+
+const XML_SPACE = /[\t\n\r ]+/g;
+const BASE64_TEXT = /^[A-Za-z0-9+/]*={0,2}$/;
+
+/**
+ * Joins the `OrderData` texts of every segment of a download, in segment order, and decodes the
+ * whole once. XML whitespace is ignored. The joined text must be canonical base64 (length a
+ * multiple of 4, padding only at the very end, zero trailing bits); anything else — a segment
+ * truncated in transit, a segment lost or doubled that breaks the length, a foreign character —
+ * throws `VerificationError` `invalid_base64` with `sent: true` and the given context. No segments
+ * at all is refused the same way (a download always has at least one, possibly empty).
+ *
+ * A segment dropped or doubled whose length happens to be a multiple of 4 still decodes: that is
+ * caught by the runner's segment bookkeeping and, after decryption, by the padding / zlib checks.
+ */
+export function joinOrderDataSegments(texts: readonly string[], context: ErrorContext): Uint8Array {
+  const fail = (why: string): never => {
+    throw new VerificationError("invalid_base64", `OrderData is not valid base64 once its ${texts.length} segment(s) are joined: ${why}`, context);
+  };
+  if (texts.length === 0) fail("there are no segments");
+  const t = texts.map((x) => x.replace(XML_SPACE, "")).join("");
+  if (t.length % 4 !== 0) fail(`${t.length} characters is not a multiple of 4 (truncated?)`);
+  if (!BASE64_TEXT.test(t)) fail("a character outside the base64 alphabet, or padding before the end");
+  const bytes = Buffer.from(t, "base64");
+  if (bytes.toString("base64") !== t) fail("not canonical (non-zero trailing bits)");
+  return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+}
 
 /**
  * Thrown by every P0 stub. Integration fails loudly if a stub is still wired. Not part of the
@@ -795,8 +833,15 @@ export interface TransactionResponse {
   readonly encryptedTransactionKey: Uint8Array | null;
   /** Digest of the subscriber's encryption key the bank used (`EncryptionPubKeyDigest`). */
   readonly encryptionKeyDigest: Uint8Array | null;
-  /** This segment's order data, base64-decoded, still encrypted. */
-  readonly segment: Uint8Array | null;
+  /**
+   * This segment's `OrderData` text, XML whitespace removed, **not decoded** (still encrypted
+   * underneath). EBICS segments the base64 text and a bank may cut it at any character count, so
+   * one segment need not be base64 on its own: the runner joins the texts of all segments with
+   * {@link joinOrderDataSegments}. The reader checks what one segment can show: only base64
+   * characters, padding only at the end of the last segment, and — when this answer is the whole
+   * order data (segment 1, last) — canonical base64 (`invalid_base64` otherwise).
+   */
+  readonly segmentBase64: string | null;
 }
 
 /** A read key-management response (INI / HIA / HPB): not signed by the bank. */
@@ -956,9 +1001,16 @@ export interface TransactionRunner {
   sendKeyManagement(order: "INI" | "HIA", orderData: Uint8Array): Promise<void>;
   /** HPB: returns the decrypted, decompressed order data. */
   fetchHpb(): Promise<Uint8Array>;
-  /** See {@link EbicsClient.download} for the iteration and receipt rules. */
+  /**
+   * See {@link EbicsClient.download} for the iteration and receipt rules. Joins the segments'
+   * {@link TransactionResponse.segmentBase64} texts with {@link joinOrderDataSegments} before
+   * decrypting; never decodes a segment on its own (see {@link MAX_SEGMENT_BYTES}).
+   */
   download(params: RunDownloadParams): AsyncIterable<DownloadedFile>;
-  /** Uploads with an A006 transport signature. */
+  /**
+   * Uploads with an A006 transport signature. Slices the encrypted order data at multiples of 3
+   * bytes (all but the last segment), so each segment's base64 text concatenates cleanly.
+   */
   upload(params: RunUploadParams): Promise<UploadResult>;
 }
 

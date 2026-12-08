@@ -284,8 +284,8 @@ function validate(s: MockBankScenarioExt): void {
   }
   for (const d of s.downloads ?? []) {
     if (d.files.length === 0) fail("a download needs at least one file");
-    if (d.segmentSize !== undefined && (!Number.isInteger(d.segmentSize) || d.segmentSize < 4 || d.segmentSize > 1024 * 1024)) {
-      fail("segmentSize must be an integer between 4 and 1 MiB");
+    if (d.segmentSize !== undefined && (!Number.isInteger(d.segmentSize) || d.segmentSize < 1 || d.segmentSize > 1024 * 1024)) {
+      fail("segmentSize must be an integer between 1 and 1 MiB");
     }
   }
   for (const u of s.uploads ?? []) {
@@ -953,8 +953,9 @@ class Bank {
     const id = this.draw(16).toString("hex").toUpperCase();
     const tk = this.draw(16);
     const dt = this.encryptFor(sub, protocol, tk, data, faults);
-    let size = download?.segmentSize ?? 1024 * 1024;
-    size = Math.max(4, size - (size % 4));
+    // Used as is: EBICS segments the base64 text, and a bank may cut it at any character count
+    // (Fix-2: rounding to a multiple of 4 hid a reader that decoded each segment on its own).
+    const size = download?.segmentSize ?? 1024 * 1024;
     const segments: string[] = [];
     for (let i = 0; i < dt.data.length; i += size) segments.push(dt.data.slice(i, i + size));
     if (segments.length === 0) segments.push("");

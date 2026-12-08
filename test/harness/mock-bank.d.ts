@@ -86,7 +86,11 @@ export interface MockDownload {
     | { readonly payload: MockPayload }
     | { readonly zip: readonly { readonly name: string; readonly payload: MockPayload }[] }
   )[];
-  /** Segment size in bytes of base64 text. Default 1 MiB (the EBICS maximum); small values force many segments. */
+  /**
+   * Segment size in characters of base64 text, 1 to 1 MiB. Default 1 MiB (the EBICS maximum);
+   * small values force many segments. Used as is: a value that is not a multiple of 4 cuts the
+   * text where no segment is base64 on its own, as a bank may (see `joinOrderDataSegments`).
+   */
   readonly segmentSize?: number;
   /** What a negative receipt does: the file stays and is delivered again (default), or is dropped. */
   readonly onNegativeReceipt?: "redeliver" | "drop";

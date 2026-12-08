@@ -89,12 +89,29 @@ describe("normal operation", () => {
     expect(r.every((x) => x.signature.signatureOk && x.signature.digestOk)).toBe(true);
     const data = decrypt(me, r[0]?.encryptedKey ?? "", r.map((x) => x.orderData ?? "").join(""));
     expect(data.equals(seededBytes(7, 2000))).toBe(true);
-    // Each segment is valid base64 on its own (segment size rounded to a multiple of 4).
+    // segmentSize 1000 is a multiple of 4, so here each segment happens to be base64 on its own.
     for (const x of r) expect((x.orderData ?? "").length % 4).toBe(0);
     const rc = await send(bank, receipt("H005", me, r[0]?.txId ?? "", true));
     expect(rc.technical).toBe("011000");
     // A finished transaction is unknown afterwards.
     expect((await send(bank, transfer("H005", me, r[0]?.txId ?? "", 2, false))).technical).toBe("091101");
+  });
+
+  test("an unaligned segmentSize is used as is: segments are cuts of the base64 text (Fix-2)", async () => {
+    for (const size of [1001, 1002, 1003, 999]) {
+      const stm = { order: { btf: { service: "STM", msgName: "mt940" } }, files: [{ payload: { random: { bytes: 2000, seed: 7 } } }], segmentSize: size };
+      const bank = await bankWith([], { downloads: [stm] });
+      const r = await download(bank);
+      const texts = r.map((x) => x.orderData ?? "");
+      const whole = texts.join("");
+      // Every segment but the last is exactly `size` characters; none is padded but the last.
+      expect(texts.slice(0, -1).every((t) => t.length === size)).toBe(true);
+      expect(texts.slice(0, -1).some((t) => t.includes("="))).toBe(false);
+      expect(r.at(-1)?.segment).toEqual({ n: texts.length, last: true });
+      // Only the joined text is the order data.
+      expect(decrypt(me, r[0]?.encryptedKey ?? "", whole).equals(seededBytes(7, 2000))).toBe(true);
+      expect((texts[0] ?? "").length % 4).not.toBe(0);
+    }
   });
 
   test("negative receipt redelivers by default; `drop` drops; files come one per transaction", async () => {
@@ -245,6 +262,11 @@ describe("normal operation", () => {
     await expect(createMockBank({ ...scenario(), format: "nope" as "ebicskit-mock-bank/1" })).rejects.toThrow(/format/);
     await expect(createMockBank({ ...scenario(), subscribers: [{ partnerId: "P", userId: "U", state: "ready" }] })).rejects.toThrow(/no keys/);
     await expect(createMockBank({ ...scenario(), downloads: [{ order: { orderType: "STA" }, files: [] }] })).rejects.toThrow(/at least one file/);
+    const sta = { order: { orderType: "STA" }, files: [{ payload: { text: "x" } }] };
+    for (const segmentSize of [0, 1.5, 1024 * 1024 + 1]) {
+      await expect(createMockBank({ ...scenario(), downloads: [{ ...sta, segmentSize }] })).rejects.toThrow(/segmentSize/);
+    }
+    await expect(createMockBank({ ...scenario(), downloads: [{ ...sta, segmentSize: 1 }] })).resolves.toBeDefined();
     // A plain contract scenario is accepted as is.
     const plain: MockBankScenario = { ...scenario(), faults: [] } as MockBankScenario;
     await expect(createMockBank(plain)).resolves.toBeDefined();

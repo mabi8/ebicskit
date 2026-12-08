@@ -8,17 +8,33 @@
  *   upload test that passes the raw order data fails on the business code, not only in the log.
  * - Bank key size (crypto A ↔ keys C): every bank key set that enters a keyring — HPB through
  *   `setPendingBankKeys`, a sealed keyring through `openKeyring` — is RSA of 2048–16384 bits.
+ *
+ * Fix-2: one seam QA-2 found.
+ *
+ * - Download segmentation (response K ↔ bank E ↔ transaction O): EBICS segments the base64 TEXT
+ *   of the order data, and a bank may cut it at any character count. The reader returns each
+ *   segment's text undecoded (`segmentBase64`) and the runner joins them with
+ *   `joinOrderDataSegments` before decrypting. The mock bank used to round its segment size to a
+ *   multiple of 4, which hid a reader that decoded each segment on its own.
  */
 import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, type KeyObject } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { ClientError, VerificationError } from "../../src/errors.js";
-import { KEYRING_INTERNALS, type BankKeySet } from "../../src/internal/contracts.js";
-import { realCrypto, realKeyStore } from "../../src/internal/wire.js";
+import {
+  KEYRING_INTERNALS,
+  joinOrderDataSegments,
+  type BankKeySet,
+  type RequestContext,
+  type ResponseExpectation,
+  type SubscriberKeyRecord,
+} from "../../src/internal/contracts.js";
+import { realCrypto, realH005Kit, realKeyStore } from "../../src/internal/wire.js";
 import { deserialize, emptyModel, serialize } from "../../src/keys/ring.js";
 import * as mc from "../mock-bank/crypto.js";
 import { createMockBank } from "../mock-bank/index.js";
 import { post, read, transfer, upload, vectorBankKeys, vectorParty, type Bank } from "../mock-bank/test-client.js";
-import { loadKeyPem } from "../oracle/vectors.js";
+import { loadKeyIndex, loadKeyPem } from "../oracle/vectors.js";
+import { seededBytes } from "../mock-bank/keys.js";
 
 const crypto = realCrypto();
 const me = await vectorParty();
@@ -128,4 +144,112 @@ describe("seam: bank keys enter a keyring only at 2048–16384 bits", () => {
       expect((e as ClientError).code).toBe("keyring_format");
     }
   });
+});
+
+describe("seam: download segments are cuts of the base64 text, joined before decoding", () => {
+  const kit = realH005Kit();
+  const STM = { kind: "btf" as const, service: "STM", msgName: "mt940" };
+  const BYTES = 5000;
+
+  /** J's request context for the vector subscriber, with bank keys activated by certificate hash. */
+  async function context(): Promise<() => RequestContext> {
+    const idx = await loadKeyIndex();
+    const entry = (l: string) => {
+      const k = idx.keys.find((x) => x.name === `rsa-2048-${l}`);
+      if (!k) throw new Error(`no test key rsa-2048-${l}`);
+      return k;
+    };
+    const ring = await realKeyStore().createKeyring({ passphrase: "fix-2-segments" });
+    const i = ring[KEYRING_INTERNALS];
+    i.setPendingBankKeys(
+      {
+        authentication: { version: "X002", publicKey: vb.auth, certificate: mc.pemToDer(entry("d").certificate) },
+        encryption: { version: "E002", publicKey: vb.enc, certificate: mc.pemToDer(entry("e").certificate) },
+      },
+      new Date("2026-03-01T00:00:00Z"),
+    );
+    i.activateBankKeys({ authentication: entry("d").certificateHash, encryption: entry("e").certificateHash }, "certificate", new Date("2026-03-02T00:00:00Z"));
+    const auth: SubscriberKeyRecord = {
+      version: "X002",
+      privateKey: me.authentication,
+      publicKey: createPublicKey(me.authentication),
+      certificate: mc.pemToDer(entry("b").certificate),
+    };
+    const bankKeys = i.activatedBankKeys();
+    return () => ({
+      hostId: "HOSTID01",
+      partnerId: "PARTNER1",
+      userId: "USER0001",
+      product: { name: "ebicskit test", language: "en" },
+      nonce: randomBytes(16),
+      timestamp: new Date(),
+      authenticationKey: auth,
+      bankKeys,
+    });
+  }
+
+  async function bankCutAt(segmentSize: number) {
+    return createMockBank({
+      format: "ebicskit-mock-bank/1",
+      name: "segments",
+      description: "unaligned download segmentation",
+      protocols: ["H005"],
+      hostId: "HOSTID01",
+      bankKeys: { authentication: { vectorKey: "rsa-2048-d" }, encryption: { vectorKey: "rsa-2048-e" } },
+      subscribers: [
+        {
+          partnerId: "PARTNER1",
+          userId: "USER0001",
+          state: "ready",
+          keys: { signature: { vectorKey: "rsa-2048-a" }, authentication: { vectorKey: "rsa-2048-b" }, encryption: { vectorKey: "rsa-2048-c" } },
+        },
+      ],
+      downloads: [{ order: { btf: { service: "STM", msgName: "mt940" } }, files: [{ payload: { random: { bytes: BYTES, seed: 21 } } }], segmentSize }],
+    });
+  }
+
+  /** J builds, the mock bank answers, K reads; returns the texts and the transaction key. */
+  async function run(segmentSize: number) {
+    const bank = await bankCutAt(segmentSize);
+    const ctx = await context();
+    const reader = kit.response;
+    const keys = ctx().bankKeys;
+    if (!keys) throw new Error("no bank keys");
+    const call = async (body: Uint8Array) => (await bank.transport.post({ url: "https://bank.invalid/ebics", body, headers: {} })).body;
+    const label = "BTD STM///mt940";
+    const init = reader.readTransaction(await call(kit.request.downloadInit(ctx(), { order: STM })), { phase: "initialisation", order: label, quirks: [] }, keys);
+    const tx = init.transactionId ?? "";
+    const n = init.numSegments ?? 0;
+    const texts = [init.segmentBase64 ?? ""];
+    let last: ResponseExpectation = { phase: "initialisation", order: label, quirks: [] };
+    for (let s = 2; s <= n; s++) {
+      last = { phase: "transfer", order: label, transactionId: tx, segmentNumber: s, quirks: [] };
+      const body = kit.request.transfer(ctx(), "download", { transactionId: tx, segmentNumber: s, lastSegment: s === n });
+      const r = reader.readTransaction(await call(body), last, keys);
+      expect(r.segmentNumber).toBe(s);
+      texts.push(r.segmentBase64 ?? "");
+    }
+    const receipt = reader.readTransaction(await call(kit.request.receipt(ctx(), tx, true)), { phase: "receipt", order: label, transactionId: tx, acceptCodes: ["011000", "011001"], quirks: [] }, keys);
+    expect(receipt.technical.code).toBe("011000");
+    const key = crypto.decryptTransactionKey(me.encryption, init.encryptedTransactionKey ?? new Uint8Array());
+    return { texts, key, tx, last };
+  }
+
+  test.each([1001, 1002, 1003, 999, 1000, 4096])("segment size %i: the joined text decrypts to the file", async (size) => {
+    const { texts, key, last } = await run(size);
+    expect(texts.length).toBeGreaterThanOrEqual(2);
+    expect(texts.slice(0, -1).every((t) => t.length === size)).toBe(true);
+    const plain = crypto.inflate(crypto.decryptOrderData(key, joinOrderDataSegments(texts, last)), 1 << 20);
+    expect(Buffer.from(plain)).toEqual(seededBytes(21, BYTES));
+  }, 30_000);
+
+  test("decoding each unaligned segment on its own loses bits (the bug this seam closes)", async () => {
+    const { texts, key } = await run(1001);
+    const perSegment = Buffer.concat(texts.map((t) => Buffer.from(t, "base64")));
+    expect(() => crypto.inflate(crypto.decryptOrderData(key, perSegment), 1 << 20)).toThrow();
+  }, 30_000);
+
+  // Package O is a stub until wave 3. Its acceptance (plan § 12.1 "O transaction") must include
+  // this case against the mock bank, through createTransactionRunner, replacing this todo.
+  test.todo("O: client.download of a file the bank cuts at 1001 characters yields the file (TransactionRunner.download joins segmentBase64)");
 });

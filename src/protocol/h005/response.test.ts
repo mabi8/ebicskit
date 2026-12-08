@@ -21,7 +21,7 @@ import { createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { FunctionalError, TechnicalError, TransportError, VerificationError } from "../../errors.js";
 import type { EbicsError } from "../../errors.js";
-import { KEYRING_INTERNALS, type ActivatedBankKeySet, type BankKeySet, type Crypto, type ResponseExpectation } from "../../internal/contracts.js";
+import { KEYRING_INTERNALS, joinOrderDataSegments, type ActivatedBankKeySet, type BankKeySet, type Crypto, type ResponseExpectation } from "../../internal/contracts.js";
 import { realCrypto, realKeyStore, realXml } from "../../internal/wire.js";
 import type { MockFaultTrigger } from "../../../test/harness/mock-bank.js";
 import { loadKeyPem } from "../../../test/oracle/vectors.js";
@@ -89,7 +89,7 @@ const ready = {
 const STM_BYTES = 2000;
 const STM_SEED = 7;
 
-function scenario(faults: { when: MockFaultTrigger; fault: MockFaultExt }[] = []): MockBankScenarioExt {
+function scenario(faults: { when: MockFaultTrigger; fault: MockFaultExt }[] = [], segmentSize = 1000): MockBankScenarioExt {
   return {
     format: "ebicskit-mock-bank/1",
     name: "k-response-h005",
@@ -99,14 +99,15 @@ function scenario(faults: { when: MockFaultTrigger; fault: MockFaultExt }[] = []
     bankKeys: { authentication: { vectorKey: "rsa-2048-d" }, encryption: { vectorKey: "rsa-2048-e" } },
     subscribers: [ready],
     downloads: [
-      { order: { btf: { service: "STM", msgName: "mt940" } }, files: [{ payload: { random: { bytes: STM_BYTES, seed: STM_SEED } } }], segmentSize: 1000 },
+      { order: { btf: { service: "STM", msgName: "mt940" } }, files: [{ payload: { random: { bytes: STM_BYTES, seed: STM_SEED } } }], segmentSize },
     ],
     uploads: [{ order: { btf: { service: "SCT", msgName: "pain.001" } } }],
     faults,
   };
 }
 
-const bankWith = (faults: { when: MockFaultTrigger; fault: MockFaultExt }[] = []): Promise<MockBankExt> => createMockBank(scenario(faults));
+const bankWith = (faults: { when: MockFaultTrigger; fault: MockFaultExt }[] = [], segmentSize?: number): Promise<MockBankExt> =>
+  createMockBank(scenario(faults, segmentSize));
 
 /**
  * The bank keys as a person activates them: HPB-delivered keys stored as pending in a real
@@ -306,32 +307,53 @@ describe("accepts the mock bank's signed responses", () => {
     expect(init.lastSegment).toBe(false);
     expect(init.encryptedTransactionKey?.length).toBe(256);
     expect(Buffer.from(init.encryptionKeyDigest ?? [])).toEqual(certificateHash(me.encryptionCertDer));
-    expect(init.segment).not.toBeNull();
+    expect(init.segmentBase64).not.toBeNull();
     const tx = init.transactionId ?? "";
     const n = init.numSegments ?? 0;
-    const parts = [init.segment ?? new Uint8Array()];
+    const parts = [init.segmentBase64 ?? ""];
     for (let s = 2; s <= n; s++) {
       const r = reader.readTransaction(await send(bank, transfer("H005", me, tx, s, s === n)), transferOf(tx, s), KEYS);
       expect(r.segmentNumber).toBe(s);
       expect(r.lastSegment).toBe(s === n);
       expect(r.encryptedTransactionKey).toBeNull();
       expect(r.transactionId).toBe(tx);
-      parts.push(r.segment ?? new Uint8Array());
+      parts.push(r.segmentBase64 ?? "");
     }
     const key = crypto.decryptTransactionKey(me.encryption, init.encryptedTransactionKey ?? new Uint8Array());
-    const plain = crypto.inflate(crypto.decryptOrderData(key, Buffer.concat(parts)), 1 << 20);
+    const joined = joinOrderDataSegments(parts, transferOf(tx, n));
+    const plain = crypto.inflate(crypto.decryptOrderData(key, joined), 1 << 20);
     expect(Buffer.from(plain)).toEqual(seededBytes(STM_SEED, STM_BYTES));
 
     const done = reader.readTransaction(await send(bank, receipt("H005", me, tx, true)), { ...RECEIPT_EXPECT, transactionId: tx }, KEYS);
     expect(done.technical.code).toBe("011000");
-    expect(done.segment).toBeNull();
+    expect(done.segmentBase64).toBeNull();
   });
+
+  test.each([1001, 1002, 1003, 997])(
+    "a download cut at %i characters (not a multiple of 4): each segment is returned as text, the joined text is the file (Fix-2)",
+    async (size) => {
+      const bank = await bankWith([], size);
+      const init = reader.readTransaction(await send(bank, downloadInit("H005", me, BANK, STM)), INIT, KEYS);
+      const tx = init.transactionId ?? "";
+      const n = init.numSegments ?? 0;
+      expect(n).toBeGreaterThanOrEqual(3);
+      const parts = [init.segmentBase64 ?? ""];
+      for (let s = 2; s <= n; s++) {
+        parts.push(reader.readTransaction(await send(bank, transfer("H005", me, tx, s, s === n)), transferOf(tx, s), KEYS).segmentBase64 ?? "");
+      }
+      expect(parts.slice(0, -1).every((p) => p.length === size)).toBe(true);
+      expect((parts[0] ?? "").length % 4).not.toBe(0);
+      const key = crypto.decryptTransactionKey(me.encryption, init.encryptedTransactionKey ?? new Uint8Array());
+      const plain = crypto.inflate(crypto.decryptOrderData(key, joinOrderDataSegments(parts, transferOf(tx, n))), 1 << 20);
+      expect(Buffer.from(plain)).toEqual(seededBytes(STM_SEED, STM_BYTES));
+    },
+  );
 
   test("an admin download (HTD) initialisation", async () => {
     const r = reader.readTransaction(await send(plainBank, downloadInit("H005", me, BANK, HTD)), { ...INIT, order: "HTD" }, KEYS);
     expect(r.numSegments).toBe(1);
     expect(r.lastSegment).toBe(true);
-    expect(r.segment?.length).toBeGreaterThan(0);
+    expect(r.segmentBase64?.length).toBeGreaterThan(0);
   });
 
   test("an upload: init gives the order ID, the last transfer the business code", async () => {
@@ -340,7 +362,7 @@ describe("accepts the mock bank's signed responses", () => {
     const up = upload("H005", me, BANK, SCT, data, 2);
     const init = reader.readTransaction(await send(bank, up.init), { phase: "initialisation", order: "BTU SCT//pain.001", quirks: [] }, KEYS);
     expect(init.orderId).toMatch(/^[A-Z][A-Z0-9]{3}$/);
-    expect(init.segment).toBeNull();
+    expect(init.segmentBase64).toBeNull();
     expect(init.encryptedTransactionKey).toBeNull();
     const tx = init.transactionId ?? "";
     for (let s = 1; s <= 2; s++) {
@@ -358,7 +380,7 @@ describe("accepts the mock bank's signed responses", () => {
     const eop: Order = { btf: { service: "EOP", msgName: "camt.053" } };
     const ok = reader.readTransaction(await send(plainBank, downloadInit("H005", me, BANK, eop)), { ...INIT, acceptCodes: ["090005"] }, KEYS);
     expect(ok.business).toEqual({ code: "090005", text: expect.any(String) as string });
-    expect(ok.segment).toBeNull();
+    expect(ok.segmentBase64).toBeNull();
     const err = rejects(() => reader.readTransaction(Buffer.from(""), INIT, KEYS), VerificationError, "not_ebics_response");
     expect(err.phase).toBe("initialisation");
     const body = await send(plainBank, downloadInit("H005", me, BANK, eop));
@@ -434,7 +456,6 @@ describe("rejects every fault of the mock bank", () => {
     ["no-signature", "bank_signature_missing"],
     ["missing-return-code", "malformed_response"],
     ["html-page", "not_ebics_response"],
-    ["truncated-base64", "invalid_base64"],
     ["segment-count-absent", "malformed_response"],
     ["signed-by-pending-key", "bank_signature_invalid"],
   ] as const)("%s → VerificationError %s, sent: true", async (kind, code) => {
@@ -442,6 +463,37 @@ describe("rejects every fault of the mock bank", () => {
     const err = rejects(() => reader.readTransaction(body, INIT, KEYS), VerificationError, code);
     expect(err.phase).toBe("initialisation");
     expect(err.order).toBe(INIT.order);
+  });
+
+  test("truncated-base64 → invalid_base64: at once for a one-segment answer, when the segments are joined otherwise (Fix-2)", async () => {
+    // One segment (HTD) is the whole order data: the reader refuses it.
+    const one = await bankWith([{ when: { request: 1 }, fault: { kind: "truncated-base64" } }]);
+    const oneBody = await send(one, downloadInit("H005", me, BANK, HTD));
+    const err = rejects(() => reader.readTransaction(oneBody, { ...INIT, order: "HTD" }, KEYS), VerificationError, "invalid_base64");
+    expect(err.phase).toBe("initialisation");
+    // Segment 1 of 3, three characters short: a segment may be any length, so the reader cannot
+    // tell; the joined text can (the runner's step), and it is refused there.
+    const bank = await bankWith([{ when: { request: 1 }, fault: { kind: "truncated-base64" } }]);
+    const init = reader.readTransaction(await send(bank, downloadInit("H005", me, BANK, STM)), INIT, KEYS);
+    const tx = init.transactionId ?? "";
+    const n = init.numSegments ?? 0;
+    expect(n).toBeGreaterThan(1);
+    const parts = [init.segmentBase64 ?? ""];
+    for (let s = 2; s <= n; s++) {
+      parts.push(reader.readTransaction(await send(bank, transfer("H005", me, tx, s, s === n)), transferOf(tx, s), KEYS).segmentBase64 ?? "");
+    }
+    const joinErr = rejects(() => joinOrderDataSegments(parts, transferOf(tx, n)), VerificationError, "invalid_base64");
+    expect([joinErr.phase, joinErr.transactionId]).toEqual(["transfer", tx]);
+  });
+
+  test("a segment that is not the last may not carry padding; a foreign character is refused in any segment", () => {
+    const notLast = signed(initXml({ data: "QQ==", segment: '<SegmentNumber lastSegment="false">1</SegmentNumber>', staticXml: `<TransactionID>${TXID}</TransactionID><NumSegments>2</NumSegments>` }));
+    rejects(() => reader.readTransaction(notLast, INIT, KEYS), VerificationError, "invalid_base64");
+    const foreign = signed(initXml({ data: "QUF*Q", segment: '<SegmentNumber lastSegment="false">1</SegmentNumber>', staticXml: `<TransactionID>${TXID}</TransactionID><NumSegments>2</NumSegments>` }));
+    rejects(() => reader.readTransaction(foreign, INIT, KEYS), VerificationError, "invalid_base64");
+    // Unaligned but clean: returned as text, undecoded.
+    const unaligned = signed(initXml({ data: "QUFBQ", segment: '<SegmentNumber lastSegment="false">1</SegmentNumber>', staticXml: `<TransactionID>${TXID}</TransactionID><NumSegments>2</NumSegments>` }));
+    expect(reader.readTransaction(unaligned, INIT, KEYS).segmentBase64).toBe("QUFBQ");
   });
 
   test("segment-count-absent is accepted with the quirk, numSegments null", async () => {
@@ -552,7 +604,7 @@ describe("nothing is believed before the signature verifies", () => {
     const r = reader.readTransaction(signed(responseXml()), RECEIPT_EXPECT, KEYS);
     expect(r.technical.code).toBe("011000");
     const i = reader.readTransaction(signed(initXml()), INIT, KEYS);
-    expect(Buffer.from(i.segment ?? []).toString()).toBe("encrypted order data");
+    expect(Buffer.from(i.segmentBase64 ?? "", "base64").toString()).toBe("encrypted order data");
   });
 
   test("an unsigned error response is a verification error, not the bank's error", () => {
@@ -710,7 +762,7 @@ describe("signature wrapping and structure", () => {
     rejects(() => reader.readTransaction(signed(initXml({ key: "abc" })), INIT, KEYS), VerificationError, "invalid_base64");
     // Line breaks inside base64 are allowed (XML base64Binary).
     const wrapped = Buffer.from("encrypted order data").toString("base64").replace(/(.{8})/g, "$1\n");
-    expect(Buffer.from(reader.readTransaction(signed(initXml({ data: wrapped })), INIT, KEYS).segment ?? []).toString()).toBe("encrypted order data");
+    expect(Buffer.from(reader.readTransaction(signed(initXml({ data: wrapped })), INIT, KEYS).segmentBase64 ?? "", "base64").toString()).toBe("encrypted order data");
   });
 });
 
