@@ -153,6 +153,7 @@ async function harness(
     readonly keyring?: KeyringSetup;
     readonly unpacker?: Unpacker;
     readonly quirks?: readonly QuirkName[];
+    readonly unpackLimits?: Partial<typeof DEFAULT_UNPACK_LIMITS>;
     /** Called after a request is recorded, before the bank sees it. */
     readonly onPost?: (n: number) => void;
   } = {},
@@ -190,7 +191,7 @@ async function harness(
     clock: { now: () => new Date("2026-03-04T05:06:07.089Z") },
     keyring: ring,
     unpacker: opts.unpacker ?? passThroughUnpacker(),
-    unpackLimits: DEFAULT_UNPACK_LIMITS,
+    unpackLimits: { ...DEFAULT_UNPACK_LIMITS, ...opts.unpackLimits },
     quirks: opts.quirks ?? [],
     emit: (e) => events.push(e),
   });
@@ -541,6 +542,67 @@ describe("download: faults end in a named error with the right sent", () => {
     });
     const { error } = await drain(h);
     expectError(error, VerificationError, "bank_signature_invalid", true);
+  });
+});
+
+describe("download: the order data is bounded by unpackLimits.maxTotalBytes before it is fetched", () => {
+  const transfers = (h: Harness) => h.bank.log.filter((e) => e.phase === "transfer").length;
+
+  test("a NumSegments too large for maxTotalBytes is refused at initialisation; nothing more is fetched", async () => {
+    // Segment 1 is 1001 characters; 10^6 such segments are ~1 GB of text for a 1 MiB limit.
+    const h = await harness(
+      { ...downloadOf({ bytes: 2000, seed: 21 }, 1001), faults: [fault({ phase: "initialisation" }, { kind: "segment-count-mismatch", numSegments: 1_000_000 })] },
+      { unpackLimits: { maxTotalBytes: 1024 * 1024 } },
+    );
+    const { files, error } = await drain(h);
+    expect(files).toHaveLength(0);
+    const e = expectError(error, VerificationError, "decompression_failed", true);
+    expect(e.phase).toBe("initialisation");
+    expect(e.transactionId).toMatch(/^[0-9A-F]{32}$/);
+    expect(transfers(h)).toBe(0);
+    expect(receipts(h.bank)).toEqual([false]);
+  });
+
+  test("an announced download larger than maxTotalBytes is refused at initialisation", async () => {
+    // 20,000 random bytes do not compress: ~26,700 characters of base64 in 27 segments of 1001.
+    const h = await harness(downloadOf({ bytes: 20_000, seed: 22 }, 1001), { unpackLimits: { maxTotalBytes: 4000 } });
+    const { error } = await drain(h);
+    const e = expectError(error, VerificationError, "decompression_failed", true);
+    expect(e.phase).toBe("initialisation");
+    expect(transfers(h)).toBe(0);
+    expect(receipts(h.bank)).toEqual([false]);
+  });
+
+  test("without NumSegments (quirk), the joined text is capped while the segments arrive", async () => {
+    const h = await harness(
+      { ...downloadOf({ bytes: 20_000, seed: 23 }, 1001), faults: [fault({ phase: "initialisation" }, { kind: "segment-count-absent" })] },
+      { quirks: ["segment-count-absent"], unpackLimits: { maxTotalBytes: 4000 } },
+    );
+    const { error } = await drain(h);
+    const e = expectError(error, VerificationError, "decompression_failed", true);
+    expect(e.phase).toBe("transfer");
+    // The cap (~7,400 characters for 4,000 bytes) is crossed at segment 8, long before segment 27.
+    expect(transfers(h)).toBeLessThan(10);
+    expect(e.segment).toBe(transfers(h) + 1);
+    expect(receipts(h.bank)).toEqual([false]);
+  });
+
+  test("incompressible order data of exactly maxTotalBytes still downloads (the cap leaves room for overhead)", async () => {
+    const h = await harness(downloadOf({ bytes: 2000, seed: 24 }, 68), { unpackLimits: { maxTotalBytes: 2000 } });
+    const { files, error } = await drain(h);
+    expect(error).toBeNull();
+    expect(files[0]?.segments).toBe(40);
+    expect(Buffer.from(files[0]?.data ?? [])).toEqual(seededBytes(24, 2000));
+  });
+
+  test("the same with the segment-count-absent quirk", async () => {
+    const h = await harness(
+      { ...downloadOf({ bytes: 2000, seed: 25 }, 68), faults: [fault({ phase: "initialisation" }, { kind: "segment-count-absent" })] },
+      { quirks: ["segment-count-absent"], unpackLimits: { maxTotalBytes: 2000 } },
+    );
+    const { files, error } = await drain(h);
+    expect(error).toBeNull();
+    expect(Buffer.from(files[0]?.data ?? [])).toEqual(seededBytes(25, 2000));
   });
 });
 

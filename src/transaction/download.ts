@@ -16,6 +16,10 @@
  * 2. **Transfer** of segments 2 … n, strictly in order. Each answer is verified by the reader
  *    (bank signature, transaction, segment number); the runner checks the `lastSegment` flag
  *    against `NumSegments` (early or missing last flag is `segment_mismatch`).
+ *    The joined text is bounded before it is fetched: a `NumSegments` that, at segment 1's
+ *    length, could not fit {@link maxOrderDataChars} is refused at initialisation, and the running
+ *    total is checked as each segment arrives (`decompression_failed`, the code the inflate limit
+ *    would give once everything was fetched). Only the texts without XML whitespace are kept.
  * 3. **Decoding once.** The segments' base64 TEXTS are joined ({@link joinOrderDataSegments}) and
  *    decoded once — a bank may cut the text anywhere — then the transaction key is decrypted, the
  *    order data decrypted and decompressed (bounded by `unpackLimits.maxTotalBytes`) and unpacked.
@@ -53,6 +57,20 @@ const RECEIPT_CODES: readonly string[] = ["011000", "011001"];
  * `lastSegment` from keeping the client in a loop.
  */
 const MAX_SEGMENTS_UNANNOUNCED = 100_000;
+const XML_SPACE = /[\t\n\r ]+/g;
+
+/**
+ * The most base64 characters of order data that can inflate to at most `maxTotalBytes`, with
+ * room to spare: compressed data is at most 1/8 larger than its input plus a constant (fixed
+ * Huffman codes on incompressible bytes; zlib's own bound is far smaller), encryption adds one
+ * padding block, base64 adds a third. Anything longer cannot be a download this client would
+ * accept, so it is refused before it is fetched and kept in memory.
+ */
+export function maxOrderDataChars(maxTotalBytes: number): number {
+  const compressed = maxTotalBytes + Math.ceil(maxTotalBytes / 8) + 1024;
+  const encrypted = compressed + 16;
+  return 4 * Math.ceil(encrypted / 3);
+}
 
 /** The receipt bookkeeping of one yielded file. */
 interface FileState {
@@ -201,7 +219,20 @@ async function transferSegments(
     return flag;
   };
 
-  const texts = [init.segmentBase64];
+  const limit = op.deps.unpackLimits.maxTotalBytes;
+  const maxChars = maxOrderDataChars(limit);
+  const tooLarge = (what: string, ctx: StepContext): VerificationError =>
+    new VerificationError("decompression_failed", `${what}: more than ${maxChars} characters of order data cannot stay within unpackLimits.maxTotalBytes (${limit})`, ctx);
+
+  const first = init.segmentBase64.replace(XML_SPACE, "");
+  // Every segment but the last is cut at the same length (the spec's segment size), so the count
+  // announced at segment 1's length says how large the order data will be.
+  if (announced !== null && (announced > maxChars + 1 || (announced - 1) * first.length > maxChars)) {
+    throw tooLarge(`the bank announces ${announced} segments of ${first.length} characters`, initCtx);
+  }
+  if (first.length > maxChars) throw tooLarge("segment 1 alone is too large", initCtx);
+  const texts = [first];
+  let total = first.length;
   let n = 1;
   let last = isLast(init, 1, initCtx);
   while (!last) {
@@ -219,7 +250,10 @@ async function transferSegments(
     const r = op.read(await op.post(body, ctx), { phase: "transfer", transactionId, segmentNumber: n });
     if (r.segmentNumber !== n) throw new VerificationError("segment_mismatch", `the answer does not carry segment ${n}`, ctx);
     if (r.segmentBase64 === null) throw new VerificationError("malformed_response", `the answer for segment ${n} carries no order data`, ctx);
-    texts.push(r.segmentBase64);
+    const text = r.segmentBase64.replace(XML_SPACE, "");
+    total += text.length;
+    if (total > maxChars) throw tooLarge(`the order data passes ${maxChars} characters at segment ${n}`, ctx);
+    texts.push(text);
     last = isLast(r, n, ctx);
   }
   return { texts, segments: n };
