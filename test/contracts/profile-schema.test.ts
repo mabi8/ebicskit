@@ -158,11 +158,24 @@ describe("roleSpecFor", () => {
       kind: "btf", service: "EOP", scope: "DE", msgName: "camt.053", msgVersion: "08", container: "ZIP",
     });
   });
-  test("H004 attribute defaults by direction", () => {
+  test("H004 attribute defaults to DZHNN in both directions", () => {
     expect(roleSpecFor(base.roles["statement.camt053"], "H004")).toEqual({ kind: "orderType", orderType: "C53", attribute: "DZHNN" });
     expect(roleSpecFor({ ...base.roles["payment.sepa"], h004: { orderType: "CCT" } }, "H004")).toEqual({
+      kind: "orderType", orderType: "CCT", attribute: "DZHNN",
+    });
+    // OZHNN (with ES) only when stated.
+    expect(roleSpecFor({ ...base.roles["payment.sepa"], h004: { orderType: "CCT", attribute: "OZHNN" } }, "H004")).toEqual({
       kind: "orderType", orderType: "CCT", attribute: "OZHNN",
     });
+  });
+  test("the upload defaults carry the same authority in both protocols: authorised outside EBICS", () => {
+    // QA-0: H005 defaulted to "absent" (no ES) while H004 defaulted to OZHNN (with ES), so the same
+    // caller got different authority depending on the bank's protocol.
+    const up = { ...base.roles["payment.sepa"], h004: { orderType: "CCT" } };
+    const h005 = roleSpecFor(up, "H005");
+    const h004 = roleSpecFor(up, "H004");
+    expect(h005?.kind === "btf" && h005.signatureFlag).toBe("absent");
+    expect(h004?.kind === "orderType" && h004.attribute).toBe("DZHNN");
   });
   test("null when the role has no mapping for the protocol", () => {
     const { h004: _drop, ...onlyH005 } = base.roles["payment.sepa"];

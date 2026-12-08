@@ -74,6 +74,7 @@ import type {
   HttpsTransportOptions,
 } from "../types.js";
 import type { VerificationError } from "../errors.js";
+import { EbicsError, TransportError } from "../errors.js";
 
 export type { Transport, Rng, Clock };
 
@@ -126,6 +127,36 @@ export class NotImplementedError extends Error {
     super(`not implemented yet: ${what} (package ${pkg})`);
     this.name = "NotImplementedError";
   }
+}
+
+/**
+ * Raises `sent` to `true` on an error thrown mid-operation, after a request of the same operation
+ * may already have reached the bank — e.g. a segment-2 connect failure (the transport says
+ * `sent: false` for *its* request) after the initialisation was sent. Packages O and Q call this on
+ * everything they rethrow once the first request of an operation has left the process.
+ *
+ * - Only raises: the second argument is the literal `true`; there is no way to lower `sent`.
+ * - An {@link EbicsError} that already says `true` is returned as is; otherwise a copy of the same
+ *   class with every field kept and `sent: true` (the original is not mutated).
+ * - Anything else (a bug, a foreign throw) becomes a `TransportError("transport_failed", …, true)`
+ *   with the original as `cause`, so no non-EbicsError leaves an operation that may have sent.
+ */
+export function withSent(err: unknown, sent: true): EbicsError {
+  if (!sent) throw new TypeError("withSent only raises sent to true");
+  if (!(err instanceof EbicsError)) {
+    const what = err instanceof Error ? err.name : typeof err;
+    return new TransportError("transport_failed", `operation failed after a request was sent (${what})`, true, { cause: err });
+  }
+  if (err.sent) return err;
+  const copy = Object.create(Object.getPrototypeOf(err) as object) as EbicsError;
+  for (const k of Reflect.ownKeys(err)) {
+    const d = Object.getOwnPropertyDescriptor(err, k);
+    if (d) Object.defineProperty(copy, k, d);
+  }
+  // V8's `stack` is an accessor bound to the original object; keep its text as a value.
+  Object.defineProperty(copy, "stack", { value: err.stack, enumerable: false, writable: true, configurable: true });
+  Object.defineProperty(copy, "sent", { value: true, enumerable: true, writable: false, configurable: false });
+  return copy;
 }
 
 /** Throws a {@link NotImplementedError}. For stubs only. */
@@ -401,11 +432,24 @@ export interface SubscriberKeySet {
   readonly encryption: SubscriberKeyRecord;
 }
 
-/** The bank's two keys together. */
+/** The bank's two keys together, in any state (pending from an unsigned HPB answer, or activated). */
 export interface BankKeySet {
   readonly authentication: BankKeyRecord;
   readonly encryption: BankKeyRecord;
 }
+
+/** Brand of {@link ActivatedBankKeySet}. Type-only: no runtime value exists, so no code can build one. */
+declare const ACTIVATED_BANK_KEYS: unique symbol;
+
+/**
+ * Bank keys a person has **activated** (typed hashes matched the letter). Only
+ * {@link KeyringInternals.activatedBankKeys} returns one; it is minted in `src/keys/**` by a cast
+ * there and nowhere else (a test greps for the cast). Everything that verifies or encrypts against
+ * a bank key — {@link ResponseReader.readTransaction}, {@link RequestContext.bankKeys} — requires
+ * this type, so pending keys from an unsigned HPB answer ({@link KeyringInternals.pendingBankKeys},
+ * a plain {@link BankKeySet}) do not compile there.
+ */
+export type ActivatedBankKeySet = BankKeySet & { readonly [ACTIVATED_BANK_KEYS]: true };
 
 /**
  * Access to an open keyring for the library's own packages. Every mutating method changes the
@@ -434,8 +478,11 @@ export interface KeyringInternals {
    * The bank keys **only if activated**; otherwise throws `bank_keys_not_activated`. This is the
    * only way protocol code reaches a bank key, so nothing can verify against a pending key.
    */
-  activatedBankKeys(): BankKeySet;
-  /** The pending bank keys, or `null`. For display and activation only. */
+  activatedBankKeys(): ActivatedBankKeySet;
+  /**
+   * The pending bank keys, or `null`. For display and activation only: a plain {@link BankKeySet},
+   * which the compiler refuses wherever an {@link ActivatedBankKeySet} is required.
+   */
   pendingBankKeys(): BankKeySet | null;
   /**
    * Stores keys from HPB as pending, replacing pending ones. If activated keys exist and these
@@ -604,7 +651,7 @@ export interface RequestContext {
   /** The subscriber's X002 key that signs `AuthSignature`. Absent only for unsigned key-management requests. */
   readonly authenticationKey?: SubscriberKeyRecord;
   /** The activated bank keys (for `BankPubKeyDigests`). Absent for key-management requests. */
-  readonly bankKeys?: BankKeySet;
+  readonly bankKeys?: ActivatedBankKeySet;
 }
 
 /** Initialisation of a download transaction. */
@@ -671,9 +718,11 @@ export interface UserSignatureInput {
   readonly partnerId: string;
   readonly userId: string;
   /**
-   * The signature class. Only `"transport"` exists; the builder must not emit anything that
-   * could be read as a bank-technical (E / A / B) signature. Room for VEU: widen
-   * {@link SignatureClass} and handle the new values here.
+   * The signature class the caller intends. Only `"transport"` exists. The S001 / S002 structure
+   * has no class field, so the builder cannot make the signature "transport-only": the bank reads
+   * it at the subscriber's own class (see {@link SignatureClass}). What the builder must do is emit
+   * nothing beyond the schema's `OrderSignatureData` and nothing that claims a class. Room for VEU:
+   * widen {@link SignatureClass} and handle the new values here.
    */
   readonly signatureClass: SignatureClass;
 }
@@ -754,7 +803,7 @@ export interface KeyManagementResponse {
  */
 export interface ResponseReader {
   readonly protocol: ProtocolVersion;
-  readTransaction(body: Uint8Array, expect: ResponseExpectation, bankKeys: BankKeySet): TransactionResponse;
+  readTransaction(body: Uint8Array, expect: ResponseExpectation, bankKeys: ActivatedBankKeySet): TransactionResponse;
   readKeyManagement(body: Uint8Array, order: "INI" | "HIA" | "HPB"): KeyManagementResponse;
 }
 

@@ -20,8 +20,10 @@
  * - **The library moves bytes, not formats.** No ISO 20022 (pain / camt) builder or parser: an
  *   upload takes the caller's bytes, a download returns the bank's bytes (unzipped if a container).
  * - **No VEU (distributed signature) order in this version.** Nothing here lists, signs or cancels
- *   orders waiting for signatures. The user signature carries the signature class "transport"
- *   ({@link SignatureClass}); room for other classes is left in that one type.
+ *   orders waiting for signatures. Uploads default to "authorised outside EBICS" in both protocols
+ *   (H005 no `SignatureFlag`, H004 `DZHNN`). What a user signature authorises is the bank's class
+ *   for the subscriber, not something the library controls: check HTD's
+ *   `authorisationLevel` ({@link SignatureClass}).
  *
  * @packageDocumentation
  */
@@ -86,12 +88,27 @@ export type IsoDate = string;
 export type ContainerType = "ZIP" | "XML" | "SVC";
 
 /**
- * Signature class of the user signature (A006) this library puts on an upload.
+ * The signature class the caller intends an upload to carry. Only `"transport"` exists in this
+ * version: the caller means the user signature to prove who sent the file and to authorise
+ * nothing, so that the bank holds the order until a person signs it in the bank's own channel.
  *
- * Only `"transport"` exists in this version: the signature proves who sent the file and
- * authorises nothing — the bank holds the order until a person signs it in the bank's own
- * channel. A later version may widen this type (EBICS classes E / A / B); until then the library
- * cannot release a payment.
+ * **The library cannot guarantee that intent; the bank decides it.** Under EBICS the signature
+ * class is not in the signature: an A006 user signature carries no class. It is the bank's setting
+ * for this subscriber and this order type (EBICS classes E / A / B / T). A subscriber the bank set
+ * up with E, A or B rights for an order who uploads it *with* an electronic signature (H005
+ * `SignatureFlag` present / `requestEDS`, H004 attribute `OZHNN`) may release that order.
+ *
+ * What a caller who wants transport-only does:
+ *
+ * - **Check the bank's setting before uploading**: HTD (`EbicsClient.info`) lists each order the
+ *   subscriber may submit with its {@link OfferedOrder.authorisationLevel}; transport-only means
+ *   that level is `"T"` for the order. The library does not make this check for the caller.
+ * - **Keep the defaults**, which declare the order as authorised outside EBICS in both protocols:
+ *   H005 {@link SignatureFlag} `"absent"`, H004 attribute `"DZHNN"` ({@link OrderTypeSpec}). The
+ *   user signature is still sent (the bank authenticates the submitter with it); neither default
+ *   asks the bank to treat it as an authorising signature.
+ *
+ * A later version may widen this type (E / A / B) for callers that want the bank to authorise.
  */
 export type SignatureClass = "transport";
 
@@ -105,8 +122,10 @@ export type SignatureClass = "transport";
  *   order into its distributed-signature queue.
  *
  * Which value a bank expects from a transport-only subscriber is a bank fact; the profile role
- * or the raw spec says it. This flag never makes the library sign with more than class
- * {@link SignatureClass} `"transport"`.
+ * or the raw spec says it. What a signature authorises is the bank's per-subscriber class, not
+ * this flag (see {@link SignatureClass}): `"present"` or `"request-eds"` from a subscriber with
+ * E / A / B rights may release the order. The H004 counterpart of the default `"absent"` is the
+ * attribute `"DZHNN"`.
  */
 export type SignatureFlag = "absent" | "present" | "request-eds";
 
@@ -146,8 +165,11 @@ export interface OrderTypeSpec {
   /** The order type, three upper-case letters or digits, e.g. `"C53"`, `"CCT"`, `"Z53"`. */
   readonly orderType: string;
   /**
-   * The order attribute. `"DZHNN"` (order data, no electronic signature inside) is the default for
-   * downloads, `"OZHNN"` (order data with the electronic signature) the default for uploads.
+   * The order attribute. `"DZHNN"` (order data, no electronic signature to authorise it: the order
+   * is authorised outside EBICS) is the default in **both** directions, so an upload's default
+   * means the same as H005's {@link SignatureFlag} `"absent"`. `"OZHNN"` (order data with the
+   * electronic signature) must be asked for; from a subscriber with E / A / B rights it may
+   * release the order (see {@link SignatureClass}).
    */
   readonly attribute?: "DZHNN" | "OZHNN";
 }
@@ -646,8 +668,10 @@ export interface EbicsClient<P extends Profile = Profile> {
   downloadRaw(spec: OrderSpec, options?: DownloadOptions): AsyncIterable<DownloadedFile>;
 
   /**
-   * Uploads `data` as the order of a profile role (e.g. `"payment.sepa"`), with a transport
-   * signature (A006, class {@link SignatureClass} `"transport"`).
+   * Uploads `data` as the order of a profile role (e.g. `"payment.sepa"`) with the subscriber's
+   * A006 user signature, declared by default as authorised outside EBICS. Whether the bank treats
+   * the signature as authorising depends on the subscriber's class at the bank, not on this call:
+   * see {@link SignatureClass}.
    *
    * The bytes are sent exactly as given: no parsing, no rewriting. Resolves when the bank has
    * accepted the last segment. A rejection says in `sent` whether the bank may have the order.

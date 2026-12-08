@@ -90,7 +90,10 @@ export interface H005RoleSpec {
 export interface H004RoleSpec {
   /** The order type, exactly 3 of `[A-Z0-9]`. */
   readonly orderType: string;
-  /** The order attribute; default `DZHNN` for downloads, `OZHNN` for uploads. */
+  /**
+   * The order attribute; default `DZHNN` in both directions (for an upload: authorised outside
+   * EBICS, the same as H005's default `signatureFlag` "absent"). `OZHNN` must be stated.
+   */
   readonly attribute?: "DZHNN" | "OZHNN";
 }
 
@@ -426,6 +429,7 @@ export function validateProfile(input: unknown): Profile {
   if (issues.length > 0) {
     const lines = issues.map((i) => (i.path ? `${i.path}: ${i.message}` : i.message));
     throw new ClientError("invalid_profile", `invalid profile: ${lines.length} issue(s): ${lines.join("; ")}`, {
+      sent: false,
       issues: lines,
     });
   }
@@ -434,7 +438,9 @@ export function validateProfile(input: unknown): Profile {
 
 /**
  * The order a role maps to for a protocol, or `null` when the role has no mapping for it.
- * Fills the documented defaults (H004 attribute by direction, H005 `signatureFlag` "absent" on uploads).
+ * Fills the documented defaults: H005 `signatureFlag` "absent" on uploads, H004 attribute "DZHNN"
+ * in both directions. The two upload defaults mean the same thing (authorised outside EBICS), so a
+ * caller gets the same authority whichever protocol the bank speaks.
  */
 export function roleSpecFor(
   role: RoleSpec,
@@ -461,6 +467,6 @@ export function roleSpecFor(
   return {
     kind: "orderType",
     orderType: h.orderType,
-    attribute: h.attribute ?? (role.direction === "upload" ? "OZHNN" : "DZHNN"),
+    attribute: h.attribute ?? "DZHNN",
   };
 }

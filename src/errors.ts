@@ -10,7 +10,7 @@
  * | `technical`    | the bank answered with an error in the response **header** `ReturnCode` | always `true`   |
  * | `functional`   | the bank answered with an error in the response **body** `ReturnCode`   | always `true`   |
  * | `verification` | an answer arrived but is not trusted: not EBICS, bad bank signature, wrong digest, undecryptable, broken segments, refused container | always `true` |
- * | `client`       | the library refused, by a local rule                                     | usually `false`; `true` when the refusal came after an exchange (e.g. the keyring could not be persisted after the bank accepted INI) |
+ * | `client`       | the library refused, by a local rule                                     | stated by every thrower (no default): `false` only before any exchange of the operation; `true` when the refusal came after one (e.g. the keyring could not be persisted after the bank accepted INI) |
  *
  * **`sent: false` is a promise**: no byte of any request of the failing operation left the
  * process, so the bank cannot have it. `sent: true` means it may have — for an upload, the order
@@ -304,7 +304,14 @@ export class VerificationError extends EbicsError {
   }
 }
 
-/** The library refused by a local rule. See {@link ClientErrorCode}. */
+/**
+ * The library refused by a local rule. See {@link ClientErrorCode}.
+ *
+ * `sent` is **required**: there is no default, because the only safe default would be `true`
+ * and that would be wrong for every refusal before an exchange. A refusal after an exchange of
+ * the same operation (`unacknowledged_file` after the negative receipt, `keyring_persist_failed`
+ * after the bank accepted INI) must say `sent: true`; a thrower that cannot tell says `true`.
+ */
 export class ClientError extends EbicsError {
   readonly kind = "client" as const;
   declare readonly code: ClientErrorCode;
@@ -313,9 +320,12 @@ export class ClientError extends EbicsError {
   constructor(
     code: ClientErrorCode,
     message: string,
-    context: ErrorContext & { readonly sent?: boolean; readonly issues?: readonly string[] } = {},
+    context: ErrorContext & { readonly sent: boolean; readonly issues?: readonly string[] },
   ) {
-    super(code, message, context.sent ?? false, context);
+    // Runtime guard for JavaScript callers: the type already requires `sent`.
+    const given: unknown = (context as { readonly sent?: unknown } | undefined)?.sent;
+    if (typeof given !== "boolean") throw new TypeError("ClientError: context.sent is required (true or false)");
+    super(code, message, context.sent, context);
     this.issues = context.issues ?? [];
   }
 }

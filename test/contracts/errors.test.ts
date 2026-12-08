@@ -13,6 +13,7 @@ import {
   describeReturnCode,
   isEbicsError,
 } from "../../src/errors.js";
+import { withSent } from "../../src/internal/contracts.js";
 
 describe("kinds and the sent flag", () => {
   test("transport errors carry sent as the transport knows it", () => {
@@ -50,9 +51,52 @@ describe("kinds and the sent flag", () => {
     expect([v.kind, v.sent]).toEqual(["verification", true]);
   });
 
-  test("client errors default to sent: false and can say true", () => {
-    expect(new ClientError("unknown_role", "no such role").sent).toBe(false);
+  test("client errors have no sent default: the thrower states it (QA-0)", () => {
+    expect(new ClientError("unknown_role", "no such role", { sent: false }).sent).toBe(false);
     expect(new ClientError("keyring_persist_failed", "persist threw", { sent: true, phase: "key-management" }).sent).toBe(true);
+    // A thrower that forgets `sent` does not compile, and is refused at run time (JS callers).
+    // @ts-expect-error -- context with sent is required
+    expect(() => new ClientError("unacknowledged_file", "x")).toThrow(TypeError);
+    // @ts-expect-error -- sent is required in the context
+    expect(() => new ClientError("unacknowledged_file", "x", { phase: "transfer" })).toThrow(/sent is required/);
+  });
+
+  describe("withSent (QA-0): raising sent after a request of the operation went out", () => {
+    test("a transport error that said false for its own request becomes true; the original is untouched", () => {
+      const seg2 = new TransportError("connect_failed", "refused", false, { phase: "transfer", segment: 2, transactionId: "T1", order: "BTD" });
+      const raised = withSent(seg2, true);
+      expect(raised).not.toBe(seg2);
+      expect(seg2.sent).toBe(false);
+      expect(raised).toBeInstanceOf(TransportError);
+      expect(raised.sent).toBe(true);
+      expect(raised.toJSON()).toEqual({ ...seg2.toJSON(), sent: true });
+      expect(raised.message).toBe(seg2.message);
+      expect(raised.stack).toBe(seg2.stack);
+      expect(() => {
+        (raised as { sent: boolean }).sent = false;
+      }).toThrow(TypeError);
+    });
+    test("client errors too (unacknowledged_file after the negative receipt)", () => {
+      const e = new ClientError("unacknowledged_file", "previous file not acknowledged", { sent: false, phase: "receipt" });
+      const r = withSent(e, true);
+      expect([r.kind, r.code, r.sent]).toEqual(["client", "unacknowledged_file", true]);
+      expect(r).toBeInstanceOf(ClientError);
+      expect(r instanceof ClientError && r.issues).toEqual([]);
+    });
+    test("already true: the same object", () => {
+      const v = new VerificationError("bank_signature_invalid", "x");
+      expect(withSent(v, true)).toBe(v);
+    });
+    test("a foreign throw becomes transport_failed, sent: true, with the cause kept", () => {
+      const boom = new RangeError("bug");
+      const r = withSent(boom, true);
+      expect(r).toBeInstanceOf(TransportError);
+      expect([r.code, r.sent, r.cause]).toEqual(["transport_failed", true, boom]);
+    });
+    test("cannot lower", () => {
+      // @ts-expect-error -- only the literal true is accepted
+      expect(() => withSent(new TransportError("timeout", "t", true), false)).toThrow(TypeError);
+    });
   });
 
   test("report text is cut to 500 characters", () => {
@@ -65,7 +109,7 @@ describe("kinds and the sent flag", () => {
       new TechnicalError("061001", ""),
       new FunctionalError("090004", ""),
       new VerificationError("not_ebics_response", "html"),
-      new ClientError("aborted", "a"),
+      new ClientError("aborted", "a", { sent: false }),
     ]) {
       expect(e).toBeInstanceOf(EbicsError);
       expect(e).toBeInstanceOf(Error);
