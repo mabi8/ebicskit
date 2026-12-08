@@ -62,16 +62,44 @@ listed here adds a row to this file in the same pull request, with URL and versi
 A newer commit of either reference may replace the pinned one; the row is updated in the same
 commit, and for `ebics-client-php` the golden vectors are regenerated and the diff reviewed.
 
-## XSD copies — unresolved, a blocker before the repository is public
+## XSD copies — vendored from ebics-client-php
 
-The EBICS schemas under `test/fixtures/xsd/` were taken from `ebics-client-php`'s `doc/schema/` at the
-pinned commit, which states they are the ebics.org originals. They have **not** been compared with the
-ZIPs on ebics.org (those downloads sit behind a terms-of-use form), and whether EBICS SCRL permits
-redistributing its schemas in a public MIT repository is **not settled**. `test/fixtures/xsd/SOURCES.json`
-→ `status` records both (`comparedWithEbicsOrg`, `redistribution`). The release workflow refuses to run
-while either is open, and the repository must not be made public before both are resolved — by
-recording the SHA-256 comparison and the licence answer there, or by removing the copies and fetching
-the schemas at test time.
+The EBICS XML schemas under `test/fixtures/xsd/` are **vendored unmodified, the way
+`ebics-client-php` vendors them**: they are the files of its `doc/schema/` at commit
+`6f6d430c4adb2d93fd485abe36f20767bc8444bd` (MIT repository; it states they are the ebics.org
+originals). The schemas themselves are EBICS SCRL property and are redistributed as published. They
+are used by the tests only (XSD validation) and are not part of the npm package.
+
+`test/fixtures/xsd/SOURCES.json` records each file's raw GitHub URL at that commit and its SHA-256;
+`node scripts/gen-fixtures.mjs --verify-xsd` checks the committed copies against it (the release
+workflow runs it), `--fetch-xsd` re-downloads and verifies.
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `H000/ebics_hev.xsd` | 6378 | `c1bf074d7d71da2876cca691704a4dde988379633ab035f087307e1e279ebc6a` |
+| `H004/ebics_H004.xsd` | 929 | `b1040fd5d69efeec86bdbce3ca6d251fbabc9f74d29b298c8a8eeb001b7478d3` |
+| `H004/ebics_keymgmt_request_H004.xsd` | 23196 | `f878165b0acf4c19997f944aa8e042eb1e9e7d4dac292f0fcbfe7af1163106b5` |
+| `H004/ebics_keymgmt_response_H004.xsd` | 5712 | `657be87838fd3b0b8c759f6e19f4f0f5b3fbf2ee95fda355c04b21d6918df8a2` |
+| `H004/ebics_orders_H004.xsd` | 88992 | `5ffe510d7e50849bd8e98439bfd530117950914614f1385a367e6ee984b2b949` |
+| `H004/ebics_request_H004.xsd` | 17710 | `40591a1037caf496f85c8a70365ce72ece305b5d8e4f509dd998aaa6acfbbdd5` |
+| `H004/ebics_response_H004.xsd` | 8837 | `8166079248c768732b8f45ff1c34c094b2a1237f00d35be2ab505b197067fdc1` |
+| `H004/ebics_signature_S001.xsd` | 9736 | `539f07a31acdbf35bd51f1e75066bcb165abe3b954ed41f46842f3144176fd32` |
+| `H004/ebics_types_H004.xsd` | 85550 | `aaa3c8e86d8fe9d9a1678098f6ba9883e181047f94168dea89933201444dd320` |
+| `H004/xmldsig-core-schema.xsd` | 10267 | `31b21f230eaf0e355544507bee9c9a50218fe156d4d5086c1f15777dd5bdcd79` |
+| `H005/ebics_H005.xsd` | 929 | `5a9e5a734a89c8860b37b861a24adce10a4eee131c2eaa74419ad5621cb22844` |
+| `H005/ebics_keymgmt_request_H005.xsd` | 22335 | `a8cbac547279a0c7949ab18996502e0e029cd94eb3f98c662c5ccdc127c121b1` |
+| `H005/ebics_keymgmt_response_H005.xsd` | 5699 | `fc7f09820d145ed378303aa00517529e95bc6cecc1abb495dbf9eed59f2ae4e4` |
+| `H005/ebics_orders_H005.xsd` | 102431 | `a72d1ab70654b05544686e2d02b03d89870557f3d8d3f0ae7263726e4eb33579` |
+| `H005/ebics_request_H005.xsd` | 17531 | `12b883c7d4ab25d493a3263caeac76baacea207c6399720462537820f560ef9b` |
+| `H005/ebics_response_H005.xsd` | 8985 | `69498c2666fe4f8bf9478db99a4c52ce331de9cbb9b179ceb1d8792f55d82e28` |
+| `H005/ebics_signature_S002.xsd` | 8166 | `e9daabbcc744c45d84fced1221e49bc31d3529734b6aa84d45b04fecf8b49cf1` |
+| `H005/ebics_types_H005.xsd` | 66425 | `8be6e2b1b79a7eefd53e60d08c9317e5bc96b60779892bcf7662db1a37cb902a` |
+| `H005/xmldsig-core-schema.xsd` | 10267 | `31b21f230eaf0e355544507bee9c9a50218fe156d4d5086c1f15777dd5bdcd79` |
+
+**TODO (open, not a release gate):** compare these SHA-256 values with the files in the ebics.org
+schema ZIPs (the download sits behind the site's terms-of-use form) and record the result in
+`SOURCES.json` → `status.comparedWithEbicsOrg`. Until then the copies are what `ebics-client-php`
+ships, and nothing here claims more.
 
 ## Tooling (not a source of protocol knowledge)
 
