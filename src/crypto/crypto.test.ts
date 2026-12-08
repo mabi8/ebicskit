@@ -7,7 +7,7 @@
  *   the PHP side of "library signs → PHP verifies" runs in `npm run test:ebics-oracle`;
  * - E002 cross-decrypted: the library unwraps PHP's wraps, node unwraps the library's wraps, and
  *   the symmetric part is byte-equal to PHP for the fixed transaction key;
- * - the RSA unpadding rejects 12 malformed blocks, all with the same error;
+ * - the RSA unpadding rejects 13 malformed blocks, all with the same error;
  * - no JS bignum and no private exponent outside node:crypto (a source scan of src/crypto).
  *
  * Vectors are read as JSON from test/vectors/; the test keys are derived from their seeds by
@@ -404,7 +404,7 @@ describe("E002 — cross-decrypted", () => {
     expect(() => c.encryptTransactionKey(p, new Uint8Array(32))).toThrow();
   });
 
-  describe("RSA unpadding rejects 12 malformed blocks, every one with the same VerificationError", () => {
+  describe("RSA unpadding rejects 13 malformed blocks, every one with the same VerificationError", () => {
     const k = (): KeyObject => priv("rsa-2048-c");
     const K = 256;
     const tk = Buffer.alloc(TRANSACTION_KEY_BYTES, 0x5a);
@@ -422,6 +422,9 @@ describe("E002 — cross-decrypted", () => {
       ["no zero separator", () => raw(em([Buffer.from([0, 2]), ps(K - 2)]))],
       ["only 7 padding bytes (separator early, long payload)", () => raw(em([Buffer.from([0, 2]), ps(7), Buffer.from([0]), Buffer.alloc(K - 10, 0x11)]))],
       ["zero padding byte inside PS (separator early → 17-byte key)", () => raw(em([Buffer.from([0, 2]), ps(K - 20), Buffer.from([0]), Buffer.from([0x11]), tk]))],
+      // The only case the separator check cannot catch: PS keeps its length, the separator stays at
+      // k − 17, but one PS byte is 0x00. Only the "PS bytes are non-zero" rule rejects it.
+      ["zero padding byte inside PS (separator still at k − 17)", () => raw(em([Buffer.from([0, 2]), ps(100), Buffer.from([0]), ps(K - 120), Buffer.from([0]), tk]))],
       ["payload 15 bytes", () => raw(em([Buffer.from([0, 2]), ps(K - 18), Buffer.from([0]), tk.subarray(1)]))],
       ["payload 17 bytes", () => raw(em([Buffer.from([0, 2]), ps(K - 20), Buffer.from([0]), Buffer.concat([tk, Buffer.from([1])])]))],
       ["payload 0 bytes (separator last)", () => raw(em([Buffer.from([0, 2]), ps(K - 3), Buffer.from([0])]))],
@@ -429,7 +432,7 @@ describe("E002 — cross-decrypted", () => {
       ["ciphertext not below the modulus", () => Buffer.alloc(K, 0xff)],
       ["empty ciphertext", () => new Uint8Array(0)],
     ];
-    test("there are 12", () => expect(malformed).toHaveLength(12));
+    test("there are 13", () => expect(malformed).toHaveLength(13));
     let firstMessage: string | undefined;
     test.each(malformed)("%s", (_name, make) => {
       let err: unknown;
