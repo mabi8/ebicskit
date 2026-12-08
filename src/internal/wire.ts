@@ -61,7 +61,7 @@ let unpacker: Unpacker | undefined;
 let clientDeps: ClientDeps | undefined;
 
 /** The library's version: the default `Product` is `ebicskit <version>`. Equal to `package.json`'s. */
-export const LIBRARY_VERSION = "0.0.0";
+export const LIBRARY_VERSION = "0.1.0";
 
 /** The real crypto package (A), built once on first use. */
 export function realCrypto(): Crypto {
