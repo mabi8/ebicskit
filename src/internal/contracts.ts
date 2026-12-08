@@ -1,0 +1,946 @@
+/**
+ * Interfaces between the library's packages. **Internal: not exported from the package.**
+ *
+ * The rule that makes parallel work possible: no package imports another package's module.
+ * Every package exports one factory whose type is declared here (`Create…`), takes its
+ * collaborators through the interfaces here, and is wired to the real objects only in
+ * `src/internal/wire.ts` (owned by the integration step). A package may import from:
+ *
+ * - `src/types.ts`, `src/errors.ts`, `src/profiles/schema.ts` (public contracts),
+ * - this file,
+ * - Node built-ins and its own declared runtime dependency, if any.
+ *
+ * Owners (plan § 12.1): A crypto · B xml · C keys · E mock bank · F profiles · G letter ·
+ * J request h005 · K response h005 · L key-management + admin orders · M transport ·
+ * O transaction · P h004 · Q client. Changing this file is a contracts change: it goes through
+ * the integration step and every affected owner is told.
+ *
+ * Conventions used throughout:
+ *
+ * - Bytes are `Uint8Array` (a `Buffer` is one). Hashes are raw bytes here; the public API turns
+ *   them into lower-case hex.
+ * - RSA keys are `node:crypto` `KeyObject`s. No package handles a private exponent outside
+ *   `node:crypto` (no JS bignum arithmetic on private keys).
+ * - Functions that read data from the bank throw {@link VerificationError} (or a bank error from
+ *   `errors.ts`) — never a bare `Error` — when that data is bad. A bare `Error` means a bug.
+ *
+ * @packageDocumentation
+ */
+
+import type { KeyObject } from "node:crypto";
+import type { Profile, QuirkName, KeyManagementForm, LetterHashForm } from "../profiles/schema.js";
+import type {
+  AdminDownloadOrder,
+  BankKeyHashes,
+  BankKeysStatus,
+  ClientEvent,
+  ClientOptions,
+  Clock,
+  ContainerType,
+  CreateKeyringOptions,
+  DownloadedFile,
+  EbicsClient,
+  EbicskitApi,
+  FileMember,
+  GenerateKeysOptions,
+  HostConfig,
+  HpdInfo,
+  HaaInfo,
+  HtdInfo,
+  ImportKeyringOptions,
+  IsoDate,
+  KeyInfo,
+  Keyring,
+  KeyringBinding,
+  KeyVersion,
+  Letter,
+  LetterLanguage,
+  OpenKeyringOptions,
+  OrderSpec,
+  ProductInfo,
+  ProtocolVersion,
+  Rng,
+  SignatureClass,
+  SubscriberConfig,
+  SubscriberKeyRole,
+  SupportedVersion,
+  TransactionPhase,
+  Transport,
+  UnpackLimits,
+  UploadResult,
+  UploadSpec,
+  BankKeyRole,
+  CertificateSubject,
+  HttpsTransportOptions,
+} from "../types.js";
+import type { VerificationError } from "../errors.js";
+
+export type { Transport, Rng, Clock };
+
+// =============================================================================================
+// Shared constants and helpers (runtime, owned by P0)
+// =============================================================================================
+
+/** XML namespaces used by EBICS. */
+export const NS = Object.freeze({
+  /** EBICS 3.0 */
+  H005: "urn:org:ebics:H005",
+  /** EBICS 2.5 */
+  H004: "urn:org:ebics:H004",
+  /** HEV (version query), protocol independent */
+  H000: "http://www.ebics.org/H000",
+  /** EBICS 3.0 user signature data */
+  S002: "http://www.ebics.org/S002",
+  /** EBICS 2.5 user signature data */
+  S001: "http://www.ebics.org/S001",
+  /** XML-DSig */
+  DS: "http://www.w3.org/2000/09/xmldsig#",
+  /** The XML namespace (`xml:` prefix). */
+  XML: "http://www.w3.org/XML/1998/namespace",
+  /** Namespace declarations (`xmlns`). */
+  XMLNS: "http://www.w3.org/2000/xmlns/",
+});
+
+/** Algorithm URIs EBICS uses in `AuthSignature` (X002). */
+export const ALGORITHMS = Object.freeze({
+  c14n: "http://www.w3.org/TR/2001/REC-xml-c14n-20010315",
+  rsaSha256: "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256",
+  sha256: "http://www.w3.org/2001/04/xmlenc#sha256",
+  /** The reference URI of the authenticated content. */
+  authenticateRef: "#xpointer(//*[@authenticate='true'])",
+});
+
+/** Length of the AES transaction key in bytes (AES-128). */
+export const TRANSACTION_KEY_BYTES = 16;
+/** Length of a request nonce in bytes (rendered as 32 hex characters). */
+export const NONCE_BYTES = 16;
+/** Maximum size of one order-data segment, in bytes of base64 text, as EBICS fixes it (1 MB). */
+export const MAX_SEGMENT_BYTES = 1024 * 1024;
+
+/**
+ * Thrown by every P0 stub. Integration fails loudly if a stub is still wired. Not part of the
+ * public error taxonomy: reaching it is a build error, never a runtime condition.
+ */
+export class NotImplementedError extends Error {
+  constructor(pkg: string, what: string) {
+    super(`not implemented yet: ${what} (package ${pkg})`);
+    this.name = "NotImplementedError";
+  }
+}
+
+/** Throws a {@link NotImplementedError}. For stubs only. */
+export function notImplemented(pkg: string, what: string): never {
+  throw new NotImplementedError(pkg, what);
+}
+
+/**
+ * A short, stable, non-secret label for an order, used in events and error context:
+ * `"BTD EOP/DE/camt.053"` style for BTFs, the order type for H004, the admin type otherwise.
+ * Key-management orders are labelled by name (`"INI"`, `"HPB"`, `"HEV"`).
+ */
+export function orderLabel(order: TransactionOrder | KeyManagementOrderName, direction?: "download" | "upload"): string {
+  if (typeof order === "string") return order;
+  switch (order.kind) {
+    case "admin":
+      return order.type;
+    case "orderType":
+      return order.orderType;
+    case "btf": {
+      const parts = [order.service, order.scope ?? "", order.option ?? "", order.msgName];
+      const prefix = direction === "upload" ? "BTU" : direction === "download" ? "BTD" : "BTF";
+      return `${prefix} ${parts.join("/")}${order.container ? ` [${order.container}]` : ""}`;
+    }
+  }
+}
+
+// =============================================================================================
+// A — crypto (src/crypto/**)
+// =============================================================================================
+
+/** An RSA key pair as `node:crypto` objects. */
+export interface RsaKeyPair {
+  readonly privateKey: KeyObject;
+  readonly publicKey: KeyObject;
+}
+
+/** The public components of an RSA key, big-endian, without leading zero bytes. */
+export interface RsaPublicComponents {
+  readonly modulus: Uint8Array;
+  readonly exponent: Uint8Array;
+}
+
+/**
+ * The cryptographic primitives. Pure functions of their inputs except where randomness is
+ * explicit; every random value comes from the injected {@link Rng} (so tests can fix it), except
+ * the PSS salt and the PKCS#1 v1.5 encryption padding, which `node:crypto` draws itself.
+ */
+export interface Crypto {
+  /** Generates an RSA key pair, public exponent 65537. `bits` 2048–4096. */
+  generateRsaKeyPair(bits: number): Promise<RsaKeyPair>;
+
+  /**
+   * A006 user signature: RSASSA-PSS, SHA-256, MGF1-SHA-256, salt length 32, over `message`
+   * (hashed inside). Any modulus size node supports.
+   */
+  signA006(privateKey: KeyObject, message: Uint8Array): Uint8Array;
+  /** Verifies an A006 signature. Returns `false` for any failure, never throws on bad input. */
+  verifyA006(publicKey: KeyObject, message: Uint8Array, signature: Uint8Array): boolean;
+
+  /** X002 authentication signature: RSASSA-PKCS1-v1_5, SHA-256, over `data` (hashed inside). */
+  signX002(privateKey: KeyObject, data: Uint8Array): Uint8Array;
+  /** Verifies an X002 signature. Returns `false` for any failure, never throws on bad input. */
+  verifyX002(publicKey: KeyObject, data: Uint8Array, signature: Uint8Array): boolean;
+
+  /** E002, RSA part: encrypts the 16-byte transaction key with RSAES-PKCS1-v1_5. */
+  encryptTransactionKey(publicKey: KeyObject, transactionKey: Uint8Array): Uint8Array;
+  /**
+   * E002, RSA part: decrypts with `RSA_NO_PADDING` and removes PKCS#1 v1.5 type-2 padding
+   * strictly (leading 0x00 0x02, ≥ 8 non-zero padding bytes, a 0x00 separator, exactly
+   * {@link TRANSACTION_KEY_BYTES} bytes left). Any deviation: {@link VerificationError}
+   * `decryption_failed`, with one message for every case.
+   */
+  decryptTransactionKey(privateKey: KeyObject, encrypted: Uint8Array): Uint8Array;
+
+  /** E002, symmetric part: AES-128-CBC, zero IV, EBICS padding, over already compressed data. */
+  encryptOrderData(transactionKey: Uint8Array, plaintext: Uint8Array): Uint8Array;
+  /** Reverse of {@link Crypto.encryptOrderData}; bad length or padding: `VerificationError` `decryption_failed`. */
+  decryptOrderData(transactionKey: Uint8Array, ciphertext: Uint8Array): Uint8Array;
+
+  /** zlib (RFC 1950) compression as EBICS order data uses it. */
+  deflate(data: Uint8Array): Uint8Array;
+  /** zlib decompression; output beyond `maxBytes` or corrupt input: `VerificationError` `decompression_failed`. */
+  inflate(data: Uint8Array, maxBytes: number): Uint8Array;
+
+  /** SHA-256. */
+  sha256(data: Uint8Array): Uint8Array;
+  /**
+   * The EBICS public-key hash: SHA-256 over the ASCII text `"<exponent hex> <modulus hex>"`,
+   * lower-case hex without leading zeros, as EBICS defines it for key hashes.
+   */
+  publicKeyHash(publicKey: KeyObject): Uint8Array;
+  /** SHA-256 over the DER of an X.509 certificate. */
+  certificateHash(certificateDer: Uint8Array): Uint8Array;
+
+  /** Modulus and exponent of an RSA public key. */
+  publicComponents(publicKey: KeyObject): RsaPublicComponents;
+  /** An RSA public key from modulus and exponent (as read from an `RSAKeyValue`). */
+  publicKeyFromComponents(components: RsaPublicComponents): KeyObject;
+  /** Modulus length in bits. */
+  modulusBits(key: KeyObject): number;
+}
+
+/** Factory of package A. */
+export type CreateCrypto = (deps: { readonly rng: Rng }) => Crypto;
+
+// =============================================================================================
+// B — XML (src/xml/**)
+// =============================================================================================
+
+/** A namespace declaration on an element (`xmlns` / `xmlns:p`). */
+export interface XmlNamespaceDeclaration {
+  /** The prefix, or `null` for the default namespace. */
+  readonly prefix: string | null;
+  /** The URI; `""` un-declares the default namespace. */
+  readonly uri: string;
+}
+
+/** An attribute (namespace declarations are not attributes here). */
+export interface XmlAttribute {
+  readonly prefix: string | null;
+  readonly localName: string;
+  /** Resolved namespace URI, or `null` for an unprefixed attribute. */
+  readonly namespaceUri: string | null;
+  /** The value, entity references resolved. */
+  readonly value: string;
+}
+
+/** An element. Immutable; builders make new trees. */
+export interface XmlElement {
+  readonly type: "element";
+  readonly prefix: string | null;
+  readonly localName: string;
+  /** Resolved namespace URI, or `null` for none. */
+  readonly namespaceUri: string | null;
+  /** Attributes in document order. */
+  readonly attributes: readonly XmlAttribute[];
+  /** Namespace declarations made on this element, in document order. */
+  readonly namespaces: readonly XmlNamespaceDeclaration[];
+  /** Child nodes in document order. */
+  readonly children: readonly XmlNode[];
+}
+
+/** Character data. CDATA sections are read as text. */
+export interface XmlText {
+  readonly type: "text";
+  readonly value: string;
+}
+
+/** A comment. */
+export interface XmlComment {
+  readonly type: "comment";
+  readonly value: string;
+}
+
+/** A processing instruction (not the XML declaration, which is not a node). */
+export interface XmlProcessingInstruction {
+  readonly type: "pi";
+  readonly target: string;
+  readonly data: string;
+}
+
+/** Any node below the document. */
+export type XmlNode = XmlElement | XmlText | XmlComment | XmlProcessingInstruction;
+
+/** A parsed document. `root` is the one element among `children`. */
+export interface XmlDocument {
+  readonly type: "document";
+  readonly children: readonly XmlNode[];
+  readonly root: XmlElement;
+}
+
+/** Parser limits. Exceeding one is a {@link XmlSyntaxError}. */
+export interface XmlParseOptions {
+  /** Maximum input size in bytes. Default 128 MiB. */
+  readonly maxBytes?: number;
+  /** Maximum element nesting depth. Default 64. */
+  readonly maxDepth?: number;
+}
+
+/**
+ * Thrown by {@link XmlCodec.parse} for input that is not well-formed, uses a DOCTYPE / entity
+ * declaration (always refused: no XXE, no entity expansion), or exceeds a limit. Readers of bank
+ * data turn it into a `VerificationError`.
+ */
+export class XmlSyntaxError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "XmlSyntaxError";
+  }
+}
+
+/** Options of {@link XmlCodec.canonicalize}. */
+export interface C14nOptions {
+  /**
+   * Canonicalise only the subtrees whose root element matches, in document order, concatenated —
+   * the node-set of an XPath like `//*[@authenticate='true']`. Each subtree is rendered as
+   * inclusive C14N renders an element in its document context (in-scope namespaces and `xml:*`
+   * attributes of ancestors included). Default: the whole document.
+   */
+  readonly subtrees?: (element: XmlElement, ancestors: readonly XmlElement[]) => boolean;
+}
+
+/** How to create an element with {@link XmlCodec.element}. */
+export interface XmlElementInit {
+  /** Namespace URI of the element. */
+  readonly namespaceUri?: string | null;
+  /** Attributes as name → value; names may be prefixed (`"ds:Algorithm"` is not used by EBICS). */
+  readonly attributes?: Readonly<Record<string, string>>;
+  /** Namespace declarations to put on this element. */
+  readonly namespaces?: readonly XmlNamespaceDeclaration[];
+  /** Children; strings become text nodes. `undefined` / `null` / `false` entries are skipped. */
+  readonly children?: readonly (XmlNode | string | null | undefined | false)[];
+}
+
+/** XML parsing, serialisation, inclusive C14N 1.0, and small tree helpers. */
+export interface XmlCodec {
+  /** Parses UTF-8 bytes or a string. Refuses DOCTYPE and entity declarations. */
+  parse(input: Uint8Array | string, options?: XmlParseOptions): XmlDocument;
+  /**
+   * Serialises as UTF-8. With `declaration` (default true for documents) starts with
+   * `<?xml version="1.0" encoding="UTF-8"?>`. Text and attribute values escaped as C14N does.
+   */
+  serialize(node: XmlDocument | XmlElement, options?: { readonly declaration?: boolean }): Uint8Array;
+  /** Canonical XML 1.0 (inclusive, without comments), UTF-8. */
+  canonicalize(document: XmlDocument, options?: C14nOptions): Uint8Array;
+  /** Makes a document from a root element. */
+  document(root: XmlElement): XmlDocument;
+  /** Makes an element. `qname` may be prefixed (`"ds:SignedInfo"`). */
+  element(qname: string, init?: XmlElementInit): XmlElement;
+  /** Returns a copy of `element` with `child` appended (or inserted at `index`). */
+  withChild(element: XmlElement, child: XmlNode, index?: number): XmlElement;
+  /** First child element with this namespace and local name, or `null`. */
+  child(element: XmlElement, namespaceUri: string | null, localName: string): XmlElement | null;
+  /** All child elements with this namespace and local name. */
+  children(element: XmlElement, namespaceUri: string | null, localName: string): XmlElement[];
+  /** Follows a path of local names in one namespace; `null` if any step is missing. */
+  path(element: XmlElement, namespaceUri: string | null, localNames: readonly string[]): XmlElement | null;
+  /** Concatenated text content of an element (descendants included). */
+  text(element: XmlElement): string;
+  /** An attribute value by namespace and local name, or `null`. */
+  attribute(element: XmlElement, namespaceUri: string | null, localName: string): string | null;
+}
+
+/** Factory of package B. */
+export type CreateXmlCodec = () => XmlCodec;
+
+// =============================================================================================
+// C — keys (src/keys/**)
+// =============================================================================================
+
+/** One of the subscriber's keys, in memory. */
+export interface SubscriberKeyRecord {
+  readonly version: KeyVersion;
+  readonly privateKey: KeyObject;
+  readonly publicKey: KeyObject;
+  /** DER of its X.509 certificate, or `null`. */
+  readonly certificate: Uint8Array | null;
+}
+
+/** One of the bank's keys, in memory. */
+export interface BankKeyRecord {
+  readonly version: "X002" | "E002";
+  readonly publicKey: KeyObject;
+  /** DER of its X.509 certificate, or `null`. */
+  readonly certificate: Uint8Array | null;
+}
+
+/** The subscriber's three keys together. */
+export interface SubscriberKeySet {
+  readonly signature: SubscriberKeyRecord;
+  readonly authentication: SubscriberKeyRecord;
+  readonly encryption: SubscriberKeyRecord;
+}
+
+/** The bank's two keys together. */
+export interface BankKeySet {
+  readonly authentication: BankKeyRecord;
+  readonly encryption: BankKeyRecord;
+}
+
+/**
+ * Access to an open keyring for the library's own packages. Every mutating method changes the
+ * in-memory keyring only; persisting is the client's job (it seals and calls `onKeyringChange`
+ * right after, and awaits it). Every method enforces its own precondition and throws the
+ * `ClientError` named in its doc — the client does not have to check first.
+ */
+export interface KeyringInternals {
+  /** The subscriber binding, or `null`. */
+  binding(): KeyringBinding | null;
+  /** Binds the keyring; same binding again is a no-op; a different one throws `keyring_binding_mismatch`. */
+  bind(binding: KeyringBinding): void;
+  /** The subscriber's keys, or `null` when not (yet) generated / imported. */
+  subscriberKeys(): SubscriberKeySet | null;
+  /** Stores newly generated keys. Throws `keys_exist` if subscriber keys are present. */
+  setSubscriberKeys(keys: SubscriberKeySet): void;
+  /** Records INI as accepted at `at`. */
+  markIniSent(at: Date): void;
+  /** Records HIA as accepted at `at`. */
+  markHiaSent(at: Date): void;
+  /** When INI / HIA were accepted. */
+  initialisation(): { readonly iniSentAt: Date | null; readonly hiaSentAt: Date | null };
+  /** Status of the bank keys. */
+  bankKeysStatus(): BankKeysStatus;
+  /**
+   * The bank keys **only if activated**; otherwise throws `bank_keys_not_activated`. This is the
+   * only way protocol code reaches a bank key, so nothing can verify against a pending key.
+   */
+  activatedBankKeys(): BankKeySet;
+  /** The pending bank keys, or `null`. For display and activation only. */
+  pendingBankKeys(): BankKeySet | null;
+  /**
+   * Stores keys from HPB as pending, replacing pending ones. If activated keys exist and these
+   * differ, the activated ones are dropped and the status becomes `"pending"`; if they are equal,
+   * nothing changes.
+   */
+  setPendingBankKeys(keys: BankKeySet, fetchedAt: Date): void;
+  /**
+   * Activates the pending keys iff `typed` matches their hashes in `form` (case, spaces and colons
+   * ignored). Throws `bank_keys_not_pending` or `bank_key_hash_mismatch`; changes nothing then.
+   */
+  activateBankKeys(typed: BankKeyHashes, form: LetterHashForm, at: Date): void;
+  /** Public facts about a key (for `KeyringState` and the letter). */
+  keyInfo(key: SubscriberKeyRecord | BankKeyRecord): KeyInfo;
+  /** Seals with the keyring's passphrase-derived key. */
+  seal(): Promise<Uint8Array>;
+}
+
+/** The symbol under which a keyring made by package C carries its internals. */
+export const KEYRING_INTERNALS: unique symbol = Symbol.for("ebicskit.keyring.internals");
+
+/** A keyring as package C makes it: the public {@link Keyring} plus internals behind a symbol. */
+export interface InternalKeyring extends Keyring {
+  readonly [KEYRING_INTERNALS]: KeyringInternals;
+}
+
+/** `true` if `keyring` was made by this library's key store. */
+export function isInternalKeyring(keyring: Keyring): keyring is InternalKeyring {
+  return typeof keyring === "object" && keyring !== null && KEYRING_INTERNALS in keyring;
+}
+
+/** Options of {@link KeyStore.generateSubscriberKeys}, defaults resolved by the client. */
+export interface ResolvedGenerateOptions {
+  readonly bits: number;
+  readonly certificates: boolean;
+  readonly subject: CertificateSubject;
+  readonly validityDays: number;
+}
+
+/**
+ * Keyring creation, sealing format and key material handling.
+ *
+ * Sealed format (owned by C, versioned): AES-256-GCM, key from scrypt over the passphrase with a
+ * random salt; the header carries format version and KDF parameters; the GCM tag authenticates
+ * header and content. A wrong passphrase and a tampered blob both throw `keyring_unlock_failed`.
+ */
+export interface KeyStore {
+  createKeyring(options: CreateKeyringOptions): Promise<InternalKeyring>;
+  openKeyring(sealed: Uint8Array, options: OpenKeyringOptions): Promise<InternalKeyring>;
+  importKeyring(options: ImportKeyringOptions): Promise<InternalKeyring>;
+  /** Generates A006 / X002 / E002 keys and, if asked, self-signed certificates with the right key usage. */
+  generateSubscriberKeys(options: ResolvedGenerateOptions): Promise<SubscriberKeySet>;
+  /** Parses an X.509 certificate (DER) and returns its RSA public key; throws `VerificationError` `order_data_invalid` if unusable. */
+  publicKeyFromCertificate(certificateDer: Uint8Array): KeyObject;
+}
+
+/** Factory of package C. */
+export type CreateKeyStore = (deps: { readonly crypto: Crypto; readonly rng: Rng; readonly clock: Clock }) => KeyStore;
+
+// =============================================================================================
+// L — key-management and admin orders (src/orders/keymgmt.ts, src/orders/admin.ts)
+// =============================================================================================
+
+/** The key-management orders this library sends. H3K, HCS, HCA, PUB, SPR are out of scope. */
+export type KeyManagementOrderName = "HEV" | "INI" | "HIA" | "HPB";
+
+/** Input for INI / HIA order data. */
+export interface KeyOrderDataInput {
+  readonly protocol: ProtocolVersion;
+  /** How keys are presented (profile `keyManagement[protocol]`). */
+  readonly form: KeyManagementForm;
+  readonly partnerId: string;
+  readonly userId: string;
+  readonly timestamp: Date;
+}
+
+/** The bank's keys as HPB order data presents them. */
+export interface HpbKeys {
+  readonly authentication: { readonly publicKey: KeyObject; readonly certificate: Uint8Array | null; readonly version: string };
+  readonly encryption: { readonly publicKey: KeyObject; readonly certificate: Uint8Array | null; readonly version: string };
+}
+
+/**
+ * Order data of the key-management orders (the XML inside the order data, not the request
+ * envelope) and the HEV exchange, which has no envelope of its own.
+ */
+export interface KeyManagementOrders {
+  /** The HEV request document for a host. */
+  hevRequest(hostId: string): Uint8Array;
+  /** Reads an HEV response; bad input: `VerificationError` `order_data_invalid` / `not_ebics_response`. */
+  parseHevResponse(body: Uint8Array): readonly SupportedVersion[];
+  /** INI order data: `SignaturePubKeyOrderData` for the A006 key. Uncompressed XML. */
+  iniOrderData(input: KeyOrderDataInput, signatureKey: SubscriberKeyRecord): Uint8Array;
+  /** HIA order data: `HIARequestOrderData` for the X002 and E002 keys. Uncompressed XML. */
+  hiaOrderData(
+    input: KeyOrderDataInput,
+    keys: { readonly authentication: SubscriberKeyRecord; readonly encryption: SubscriberKeyRecord },
+  ): Uint8Array;
+  /** Reads HPB order data (decrypted, decompressed): certificate form and `RSAKeyValue` form. */
+  parseHpbOrderData(protocol: ProtocolVersion, data: Uint8Array): HpbKeys;
+}
+
+/** Factory of package L (key management). */
+export type CreateKeyManagementOrders = (deps: {
+  readonly crypto: Crypto;
+  readonly xml: XmlCodec;
+  readonly keys: Pick<KeyStore, "publicKeyFromCertificate">;
+}) => KeyManagementOrders;
+
+/**
+ * Every administrative order the internal table knows. The public subset is
+ * {@link AdminDownloadOrder}. A later VEU read order (HVU, HVZ, HVD, HVT) would be added here,
+ * behind its own public type — nothing in this version.
+ */
+export type AdminOrderType = AdminDownloadOrder;
+
+/** What each admin order's data parses to. `HAC` is returned raw (ISO 20022, not parsed). */
+export interface AdminOrderResults {
+  readonly HAA: HaaInfo;
+  readonly HTD: HtdInfo;
+  readonly HKD: HtdInfo;
+  readonly HPD: HpdInfo;
+  readonly HAC: null;
+}
+
+/** One row of the admin-order table. */
+export interface AdminOrderEntry<T extends AdminOrderType = AdminOrderType> {
+  readonly type: T;
+  readonly direction: "download";
+  /** Reads the order data (decrypted, decompressed). Bad input: `VerificationError` `order_data_invalid`. */
+  parse(protocol: ProtocolVersion, data: Uint8Array): AdminOrderResults[T];
+}
+
+/** The generic admin-order table (plan § 7.1: one `adminOrder(type, …)`, entries in a table). */
+export interface AdminOrders {
+  /** All entries. */
+  readonly entries: readonly AdminOrderEntry[];
+  /** One entry by type. */
+  get<T extends AdminOrderType>(type: T): AdminOrderEntry<T>;
+}
+
+/** Factory of package L (admin orders). */
+export type CreateAdminOrders = (deps: { readonly xml: XmlCodec }) => AdminOrders;
+
+// =============================================================================================
+// J / P — requests (src/protocol/h005/request.ts, user-signature.ts; src/protocol/h004/**)
+// =============================================================================================
+
+/**
+ * What a transaction is about: a business order (BTF / order type) or an admin order.
+ * The protocol builder refuses a spec of the other protocol (`ClientError` `spec_protocol_mismatch`).
+ */
+export type TransactionOrder = OrderSpec;
+
+/** Values every request header needs. Built by the transaction runner. */
+export interface RequestContext {
+  readonly hostId: string;
+  readonly partnerId: string;
+  readonly userId: string;
+  readonly systemId?: string;
+  readonly product: ProductInfo;
+  /** {@link NONCE_BYTES} random bytes; rendered upper-case hex. */
+  readonly nonce: Uint8Array;
+  /** Request timestamp; rendered in UTC with milliseconds and `Z`. */
+  readonly timestamp: Date;
+  /** The subscriber's X002 key that signs `AuthSignature`. Absent only for unsigned key-management requests. */
+  readonly authenticationKey?: SubscriberKeyRecord;
+  /** The activated bank keys (for `BankPubKeyDigests`). Absent for key-management requests. */
+  readonly bankKeys?: BankKeySet;
+}
+
+/** Initialisation of a download transaction. */
+export interface DownloadInitParams {
+  readonly order: TransactionOrder;
+  /** Inclusive date range; both or none. */
+  readonly range?: { readonly from: IsoDate; readonly to: IsoDate };
+}
+
+/** Initialisation of an upload transaction. Order data already compressed, encrypted, segmented. */
+export interface UploadInitParams {
+  readonly order: UploadSpec;
+  /** The user signature data, compressed and encrypted with the same transaction key. */
+  readonly encryptedUserSignature: Uint8Array;
+  /** The transaction key encrypted for the bank's E002 key. */
+  readonly encryptedTransactionKey: Uint8Array;
+  /** Total number of order-data segments. */
+  readonly numSegments: number;
+  /** H005: SHA-256 of the (uncompressed, unencrypted) order data, for `DataDigest`. Ignored by H004. */
+  readonly dataDigest: Uint8Array;
+  /** H005: `BTUOrderParams@fileName`. Ignored by H004. */
+  readonly fileName?: string;
+}
+
+/** A transfer request (download: ask for a segment; upload: send one). */
+export interface TransferParams {
+  readonly transactionId: string;
+  readonly segmentNumber: number;
+  readonly lastSegment: boolean;
+  /** Upload only: the segment's bytes (a slice of the encrypted order data; base64-encoded by the builder). */
+  readonly segment?: Uint8Array;
+}
+
+/**
+ * Builds complete, signed request documents for one protocol. Every method returns the final
+ * UTF-8 bytes to post. Authenticated requests carry `AuthSignature` (X002 over the inclusive C14N
+ * of every element with `authenticate="true"`).
+ */
+export interface RequestBuilder {
+  readonly protocol: ProtocolVersion;
+  /** `ebicsUnsecuredRequest` for INI / HIA, order data compressed + base64 inside. Unsigned. */
+  keyManagement(ctx: RequestContext, order: "INI" | "HIA", orderData: Uint8Array): Uint8Array;
+  /** `ebicsNoPubKeyDigestsRequest` for HPB, signed with the subscriber's X002 key. */
+  hpb(ctx: RequestContext): Uint8Array;
+  /** Download initialisation (BTD / admin order / H004 order type). */
+  downloadInit(ctx: RequestContext, params: DownloadInitParams): Uint8Array;
+  /** Upload initialisation (BTU / H004 order type). */
+  uploadInit(ctx: RequestContext, params: UploadInitParams): Uint8Array;
+  /** Transfer phase request. */
+  transfer(ctx: RequestContext, direction: "download" | "upload", params: TransferParams): Uint8Array;
+  /** Receipt request: positive (`ReceiptCode` 0) or negative (1). */
+  receipt(ctx: RequestContext, transactionId: string, positive: boolean): Uint8Array;
+}
+
+/** Factory of packages J (H005) and P (H004). */
+export type CreateRequestBuilder = (deps: { readonly crypto: Crypto; readonly xml: XmlCodec }) => RequestBuilder;
+
+/** Input of {@link UserSignatureBuilder.build}. */
+export interface UserSignatureInput {
+  /** The order data exactly as it will be uploaded (before compression). */
+  readonly orderData: Uint8Array;
+  /** The subscriber's A006 key. */
+  readonly signatureKey: SubscriberKeyRecord;
+  readonly partnerId: string;
+  readonly userId: string;
+  /**
+   * The signature class. Only `"transport"` exists; the builder must not emit anything that
+   * could be read as a bank-technical (E / A / B) signature. Room for VEU: widen
+   * {@link SignatureClass} and handle the new values here.
+   */
+  readonly signatureClass: SignatureClass;
+}
+
+/** Builds `UserSignatureData` (S002 for H005, S001 for H004): uncompressed, unencrypted XML. */
+export interface UserSignatureBuilder {
+  readonly protocol: ProtocolVersion;
+  build(input: UserSignatureInput): Uint8Array;
+}
+
+/** Factory of the user-signature builders (J for H005, P for H004). */
+export type CreateUserSignatureBuilder = (deps: { readonly crypto: Crypto; readonly xml: XmlCodec }) => UserSignatureBuilder;
+
+// =============================================================================================
+// K / P — responses (src/protocol/h005/response.ts; src/protocol/h004/**)
+// =============================================================================================
+
+/** A return code with its text. */
+export interface ReturnInfo {
+  /** Six digits. */
+  readonly code: string;
+  /** `ReportText`, trimmed. */
+  readonly text: string;
+}
+
+/** What the caller expects of a response; anything else is a `VerificationError`. */
+export interface ResponseExpectation {
+  /** The phase of the request this answers. */
+  readonly phase: Exclude<TransactionPhase, "local" | "key-management">;
+  /** Order label for error context. */
+  readonly order: string;
+  /** For transfer / receipt: the transaction it must belong to. */
+  readonly transactionId?: string;
+  /** For download transfer: the segment it must carry. */
+  readonly segmentNumber?: number;
+  /**
+   * Return codes that are outcomes here, not errors — e.g. `["090005"]` for a download
+   * initialisation (no data), `["011000", "011001"]` for a receipt. Any other non-OK code throws
+   * a `TechnicalError` (header) or `FunctionalError` (body).
+   */
+  readonly acceptCodes?: readonly string[];
+  /** Quirks of the profile in use. */
+  readonly quirks: readonly QuirkName[];
+}
+
+/** A read, verified response of a transaction phase. */
+export interface TransactionResponse {
+  readonly technical: ReturnInfo;
+  readonly business: ReturnInfo | null;
+  readonly transactionId: string | null;
+  /** Total segments; `null` when absent (allowed only with quirk `segment-count-absent`). */
+  readonly numSegments: number | null;
+  readonly segmentNumber: number | null;
+  readonly lastSegment: boolean | null;
+  readonly orderId: string | null;
+  /** The transaction key as sent (still RSA-encrypted), first download segment only. */
+  readonly encryptedTransactionKey: Uint8Array | null;
+  /** Digest of the subscriber's encryption key the bank used (`EncryptionPubKeyDigest`). */
+  readonly encryptionKeyDigest: Uint8Array | null;
+  /** This segment's order data, base64-decoded, still encrypted. */
+  readonly segment: Uint8Array | null;
+}
+
+/** A read key-management response (INI / HIA / HPB): not signed by the bank. */
+export interface KeyManagementResponse {
+  readonly technical: ReturnInfo;
+  readonly business: ReturnInfo | null;
+  /** HPB: the encrypted transaction key and order data; `null` for INI / HIA. */
+  readonly orderData: { readonly encryptedTransactionKey: Uint8Array; readonly data: Uint8Array } | null;
+}
+
+/**
+ * Reads responses of one protocol. For transaction responses it **always** verifies the bank's
+ * `AuthSignature` with the activated bank X002 key before returning anything, and checks every
+ * `DigestValue`. Failures throw `VerificationError`; non-OK return codes outside
+ * `acceptCodes` throw `TechnicalError` / `FunctionalError`. There is no parameter to skip
+ * verification.
+ */
+export interface ResponseReader {
+  readonly protocol: ProtocolVersion;
+  readTransaction(body: Uint8Array, expect: ResponseExpectation, bankKeys: BankKeySet): TransactionResponse;
+  readKeyManagement(body: Uint8Array, order: "INI" | "HIA" | "HPB"): KeyManagementResponse;
+}
+
+/** Factory of packages K (H005) and P (H004). */
+export type CreateResponseReader = (deps: { readonly crypto: Crypto; readonly xml: XmlCodec }) => ResponseReader;
+
+/** Builder, reader and user signature of one protocol. */
+export interface ProtocolKit {
+  readonly request: RequestBuilder;
+  readonly response: ResponseReader;
+  readonly userSignature: UserSignatureBuilder;
+}
+
+// =============================================================================================
+// M — transport (src/transport/**)
+// =============================================================================================
+
+/** Factory of package M. The returned transport honours the `sent` contract of {@link Transport}. */
+export type CreateHttpsTransport = (options?: HttpsTransportOptions) => Transport;
+
+// =============================================================================================
+// G — letter (src/letter/**)
+// =============================================================================================
+
+/** One key as the letter prints it. */
+export interface LetterKey {
+  readonly role: SubscriberKeyRole;
+  readonly info: KeyInfo;
+  /** Exponent and modulus, upper-case hex, for the key-value form. */
+  readonly exponentHex: string;
+  readonly modulusHex: string;
+  /** PEM of the certificate, for the certificate form; `null` if none. */
+  readonly certificatePem: string | null;
+}
+
+/** Input of {@link LetterRenderer.render}. Everything is precomputed; the renderer does no crypto. */
+export interface LetterInput {
+  readonly lang: LetterLanguage;
+  readonly protocol: ProtocolVersion;
+  /** Which hash the letter prints (profile `letter.hash[protocol]`). */
+  readonly hashForm: LetterHashForm;
+  readonly host: HostConfig;
+  readonly subscriber: SubscriberConfig;
+  readonly keys: { readonly signature: LetterKey; readonly authentication: LetterKey; readonly encryption: LetterKey };
+  /** Date printed on the letter. */
+  readonly date: Date;
+}
+
+/** Renders the INI / HIA letter. */
+export interface LetterRenderer {
+  render(input: LetterInput): Promise<Letter>;
+}
+
+/** Factory of package G. */
+export type CreateLetterRenderer = () => LetterRenderer;
+
+// =============================================================================================
+// Q — unpacking (src/unpack.ts)
+// =============================================================================================
+
+/** Resolved limits (defaults applied). */
+export type ResolvedUnpackLimits = Required<UnpackLimits>;
+
+/** Default unpack limits (see {@link UnpackLimits}). */
+export const DEFAULT_UNPACK_LIMITS: ResolvedUnpackLimits = Object.freeze({
+  maxMembers: 1000,
+  maxMemberBytes: 256 * 1024 * 1024,
+  maxTotalBytes: 1024 * 1024 * 1024,
+  maxCompressionRatio: 200,
+});
+
+/** Unpacks a downloaded order's data into members. */
+export interface Unpacker {
+  /**
+   * `container` from the order spec; `"auto"` (H004, or no container given) unpacks iff the
+   * data starts with a ZIP local-file signature. Member names are kept as stored, but a name that
+   * is absolute, contains `..` segments or a NUL is refused (`VerificationError`
+   * `container_rejected`), as is breaking any limit.
+   */
+  unpack(data: Uint8Array, container: ContainerType | "auto", limits: ResolvedUnpackLimits, fallbackName: string): FileMember[];
+}
+
+/** Factory of package Q's unpacker. */
+export type CreateUnpacker = () => Unpacker;
+
+// =============================================================================================
+// O — transactions (src/transaction/**)
+// =============================================================================================
+
+/** Everything a transaction runner needs for one client. */
+export interface TransactionDeps {
+  readonly host: HostConfig;
+  readonly subscriber: SubscriberConfig;
+  readonly product: ProductInfo;
+  readonly protocol: ProtocolVersion;
+  readonly kit: ProtocolKit;
+  readonly crypto: Crypto;
+  readonly transport: Transport;
+  readonly rng: Rng;
+  readonly clock: Clock;
+  readonly keyring: KeyringInternals;
+  readonly unpacker: Unpacker;
+  readonly unpackLimits: ResolvedUnpackLimits;
+  readonly quirks: readonly QuirkName[];
+  /** Safe wrapper around `onEvent` (never throws). */
+  readonly emit: (event: ClientEvent) => void;
+}
+
+/** Download parameters for {@link TransactionRunner.download}. */
+export interface RunDownloadParams {
+  readonly order: TransactionOrder;
+  /** The profile role, or `null` for raw downloads. */
+  readonly role: string | null;
+  readonly range?: { readonly from: IsoDate; readonly to: IsoDate };
+  /** Resolved: never undefined here. */
+  readonly maxFiles: number;
+  readonly signal?: AbortSignal;
+}
+
+/** Upload parameters for {@link TransactionRunner.upload}. */
+export interface RunUploadParams {
+  readonly order: UploadSpec;
+  readonly data: Uint8Array;
+  readonly fileName?: string;
+  readonly signal?: AbortSignal;
+}
+
+/**
+ * The transaction state machines: initialisation → transfer × n → receipt, segmentation, the
+ * explicit receipt, the `sent` line. Every error it throws is an `EbicsError` with the correct
+ * `sent` and `phase`.
+ */
+export interface TransactionRunner {
+  /** Posts an unauthenticated document (HEV) and returns the HTTP body (status 200 checked). */
+  exchange(body: Uint8Array, order: KeyManagementOrderName, signal?: AbortSignal): Promise<Uint8Array>;
+  /** Sends INI or HIA with the given (uncompressed) order data. */
+  sendKeyManagement(order: "INI" | "HIA", orderData: Uint8Array): Promise<void>;
+  /** HPB: returns the decrypted, decompressed order data. */
+  fetchHpb(): Promise<Uint8Array>;
+  /** See {@link EbicsClient.download} for the iteration and receipt rules. */
+  download(params: RunDownloadParams): AsyncIterable<DownloadedFile>;
+  /** Uploads with an A006 transport signature. */
+  upload(params: RunUploadParams): Promise<UploadResult>;
+}
+
+/** Factory of package O. */
+export type CreateTransactionRunner = (deps: TransactionDeps) => TransactionRunner;
+
+// =============================================================================================
+// Q — client (src/client.ts) and the wiring (src/internal/wire.ts)
+// =============================================================================================
+
+/** The real objects the client is built from. Assembled in `src/internal/wire.ts` only. */
+export interface ClientDeps {
+  readonly crypto: Crypto;
+  readonly xml: XmlCodec;
+  readonly keyStore: KeyStore;
+  readonly protocols: Readonly<Record<ProtocolVersion, ProtocolKit>>;
+  readonly keyManagement: KeyManagementOrders;
+  readonly adminOrders: AdminOrders;
+  readonly letter: LetterRenderer;
+  readonly unpacker: Unpacker;
+  readonly createTransactionRunner: CreateTransactionRunner;
+  readonly createDefaultTransport: () => Transport;
+  readonly defaultRng: Rng;
+  readonly defaultClock: Clock;
+  /** The library's version, for the default `Product`. */
+  readonly version: string;
+}
+
+/** Factory of package Q: the public `createClient`, given real dependencies. */
+export type CreateClientFactory = (deps: ClientDeps) => <P extends Profile>(options: ClientOptions<P>) => EbicsClient<P>;
+
+/**
+ * What `src/internal/wire.ts` provides to `src/index.ts`: the functions of the public API that
+ * need real dependencies.
+ */
+export type WiredApi = Pick<EbicskitApi, "createClient" | "createKeyring" | "openKeyring" | "importKeyring">;
+
+/** Re-exported for packages that need these names without importing `types.ts` twice. */
+export type {
+  BankKeyRole,
+  GenerateKeysOptions,
+  KeyVersion,
+  OrderSpec,
+  ProtocolVersion,
+  SubscriberKeyRole,
+  VerificationError,
+};

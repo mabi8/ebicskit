@@ -1,0 +1,67 @@
+ebicskit
+Copyright (c) 2026 B8N Pty Ltd
+
+ebicskit is licensed under the MIT License; see LICENSE.
+
+ebicskit is written for Node.js on node:crypto. It uses two MIT-licensed EBICS
+clients as references, as described in PROVENANCE.md. Their copyright notices and
+licence text follow, as the MIT License requires for the portions adapted from them.
+
+-------------------------------------------------------------------------------
+ebics-client-php
+https://github.com/ebics-api/ebics-client-php
+Reference for the protocol logic ported to TypeScript (each adapted file names its
+PHP source file in its header) and, unmodified apart from one patch file, the
+differential test oracle under test/oracle. Pinned commit:
+6f6d430c4adb2d93fd485abe36f20767bc8444bd (version 3.2.1).
+
+MIT License
+
+Copyright (c) 2019-2020 EBICS API
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+@kage0x3b/ebics-client (node-ebics-client)
+https://github.com/Kage0x3B/node-ebics-client
+Some test cases of this library are adapted from its test suite (each adapted
+test names its source file). No library code is taken from it. Pinned commit:
+bd2608142f266f8128c53d1b531af6e5c406ce93 (version 6.0.0-beta.4).
+
+MIT License
+
+Copyright (c) 2022 Dimitar Nanov
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

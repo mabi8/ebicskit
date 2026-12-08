@@ -1,0 +1,53 @@
+{
+  "name": "ebicskit",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EBICS client for Node.js in TypeScript: key setup (INI/HIA/HPB), statement and document downloads, payment uploads. Built on node:crypto, bank signature always verified.",
+  "keywords": [
+    "ebics",
+    "banking",
+    "h005",
+    "h004"
+  ],
+  "author": "B8N Pty Ltd",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "PROVENANCE.md",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ebics-oracle": "vitest run --config test/oracle/vitest.config.ts",
+    "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.1.0",
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.0.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}
