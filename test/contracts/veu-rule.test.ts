@@ -12,12 +12,15 @@
  *    is in `veu-api.test-d.ts`).
  *
  * Plus what makes 1–4 hold in practice: the external keyring holds no private A006 key anywhere,
- * and `submitSignature` verifies before any I/O.
+ * `submitSignature` verifies before any I/O, the VEU objects are wired without `signA006` /
+ * `userSignature`, and the VEU runner refuses a private-key keyring. And F3: an external keyring
+ * can still be initialised (INI / HIA / letter / HPB) — it must not fail `keys_missing`.
  *
  * Tests marked `[VEU-PENDING <owner>]` fail until that package lands; see `veu-helpers.ts` for how
  * they run (`test.fails` by default, plain tests with `VEU_STRICT=1`). Owners flip them to `test`.
  */
-import { KeyObject } from "node:crypto";
+import { KeyObject, randomBytes } from "node:crypto";
+import { inflateSync } from "node:zlib";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
@@ -31,8 +34,9 @@ import {
   type Keyring,
 } from "../../src/index.js";
 import { createVeuClient } from "../../src/veu/index.js";
-import { A006_PARAMETERS, VEU_DIGEST_BYTES, keyringInternals } from "../../src/internal/contracts.js";
-import { realCrypto, realXml } from "../../src/internal/wire.js";
+import { A006_PARAMETERS, DEFAULT_UNPACK_LIMITS, VEU_DIGEST_BYTES, keyringInternals } from "../../src/internal/contracts.js";
+import { realCrypto, realH005Kit, realUnpacker, realVeuClientDeps, realXml, veuCrypto, veuProtocolKit } from "../../src/internal/wire.js";
+import { createVeuTransactionRunner } from "../../src/transaction/veu.js";
 import { createVeuRequestBuilder } from "../../src/protocol/h005/veu-request.js";
 import { clientOptions, countingTransport, externalSigner, pending, sha256, type ExternalSigner } from "./veu-helpers.js";
 
@@ -140,6 +144,23 @@ describe("§ 1.3 nothing under src/veu/** signs or reaches a private signature k
       const hits = files.filter((f) => re.test(readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")));
       expect(hits).toEqual([]);
     });
+  }
+
+  // The VEU modules outside src/veu/. VC's parser has no business with any key: full list. VF's
+  // runner decrypts downloads with the subscriber's E002 private key (a transport key, reached via
+  // `transportKeys()`), so `privateKey` is allowed there — everything that signs or reaches the
+  // A006 slot is not.
+  const outside: readonly [string, readonly [RegExp, string][]][] = [
+    ["src/orders/veu.ts", forbidden],
+    ["src/transaction/veu.ts", forbidden.filter(([, what]) => what !== "a privateKey field")],
+  ];
+  for (const [file, list] of outside) {
+    for (const [re, what] of list) {
+      test(`${file} does not use ${what}`, () => {
+        const src = readFileSync(new URL(file, root), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+        expect(src).not.toMatch(re);
+      });
+    }
   }
 
   test("the VEU request builder module has no signature-key parameter and never calls signA006", () => {
@@ -381,5 +402,144 @@ describe("§ 1.4 the HVE user signature is built from bytes", () => {
     expect(xml).toContain("<UserID>USER0001</UserID>");
     expect(builder.signatureInit.length).toBe(2);
     expect(builder.userSignatureData.length).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// F3 — an external keyring can be initialised: INI / HIA / letter / HPB (VA keyring, VQ client,
+// VF runner). `subscriberKeys()` is null for it, so each of these paths must move to
+// `transportKeys()` / `externalSignatureKey()` or it fails `keys_missing` (see KeyringInternals).
+// ---------------------------------------------------------------------------------------------
+
+/** The text of `<OrderData>` of an unsecured request, inflated. */
+function unsecuredOrderData(body: Uint8Array): string {
+  const m = /<(?:\w+:)?OrderData>([^<]+)<\//.exec(Buffer.from(body).toString("utf8"));
+  if (!m?.[1]) throw new Error("no OrderData in the request");
+  return inflateSync(Buffer.from(m[1], "base64")).toString("utf8");
+}
+
+describe("F3: INI / HIA / letter / HPB from a keyring with an external signature key", { timeout: T }, () => {
+  pending("VA+VQ", "letter() renders, and prints the external key's hash as the keyring states it", async () => {
+    const { keyring } = await externalKeyring();
+    const transport = countingTransport();
+    const letter = await createClient(clientOptions(keyring, transport)).keys.letter({ lang: "en" });
+    const sub = keyring.state.subscriber;
+    // The contract profile prints certificate hashes (letter.hash.H005 = "certificate"); a key
+    // without a certificate falls back to its public-key hash, as for a version-1 keyring.
+    const printed = (k: typeof sub.signature) => k?.certificateHash ?? k?.publicKeyHash;
+    expect(sub.signature?.certificateHash).toBeTruthy();
+    expect(letter.hashes.signature).toBe(printed(sub.signature));
+    expect(letter.hashes.authentication).toBe(printed(sub.authentication));
+    expect(letter.hashes.encryption).toBe(printed(sub.encryption));
+    expect(letter.pdf.length).toBeGreaterThan(0);
+    expect(transport.posts).toHaveLength(0);
+  });
+
+  pending("VA+VQ", "sendIni reaches the transport (not keys_missing) and carries the external certificate", async () => {
+    const { keyring, certificate } = await externalKeyring();
+    const transport = countingTransport();
+    const err = await createClient(clientOptions(keyring, transport)).keys.sendIni().catch((e: unknown) => e);
+    // The counting transport never answers: the call fails at the transport, after building INI.
+    expect((err as ClientError | undefined)?.code).not.toBe("keys_missing");
+    expect(transport.posts).toHaveLength(1);
+    const orderData = unsecuredOrderData(transport.posts[0]!.body).replace(/\s+/g, "");
+    expect(orderData).toContain(Buffer.from(certificate).toString("base64"));
+    expect(orderData).toContain("A006");
+  });
+
+  pending("VA+VQ", "sendHia reaches the transport (not keys_missing)", async () => {
+    const { keyring } = await externalKeyring();
+    const transport = countingTransport();
+    const err = await createClient(clientOptions(keyring, transport)).keys.sendHia().catch((e: unknown) => e);
+    expect((err as ClientError | undefined)?.code).not.toBe("keys_missing");
+    expect(transport.posts).toHaveLength(1);
+    expect(unsecuredOrderData(transport.posts[0]!.body)).toMatch(/X002[\s\S]*E002|E002[\s\S]*X002/);
+  });
+
+  pending("VA+VQ+VF", "fetchBankKeys (HPB) reaches the transport (not keys_missing)", async () => {
+    const { keyring } = await externalKeyring();
+    const transport = countingTransport();
+    const err = await createClient(clientOptions(keyring, transport)).keys.fetchBankKeys().catch((e: unknown) => e);
+    expect((err as ClientError | undefined)?.code).not.toBe("keys_missing");
+    expect(transport.posts).toHaveLength(1);
+  });
+
+  pending("VA+VQ", "a download's readiness check passes the keys and stops at the bank keys (not keys_missing)", async () => {
+    const { keyring } = await externalKeyring();
+    const transport = countingTransport();
+    const client = createClient(clientOptions(keyring, transport));
+    const err = await (async () => {
+      for await (const _ of client.download("statement.camt053")) void _;
+    })().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ClientError);
+    expect([(err as ClientError).code, (err as ClientError).sent]).toEqual(["bank_keys_not_activated", false]);
+    expect(transport.posts).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The wiring hands VEU code no way to sign (runtime half of the narrowed VeuCrypto / VeuProtocolKit)
+// ---------------------------------------------------------------------------------------------
+
+describe("VEU wiring: no signA006, no user-signature builder", () => {
+  test("veuCrypto drops signA006 and keeps verifyA006", () => {
+    const c = veuCrypto(realCrypto());
+    expect("signA006" in c).toBe(false);
+    expect(typeof c.verifyA006).toBe("function");
+    expect(Object.isFrozen(c)).toBe(true);
+  });
+
+  test("veuProtocolKit drops userSignature", () => {
+    const k = veuProtocolKit(realH005Kit());
+    expect(Object.keys(k).sort()).toEqual(["request", "response"]);
+  });
+
+  pending("VB+VC", "realVeuClientDeps: H005 only, no signA006, no userSignature, no core runner or key store", () => {
+    const d = realVeuClientDeps() as unknown as Record<string, unknown> & { crypto: object; protocols: Record<string, object> };
+    expect("signA006" in d.crypto).toBe(false);
+    expect(Object.keys(d.protocols)).toEqual(["H005"]);
+    expect("userSignature" in d.protocols.H005!).toBe(false);
+    for (const absent of ["createTransactionRunner", "keyStore", "keyManagement", "adminOrders", "letter"]) {
+      expect(absent in d, absent).toBe(false);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The VEU runner refuses a keyring that holds a private A006 key (VF; defence in depth behind § 1.1)
+// ---------------------------------------------------------------------------------------------
+
+describe("VF: veuSign refuses a keyring without an external signature key", { timeout: T }, () => {
+  pending("VF", "veu_needs_external_signer, sent: false, nothing posted", async () => {
+    const keyring = await privateKeyring();
+    const transport = countingTransport();
+    const runner = createVeuTransactionRunner({
+      host: { url: "https://bank.invalid/ebics", hostId: "HOSTID01" },
+      subscriber: { partnerId: "PARTNER1", userId: "USER0001" },
+      product: { name: "ebicskit contract test", language: "en" },
+      protocol: "H005",
+      kit: veuProtocolKit(realH005Kit()),
+      crypto: veuCrypto(realCrypto()),
+      transport,
+      rng: { randomBytes: (n) => new Uint8Array(randomBytes(n)) },
+      clock: { now: () => new Date("2026-03-04T05:06:07Z") },
+      keyring: keyringInternals(keyring),
+      unpacker: realUnpacker(),
+      unpackLimits: DEFAULT_UNPACK_LIMITS,
+      quirks: [],
+      emit: () => undefined,
+      veuRequest: realVeuClientDeps().veuRequest,
+    });
+    const digest = sha256(new TextEncoder().encode("synthetic order data"));
+    const err = await runner
+      .veuSign({
+        ref: { orderId: "A001", service: { kind: "btf", service: "SCT", msgName: "pain.001" }, partnerId: "PARTNER1" },
+        dataDigest: digest,
+        signature: new Uint8Array(256),
+      })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ClientError);
+    expect([(err as ClientError).code, (err as ClientError).sent]).toEqual(["veu_needs_external_signer", false]);
+    expect(transport.posts).toHaveLength(0);
   });
 });

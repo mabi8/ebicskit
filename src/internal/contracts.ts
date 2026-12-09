@@ -528,9 +528,23 @@ export interface KeyringInternals {
    * keyring whose signature key is external** (VEU): {@link SubscriberKeySet} promises a private
    * A006 key, which such a keyring does not have. So every pre-VEU path that needs a user signature
    * (upload) finds no key; paths that need only X002 / E002 use {@link KeyringInternals.transportKeys}.
+   *
+   * **Consequence for F3 and every download (VQ in `src/client.ts`, VF in `src/transaction/**`):**
+   * `requireReady`, `sendIni`, `sendHia`, `letter`, `fetchBankKeys` (client) and `fetchHpb`,
+   * `download` (runner, via `Operation.subscriberKeys()`) must switch to
+   * {@link KeyringInternals.transportKeys} for X002 / E002 and, for the A006 key's public facts
+   * (INI, letter), to {@link KeyringInternals.externalSignatureKey} when the key is external —
+   * otherwise an external keyring fails all of them with `keys_missing`. **Upload is the exception
+   * and stays on `subscriberKeys()`**: its `keys_missing` on an external keyring is the backstop
+   * behind `external_signature_key` (§ 1.2). Contract tests: `veu-rule.test.ts` "F3".
    */
   subscriberKeys(): SubscriberKeySet | null;
-  /** Stores newly generated keys. Throws `keys_exist` if subscriber keys are present. */
+  /**
+   * Stores newly generated keys. Throws `keys_exist` if the keyring already holds a signature key of
+   * either kind — subscriber keys, **or an external A006 key** ({@link KeyringInternals.signatureKeyKind}
+   * `!== "none"`), although `subscriberKeys()` is `null` for the latter. A private A006 key is never
+   * installed next to an external one (pinned by the F1 test "generate() on it is refused").
+   */
   setSubscriberKeys(keys: SubscriberKeySet): void;
   /** Records INI as accepted at `at`. */
   markIniSent(at: Date): void;
@@ -562,8 +576,12 @@ export interface KeyringInternals {
    * ignored). Throws `bank_keys_not_pending` or `bank_key_hash_mismatch`; changes nothing then.
    */
   activateBankKeys(typed: BankKeyHashes, form: LetterHashForm, at: Date): void;
-  /** Public facts about a key (for `KeyringState` and the letter). */
-  keyInfo(key: SubscriberKeyRecord | BankKeyRecord): KeyInfo;
+  /**
+   * Public facts about a key (for `KeyringState` and the letter). Takes an external A006 key's
+   * public facts too ({@link SignaturePublicKey}), so the letter of an external keyring (F3) is
+   * rendered from the same function. Reads `version`, `publicKey` and `certificate` only.
+   */
+  keyInfo(key: SubscriberKeyRecord | BankKeyRecord | SignaturePublicKey): KeyInfo;
   /** Seals with the keyring's passphrase-derived key. */
   seal(): Promise<Uint8Array>;
 
@@ -1123,7 +1141,8 @@ export type CreateClientFactory = (deps: ClientDeps) => <P extends Profile>(opti
  * What `src/internal/wire.ts` provides to `src/index.ts`: the functions of the public API that
  * need real dependencies.
  */
-export type WiredApi = Pick<EbicskitApi, "createClient" | "createKeyring" | "openKeyring" | "importKeyring">;
+export type WiredApi = Pick<EbicskitApi, "createClient" | "createKeyring" | "openKeyring" | "importKeyring"> &
+  Pick<EbicskitVeuApi, "createVeuClient">;
 
 // =============================================================================================
 // VEU — distributed signatures through an external signer (veu-plan §§ 3–4, this run)
@@ -1291,7 +1310,7 @@ export interface VeuRequestBuilder {
 }
 
 /** Factory of VB's VEU builder. */
-export type CreateVeuRequestBuilder = (deps: { readonly crypto: Crypto; readonly xml: XmlCodec }) => VeuRequestBuilder;
+export type CreateVeuRequestBuilder = (deps: { readonly crypto: VeuCrypto; readonly xml: XmlCodec }) => VeuRequestBuilder;
 
 // --- VC: order data (src/orders/veu.ts) --------------------------------------------------------
 
@@ -1361,8 +1380,28 @@ export interface VeuTransactionRunner {
   veuSign(params: RunVeuSignParams): Promise<VeuSignResult>;
 }
 
-/** Everything the VEU runner needs: the core runner's dependencies plus the VEU builder. */
-export interface VeuTransactionDeps extends TransactionDeps {
+/**
+ * {@link Crypto} without `signA006`: what VEU code gets. The wiring builds the object without the
+ * member (not only the type), so no VEU path can sign a release even through a cast.
+ * `verifyA006` stays: it is how an external signature is checked before it is sent.
+ */
+export type VeuCrypto = Omit<Crypto, "signA006">;
+
+/**
+ * {@link ProtocolKit} without `userSignature` (whose `build` signs with a private A006 key): VEU
+ * code gets the request builder (transfer / receipt) and the response reader only. The HVE user
+ * signature comes from {@link VeuRequestBuilder.userSignatureData}, which takes bytes. Built
+ * without the member by the wiring.
+ */
+export type VeuProtocolKit = Omit<ProtocolKit, "userSignature">;
+
+/**
+ * Everything the VEU runner needs: the core runner's dependencies with the A006 signing members
+ * removed ({@link VeuCrypto}, {@link VeuProtocolKit}), plus the VEU builder.
+ */
+export interface VeuTransactionDeps extends Omit<TransactionDeps, "crypto" | "kit"> {
+  readonly crypto: VeuCrypto;
+  readonly kit: VeuProtocolKit;
   readonly veuRequest: VeuRequestBuilder;
 }
 
@@ -1371,8 +1410,28 @@ export type CreateVeuTransactionRunner = (deps: VeuTransactionDeps) => VeuTransa
 
 // --- VQ: the VEU client (src/veu/client.ts, src/veu/index.ts) ----------------------------------
 
-/** The real objects a VEU client is built from. Assembled in `src/internal/wire.ts` only. */
-export interface VeuClientDeps extends ClientDeps {
+/**
+ * The real objects a VEU client is built from. Assembled in `src/internal/wire.ts` only
+ * (`realVeuClientDeps`). Narrower than {@link ClientDeps} on purpose: no `signA006`, no user
+ * signature builder, no core transaction runner (its `upload` signs), no key store (it generates
+ * private keys), no key-management / admin tables and no letter renderer — the VEU client needs
+ * none of them.
+ *
+ * **VQ: call `createVeuTransactionRunner` lazily** (on the first `list` / `submitSignature` / …,
+ * not in `createVeuClient`): the refusals of § 1.1 and the pure `prepareSignature` must work
+ * without a runner, and VF's runner is still a stub while VQ and VF build in parallel.
+ */
+export interface VeuClientDeps {
+  readonly crypto: VeuCrypto;
+  readonly xml: XmlCodec;
+  /** H005 only: VEU is not built for H004 (veu-plan § 3 "Not in this run"). */
+  readonly protocols: { readonly H005: VeuProtocolKit };
+  readonly unpacker: Unpacker;
+  readonly createDefaultTransport: () => Transport;
+  readonly defaultRng: Rng;
+  readonly defaultClock: Clock;
+  /** The library's version, for the default `Product`. */
+  readonly version: string;
   readonly veuRequest: VeuRequestBuilder;
   readonly veuOrderData: VeuOrderDataReader;
   readonly createVeuTransactionRunner: CreateVeuTransactionRunner;

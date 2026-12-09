@@ -4,7 +4,7 @@
  */
 import { createHash, createPrivateKey, createPublicKey, X509Certificate, type KeyObject } from "node:crypto";
 import { ClientError, VerificationError } from "../errors.js";
-import type { BankKeyRecord, SubscriberKeyRecord } from "../internal/contracts.js";
+import type { BankKeyRecord, SignaturePublicKey, SubscriberKeyRecord } from "../internal/contracts.js";
 import type { KeyInfo } from "../types.js";
 
 /** Smallest RSA modulus accepted anywhere (EBICS 3.0 / 2.5 with A006, X002, E002). */
@@ -160,7 +160,7 @@ export function certificateHash(certificateDer: Uint8Array): Uint8Array {
 const hex = (b: Uint8Array): string => Buffer.from(b).toString("hex");
 
 /** Public facts about a key. */
-export function keyInfo(key: SubscriberKeyRecord | BankKeyRecord): KeyInfo {
+export function keyInfo(key: SubscriberKeyRecord | BankKeyRecord | SignaturePublicKey): KeyInfo {
   return Object.freeze({
     version: key.version,
     bits: key.publicKey.asymmetricKeyDetails?.modulusLength ?? 0,
