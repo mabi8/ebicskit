@@ -3,6 +3,40 @@
 All notable changes to ebicskit. Semantic versioning; before 1.0 a minor version may break the API,
 and this file says how.
 
+## Unreleased
+
+**Experimental, not run against a bank.** Tested against the mock bank and golden vectors only.
+
+### Added
+
+- `ebicskit/veu` — VEU (distributed signatures) with an **external signer**. `createVeuClient` lists the
+  orders waiting for a signature (HVU / HVZ), reads one (HVD, HVT: digest, display file, signers, original
+  file), prepares a signature request and sends a signature made elsewhere (HVE). The private A006 key never
+  enters the library: the VEU client refuses a keyring that holds one (`veu_needs_external_signer`), and a
+  signature is verified under the keyring's external public key before anything is sent
+  (`invalid_signature`, `sent: false`). It is sent in exactly the modulus length. See [docs/veu.md](docs/veu.md).
+- Keyring version 2 with an external A006 signature key (public key + certificate only). Such a keyring
+  cannot `upload` (`external_signature_key`), `generate`, or export a private key. Version-1 keyrings are
+  unchanged byte for byte.
+- `signatureCertificateTbs` / `assembleSignatureCertificate`: a self-signed A006 certificate in two steps,
+  with the signature made by the external signer. Assembly verifies it and accepts only a TBS that
+  re-encodes identically. INI works from a public key and certificate alone.
+- Mock bank: a VEU queue that judges HVE with its own cryptography; WebCrypto A006 vectors and synthetic
+  HVx order data.
+
+### Changed
+
+- The security claim is narrowed. An A006 signature carries no class: with a private-key keyring, an upload
+  with `signatureFlag` set may release an order if the subscriber has E / A / B rights at the bank (check
+  HTD's `authorisationLevel`). Only a keyring with an external signature key cannot sign at all. README,
+  security model, uploads, FAQ and AGENTS.md now say so, and a docs test rejects the older phrasings.
+
+### Not done / unverified
+
+- The HVE wire form (NumSegments 0, no transfer phase, DataDigest = the order digest) follows the mock
+  bank's reading, not the EBICS 3.0 specification (PROVENANCE rows 10–11). The mock bank shares that reading.
+- HVS (cancel) is not built.
+
 ## 0.1.0 — 2026-12-08
 
 First tagged version. Private git tag only: nothing is published to npm.

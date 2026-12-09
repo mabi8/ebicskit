@@ -22,7 +22,7 @@
  * - `build-request/veu-ini.json` — the oracle's INI for each such certificate. The library's INI
  *   from a keyring that holds only that public key and certificate is byte-equal (VA + VQ).
  *
- * Also pending: F2 (VA) — the library's TBS signed by WebCrypto assembles into a certificate that
+ * Also here: F2 (VA) — the library's TBS signed by WebCrypto assembles into a certificate that
  * node:crypto verifies; and VB (+ VC, through the wiring) — the HVE initialisation's shared frame equals the oracle's BTU
  * initialisation (build-request/h005.json) where the schema is common. The VEU-only parts (HVx
  * order data, the HVE wire form) are not something this oracle can check (it has no HVx order):

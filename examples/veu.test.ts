@@ -2,9 +2,9 @@
  * Acceptance of the VEU example (veu-plan § 6, package VR): the flow of examples/veu-external-signer.ts runs
  * against the mock bank, and the rule it teaches holds: the private A006 key lives in the signer module only.
  *
- * Until the VEU client is wired (package VQ), the end-to-end test skips, saying so; in CI it fails instead,
- * so "every example runs in CI against the mock bank" cannot pass by skipping. The parts that need no VEU
- * client run now.
+ * The VEU client is wired. The guard below stays: should createVeuClient ever throw NotImplementedError
+ * again, the end-to-end test skips locally, saying so, and fails in CI, so "every example runs in CI
+ * against the mock bank" cannot pass by skipping.
  */
 import { createPublicKey, createVerify, createHash, constants } from "node:crypto";
 import { readFile } from "node:fs/promises";
