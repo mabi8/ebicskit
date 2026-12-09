@@ -585,25 +585,24 @@ export interface KeyringInternals {
   /** Seals with the keyring's passphrase-derived key. */
   seal(): Promise<Uint8Array>;
 
-  // --- VEU (owner VA). Optional only so that the V0 base compiles; integration makes them required.
-  //     Until then a caller treats an absent method as "this keyring has no external key". ---
+  // --- VEU (owner VA). Required since Int-2 (they were optional while wave 1 ran). ---
 
   /**
    * Which signature key the keyring holds: none yet, its own private A006 key, or an external one
    * (public facts only). Version-1 keyrings are `"none"` or `"private"`.
    */
-  signatureKeyKind?(): SignatureKeyKind;
+  signatureKeyKind(): SignatureKeyKind;
   /**
    * The external A006 key, or `null` when the signature key is not external. Carries no private key
    * and no function that returns one.
    */
-  externalSignatureKey?(): ExternalSignatureKeyRecord | null;
+  externalSignatureKey(): ExternalSignatureKeyRecord | null;
   /**
    * The X002 and E002 keys, for every keyring that has them — whatever its signature key. Every
    * VEU path (and every download of a keyring with an external signature key) reaches the
    * subscriber's keys through this, never through {@link KeyringInternals.subscriberKeys}.
    */
-  transportKeys?(): TransportKeySet | null;
+  transportKeys(): TransportKeySet | null;
 }
 
 /**
@@ -720,10 +719,9 @@ export interface KeyManagementOrders {
    * VEU F3 (owner VQ, see OWNERSHIP.md): INI order data for a signature key the keyring holds as
    * public facts only ({@link ExternalSignatureKeyRecord}). Same document, byte for byte, as
    * {@link KeyManagementOrders.iniOrderData} for a key with the same public key and certificate —
-   * INI never needed the private half. Optional only so that the V0 base compiles before VQ lands;
-   * integration makes it required.
+   * INI never needed the private half. Required since Int-2.
    */
-  iniOrderDataFromPublicKey?(input: KeyOrderDataInput, signatureKey: SignaturePublicKey): Uint8Array;
+  iniOrderDataFromPublicKey(input: KeyOrderDataInput, signatureKey: SignaturePublicKey): Uint8Array;
 }
 
 /** Factory of package L (key management). */

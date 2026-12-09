@@ -288,10 +288,13 @@ function buildVeuClient<P extends Profile>(deps: VeuClientDeps, options: VeuClie
   const keyring = options.keyring;
   const ring: KeyringInternals = keyringInternals(keyring);
 
-  // § 1.1 — only an external A006 key. An absent keyring member means "not available", never a
-  // fallback to the private-key path (OWNERSHIP.md, "Optional members").
-  const kind = ring.signatureKeyKind?.() ?? "none";
-  const found: ExternalSignatureKeyRecord | null = kind === "external" ? (ring.externalSignatureKey?.() ?? null) : null;
+  // § 1.1 — only an external A006 key; anything else is refused, never a fallback to the
+  // private-key path. The members are required by the contract; the runtime check stays as
+  // defence in depth against an internals object that was cast into shape.
+  const members: Partial<Pick<KeyringInternals, "signatureKeyKind" | "externalSignatureKey">> = ring;
+  const kind = typeof members.signatureKeyKind === "function" ? ring.signatureKeyKind() : "none";
+  const found: ExternalSignatureKeyRecord | null =
+    kind === "external" && typeof members.externalSignatureKey === "function" ? ring.externalSignatureKey() : null;
   if (found?.external !== true) {
     throw refuse(
       "veu_needs_external_signer",
@@ -403,7 +406,7 @@ function buildVeuClient<P extends Profile>(deps: VeuClientDeps, options: VeuClie
 
   /** X002 / E002 present (through `transportKeys()`) and the bank keys activated. */
   function requireReady(): void {
-    if (!ring.transportKeys?.()) throw refuse("keys_missing", "the keyring holds no X002 / E002 keys");
+    if (!ring.transportKeys()) throw refuse("keys_missing", "the keyring holds no X002 / E002 keys");
     if (ring.bankKeysStatus() !== "activated") {
       throw refuse("bank_keys_not_activated", "the bank keys are not activated: fetch them (HPB) and activate them with the hashes from the bank's letter");
     }

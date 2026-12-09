@@ -310,9 +310,9 @@ describe("F1: createKeyring({ externalSignatureKey })", { timeout: T }, () => {
     const ext = externalKey();
     const ring = await externalKeyring(ext);
     const i = keyringInternals(ring);
-    expect(i.signatureKeyKind?.()).toBe("external");
+    expect(i.signatureKeyKind()).toBe("external");
     expect(i.subscriberKeys()).toBeNull();
-    const rec = i.externalSignatureKey?.();
+    const rec = i.externalSignatureKey();
     expect(rec).toBeTruthy();
     expect(Object.keys(rec ?? {}).sort()).toEqual(["certificate", "external", "publicKey", "version"]);
     expect(rec?.version).toBe("A006");
@@ -320,7 +320,7 @@ describe("F1: createKeyring({ externalSignatureKey })", { timeout: T }, () => {
     expect(Buffer.from(rec?.certificate ?? []).equals(Buffer.from(ext.certificate))).toBe(true);
     expect(Object.isFrozen(rec)).toBe(true);
 
-    const t = i.transportKeys?.();
+    const t = i.transportKeys();
     expect(t?.authentication.version).toBe("X002");
     expect(t?.encryption.version).toBe("E002");
     expect(t?.authentication.publicKey.asymmetricKeyDetails?.modulusLength).toBe(2048);
@@ -337,11 +337,11 @@ describe("F1: createKeyring({ externalSignatureKey })", { timeout: T }, () => {
 
   test("generate options: certificates false, a subject, 3072 bits", async () => {
     const ring = await externalKeyring(externalKey(), { bits: 3072, certificates: false });
-    const t = keyringInternals(ring).transportKeys?.();
+    const t = keyringInternals(ring).transportKeys();
     expect(t?.authentication.certificate).toBeNull();
     expect(t?.encryption.publicKey.asymmetricKeyDetails?.modulusLength).toBe(3072);
     const ring2 = await externalKeyring(externalKey(), { bits: 2048, subject: { commonName: "OTHER01" }, validityDays: 10 });
-    const c = new X509Certificate(keyringInternals(ring2).transportKeys?.()?.encryption.certificate ?? new Uint8Array());
+    const c = new X509Certificate(keyringInternals(ring2).transportKeys()?.encryption.certificate ?? new Uint8Array());
     expect(c.subject).toBe("CN=OTHER01");
   });
 
@@ -359,9 +359,9 @@ describe("F1: createKeyring({ externalSignatureKey })", { timeout: T }, () => {
     const reopened = await store.openKeyring(sealed, { passphrase: PASS });
     expect(reopened.state).toEqual(ring.state);
     const ri = keyringInternals(reopened);
-    expect(ri.signatureKeyKind?.()).toBe("external");
+    expect(ri.signatureKeyKind()).toBe("external");
     expect(ri.subscriberKeys()).toBeNull();
-    expect(Buffer.from(spki(ri.externalSignatureKey?.()?.publicKey ?? ext.privateKey)).equals(Buffer.from(spki(ext.publicKey)))).toBe(true);
+    expect(Buffer.from(spki(ri.externalSignatureKey()?.publicKey ?? ext.privateKey)).equals(Buffer.from(spki(ext.publicKey)))).toBe(true);
     // Sealing the reopened keyring gives the same content, byte for byte.
     const again = await contentOf(await reopened.seal());
     expect(again).toEqual(doc);
@@ -378,14 +378,14 @@ describe("F1: createKeyring({ externalSignatureKey })", { timeout: T }, () => {
   test("version-1 content still seals as version 1 with the same fields, and has no VEU field", async () => {
     const ring = await store.createKeyring({ passphrase: PASS });
     const i = keyringInternals(ring);
-    expect(i.signatureKeyKind?.()).toBe("none");
-    expect(i.transportKeys?.()).toBeNull();
-    expect(i.externalSignatureKey?.()).toBeNull();
+    expect(i.signatureKeyKind()).toBe("none");
+    expect(i.transportKeys()).toBeNull();
+    expect(i.externalSignatureKey()).toBeNull();
     const keys = await store.generateSubscriberKeys({ bits: 2048, certificates: false, subject: { commonName: "U" }, validityDays: 1 });
     i.setSubscriberKeys(keys);
-    expect(i.signatureKeyKind?.()).toBe("private");
-    expect(i.externalSignatureKey?.()).toBeNull();
-    expect(i.transportKeys?.()?.authentication.privateKey).toBe(keys.authentication.privateKey);
+    expect(i.signatureKeyKind()).toBe("private");
+    expect(i.externalSignatureKey()).toBeNull();
+    expect(i.transportKeys()?.authentication.privateKey).toBe(keys.authentication.privateKey);
     expect("signatureExternal" in ring.state.subscriber).toBe(false);
     const doc = await contentOf(await ring.seal());
     expect(doc.version).toBe(1);
@@ -416,8 +416,8 @@ describe("F1: createKeyring({ externalSignatureKey })", { timeout: T }, () => {
       for (const k of Reflect.ownKeys(v)) walk((v as Record<PropertyKey, unknown>)[k], d + 1);
     };
     walk(ring, 0);
-    walk(i.externalSignatureKey?.(), 0);
-    walk(i.transportKeys?.(), 0);
+    walk(i.externalSignatureKey(), 0);
+    walk(i.transportKeys(), 0);
     walk(i.subscriberKeys(), 0);
     const a006 = Buffer.from(spki(ext.publicKey));
     expect(found.length).toBeGreaterThan(0); // the X002 / E002 keys are there and were walked
@@ -432,7 +432,7 @@ describe("F1: createKeyring({ externalSignatureKey })", { timeout: T }, () => {
       thrown(() => i.setSubscriberKeys(keys)),
       "keys_exist",
     );
-    expect(i.signatureKeyKind?.()).toBe("external");
+    expect(i.signatureKeyKind()).toBe("external");
     expect(i.subscriberKeys()).toBeNull();
   });
 
@@ -505,7 +505,7 @@ describe("F1: createKeyring({ externalSignatureKey })", { timeout: T }, () => {
     }
     // The unmodified content, resealed the same way, opens.
     const ok = await store.openKeyring(await resealed(v2), { passphrase: PASS });
-    expect(keyringInternals(ok).signatureKeyKind?.()).toBe("external");
+    expect(keyringInternals(ok).signatureKeyKind()).toBe("external");
   });
 });
 

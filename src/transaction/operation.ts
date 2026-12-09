@@ -105,7 +105,7 @@ export class Operation<D extends OperationDeps = TransactionDeps> {
    * the private A006 key.
    */
   transportKeys(): TransportKeySet {
-    const keys = this.deps.keyring.transportKeys?.() ?? null;
+    const keys = this.deps.keyring.transportKeys();
     if (!keys) throw new ClientError("keys_missing", "the keyring holds no subscriber keys; generate or import them first", { sent: this.sentAny, order: this.order });
     return keys;
   }

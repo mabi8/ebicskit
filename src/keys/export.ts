@@ -50,7 +50,7 @@ export function exportKeyring(keyring: Keyring, options: ExportKeyringOptions = 
     throw new ClientError("invalid_options", "not a keyring made by this library", { sent: false });
   }
   const i = keyringInternals(keyring);
-  if (i.signatureKeyKind?.() === "external") {
+  if (i.signatureKeyKind() === "external") {
     // The format is ImportKeyringOptions, which needs three private keys; this keyring has two.
     throw new ClientError("keys_missing", "the keyring's signature key is external: there is no private signature key to export", { sent: false });
   }

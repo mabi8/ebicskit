@@ -48,7 +48,9 @@ the VEU additions to existing interfaces in `src/internal/contracts.ts` are opti
 `KeyringInternals.signatureKeyKind?`, `.externalSignatureKey?`, `.transportKeys?` (VA implements)
 and `KeyManagementOrders.iniOrderDataFromPublicKey?` (VQ implements). Integration removes the `?`
 in one contracts commit once VA and VQ are merged; until then a caller treats an absent member as
-"not available" and refuses (never falls back to the private-key path).
+"not available" and refuses (never falls back to the private-key path). **Done in Int-2:** the four members are
+required and the callers' optional chains are gone; a keyring's internals only ever come from the
+key store's module-private map, which always has them.
 
 **`subscriberKeys()` is `null` for an external keyring — the `transportKeys()` switch (F3).**
 Every core path that today calls `subscriberKeys()` only for X002 / E002 or for the A006 key's

@@ -259,13 +259,9 @@ function lazyIterable<T>(prepare: () => Promise<AsyncIterable<T>>): AsyncIterabl
 // Which keys the keyring holds (VEU: the A006 key may be external)
 // ---------------------------------------------------------------------------------------------
 
-/**
- * Which A006 key the keyring holds. A keyring package without the VEU member holds no external
- * key (OWNERSHIP.md: an absent member means "not available", never the private-key path).
- */
+/** Which A006 key the keyring holds (a required keyring member since Int-2). */
 function signatureKind(ring: KeyringInternals): SignatureKeyKind {
-  if (ring.signatureKeyKind) return ring.signatureKeyKind();
-  return ring.subscriberKeys() ? "private" : "none";
+  return ring.signatureKeyKind();
 }
 
 /**
@@ -274,7 +270,7 @@ function signatureKind(ring: KeyringInternals): SignatureKeyKind {
  * for it by contract.
  */
 function requireTransportKeys(ring: KeyringInternals): TransportKeySet {
-  const keys = signatureKind(ring) === "external" ? (ring.transportKeys?.() ?? null) : ring.subscriberKeys();
+  const keys = signatureKind(ring) === "external" ? (ring.transportKeys()) : ring.subscriberKeys();
   if (!keys) throw refuse("keys_missing", "the keyring holds no subscriber keys: generate or import them first");
   return { authentication: keys.authentication, encryption: keys.encryption };
 }
@@ -441,7 +437,7 @@ function buildClient<P extends Profile>(deps: ClientDeps, options: ClientOptions
    */
   function signaturePublicKey(): SubscriberKeyRecord | SignaturePublicKey {
     if (signatureKind(ring) === "external") {
-      const ext = ring.externalSignatureKey?.() ?? null;
+      const ext = ring.externalSignatureKey();
       if (!ext) throw refuse("keys_missing", "the keyring holds no signature key");
       return ext;
     }
@@ -691,11 +687,9 @@ function buildClient<P extends Profile>(deps: ClientDeps, options: ClientOptions
       if (!keys) throw refuse("keys_missing", "the keyring holds no subscriber keys: generate or import them first");
       return deps.keyManagement.iniOrderData(keyOrderInput(), keys.signature);
     }
-    const ext = ring.externalSignatureKey?.() ?? null;
+    const ext = ring.externalSignatureKey();
     if (!ext) throw refuse("keys_missing", "the keyring holds no signature key");
-    const km = deps.keyManagement;
-    if (!km.iniOrderDataFromPublicKey) throw refuse("keys_missing", "INI from an external signature key is not available in this build");
-    return km.iniOrderDataFromPublicKey(keyOrderInput(), ext);
+    return deps.keyManagement.iniOrderDataFromPublicKey(keyOrderInput(), ext);
   }
 
   function letterKey(role: SubscriberKeyRole, rec: SubscriberKeyRecord | SignaturePublicKey): LetterKey {

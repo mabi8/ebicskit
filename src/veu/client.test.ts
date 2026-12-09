@@ -400,8 +400,8 @@ describe("F3: iniOrderDataFromPublicKey", { timeout: T }, () => {
     ] as const) {
       const input = { protocol, form, partnerId: "PARTNER1", userId: "USER0001", timestamp: new Date("2026-03-04T05:06:07Z") };
       const a = km.iniOrderData(input, sig);
-      const b = km.iniOrderDataFromPublicKey?.(input, ext);
-      expect(Buffer.from(b ?? []).equals(Buffer.from(a)), `${protocol} ${form}`).toBe(true);
+      const b = km.iniOrderDataFromPublicKey(input, ext);
+      expect(Buffer.from(b).equals(Buffer.from(a)), `${protocol} ${form}`).toBe(true);
     }
     expect(typeof km.iniOrderDataFromPublicKey).toBe("function");
   });

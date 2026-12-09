@@ -38,7 +38,7 @@ import { A006_PARAMETERS, DEFAULT_UNPACK_LIMITS, VEU_DIGEST_BYTES, keyringIntern
 import { realCrypto, realH005Kit, realUnpacker, realVeuClientDeps, realXml, veuCrypto, veuProtocolKit } from "../../src/internal/wire.js";
 import { createVeuTransactionRunner } from "../../src/transaction/veu.js";
 import { createVeuRequestBuilder } from "../../src/protocol/h005/veu-request.js";
-import { clientOptions, countingTransport, externalSigner, pending, sha256, type ExternalSigner } from "./veu-helpers.js";
+import { clientOptions, countingTransport, externalSigner, sha256, type ExternalSigner } from "./veu-helpers.js";
 
 const root = new URL("../../", import.meta.url);
 const T = 120_000;
@@ -457,7 +457,7 @@ describe("F3: INI / HIA / letter / HPB from a keyring with an external signature
     expect(unsecuredOrderData(transport.posts[0]!.body)).toMatch(/X002[\s\S]*E002|E002[\s\S]*X002/);
   });
 
-  pending("VA+VQ+VF", "fetchBankKeys (HPB) reaches the transport (not keys_missing)", async () => {
+  test("fetchBankKeys (HPB) reaches the transport (not keys_missing)", async () => {
     const { keyring } = await externalKeyring();
     const transport = countingTransport();
     const err = await createClient(clientOptions(keyring, transport)).keys.fetchBankKeys().catch((e: unknown) => e);

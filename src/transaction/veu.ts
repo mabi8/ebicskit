@@ -120,9 +120,9 @@ async function sign(op: Operation<VeuTransactionDeps>, params: RunVeuSignParams)
   const local: StepContext = { phase: "local", order: op.order };
 
   // 1. Only a keyring whose A006 key is external signs through VEU (§ 1.1, defence in depth
-  //    behind createVeuClient). An absent member means "no external key" — never a fallback.
-  const kind = deps.keyring.signatureKeyKind?.() ?? "none";
-  const external = kind === "external" ? (deps.keyring.externalSignatureKey?.() ?? null) : null;
+  //    behind createVeuClient). Anything but an external key is refused — never a fallback.
+  const kind = deps.keyring.signatureKeyKind();
+  const external = kind === "external" ? (deps.keyring.externalSignatureKey()) : null;
   if (!external) {
     const what = kind === "private" ? "holds its own A006 key" : "holds no external A006 key";
     throw new ClientError("veu_needs_external_signer", `this keyring ${what}; VEU signatures come only from an external signer`, { ...local, sent: false });
