@@ -19,7 +19,7 @@
  * Tests marked `[VEU-PENDING <owner>]` fail until that package lands; see `veu-helpers.ts` for how
  * they run (`test.fails` by default, plain tests with `VEU_STRICT=1`). Owners flip them to `test`.
  */
-import { KeyObject, randomBytes } from "node:crypto";
+import { createPublicKey, KeyObject, randomBytes } from "node:crypto";
 import { inflateSync } from "node:zlib";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -182,7 +182,7 @@ describe("§ 1.3 nothing under src/veu/** signs or reaches a private signature k
 // ---------------------------------------------------------------------------------------------
 
 describe("F1: a keyring with an external signature key", { timeout: T }, () => {
-  pending("VA", "holds the signature key as public facts only, and generates X002 + E002", async () => {
+  test("holds the signature key as public facts only, and generates X002 + E002", async () => {
     const { keyring, signer } = await externalKeyring();
     const state = keyring.state;
     expect(state.subscriber.signatureExternal).toBe(true);
@@ -200,19 +200,20 @@ describe("F1: a keyring with an external signature key", { timeout: T }, () => {
     expect(internals.transportKeys?.()?.authentication.version).toBe("X002");
   });
 
-  pending("VA", "no private key matching the A006 public key is reachable from the keyring or its internals", async () => {
+  test("no private key matching the A006 public key is reachable from the keyring or its internals", async () => {
     const { keyring, signer } = await externalKeyring();
     const internals = keyringInternals(keyring);
     const values = [...reachable(keyring), ...reachable(internals.externalSignatureKey?.()), ...reachable(internals.transportKeys?.())];
     const a006 = Buffer.from(signer.spki);
     const leaked = values.filter(
-      (v) => isPrivateKey(v) && Buffer.from((v as KeyObject).export({ type: "spki", format: "der" })).equals(a006),
+      // A private KeyObject cannot export SPKI itself: compare its public half.
+      (v) => isPrivateKey(v) && Buffer.from(createPublicKey(v as KeyObject).export({ type: "spki", format: "der" })).equals(a006),
     );
     expect(leaked).toEqual([]);
     expect(internals.signatureKeyKind?.()).toBe("external");
   });
 
-  pending("VA", "seals as content version 2 without a signature private key, and opens again unchanged", async () => {
+  test("seals as content version 2 without a signature private key, and opens again unchanged", async () => {
     const { keyring } = await externalKeyring();
     const sealed = await keyring.seal();
     const reopened = await openKeyring(sealed, { passphrase: "contract-test" });
@@ -221,7 +222,7 @@ describe("F1: a keyring with an external signature key", { timeout: T }, () => {
     expect(keyringInternals(reopened).subscriberKeys()).toBeNull();
   });
 
-  pending("VA", "generate() on it is refused: its keys exist from the start", async () => {
+  test("generate() on it is refused: its keys exist from the start", async () => {
     const { keyring } = await externalKeyring();
     const transport = countingTransport();
     const err = await createClient(clientOptions(keyring, transport)).keys.generate({ bits: 2048 }).catch((e: unknown) => e);
@@ -230,7 +231,7 @@ describe("F1: a keyring with an external signature key", { timeout: T }, () => {
     expect(transport.posts).toHaveLength(0);
   });
 
-  pending("VA", "the certificate is refused when its signature does not verify under the key in the TBS", async () => {
+  test("the certificate is refused when its signature does not verify under the key in the TBS", async () => {
     const signer = await externalSigner();
     const other = await externalSigner();
     const tbs = signatureCertificateTbs({ publicKey: signer.spki, subject: { commonName: "USER0001" } });

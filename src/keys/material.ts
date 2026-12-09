@@ -11,6 +11,16 @@ import type { KeyInfo } from "../types.js";
 export const MIN_BITS = 2048;
 /** Largest RSA modulus accepted on import. */
 export const MAX_IMPORT_BITS = 16384;
+/** Largest subscriber key whose private half the library does not hold (an external A006 key), as for generated keys. */
+export const MAX_SUBSCRIBER_BITS = 4096;
+
+/** Why an external A006 public key is unusable (not an RSA public key, or outside 2048–4096 bits), or `null`. */
+export function subscriberKeyProblem(key: KeyObject): string | null {
+  if (key.type !== "public" || key.asymmetricKeyType !== "rsa") return "not an RSA public key";
+  const bits = key.asymmetricKeyDetails?.modulusLength ?? 0;
+  if (bits < MIN_BITS || bits > MAX_SUBSCRIBER_BITS) return `RSA key of ${bits} bits; a subscriber key has ${MIN_BITS}–${MAX_SUBSCRIBER_BITS}`;
+  return null;
+}
 
 // PEM labels, built from parts so this file is not itself mistaken for a key by the provenance check.
 const label = (...words: string[]): string => words.join(" ");
