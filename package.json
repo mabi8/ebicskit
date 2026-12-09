@@ -45,6 +45,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./veu": {
+      "types": "./dist/veu/index.d.ts",
+      "import": "./dist/veu/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

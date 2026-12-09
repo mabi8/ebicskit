@@ -124,7 +124,28 @@ export type ClientErrorCode =
   /** The letter language is not offered by the profile. */
   | "letter_language"
   /** The operation was aborted before anything was sent. */
-  | "aborted";
+  | "aborted"
+  /**
+   * `ebicskit/veu`: the keyring holds its own A006 private key (or none). A VEU client is made
+   * only from a keyring whose signature key is external. `sent: false`.
+   */
+  | "veu_needs_external_signer"
+  /**
+   * The keyring's A006 key is external, so the library cannot make the user signature an upload
+   * needs: `upload` / `uploadRaw` refuse, before any other check. `sent: false`.
+   */
+  | "external_signature_key"
+  /**
+   * A signature made outside the library does not verify under the key it must verify under —
+   * checked **before** any I/O: `submitSignature` (the keyring's external A006 public key, over the
+   * prepared digest) and `assembleSignatureCertificate` (the public key in the TBS). `sent: false`.
+   */
+  | "invalid_signature"
+  /**
+   * `submitSignature` got a signature request that this client's `prepareSignature` did not make,
+   * or one that was changed since. `sent: false`.
+   */
+  | "unknown_signature_request";
 
 /** Where a bank return code was found. */
 export type ReturnCodeLocation = "header" | "body";
