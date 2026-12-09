@@ -16,7 +16,7 @@ EBICS_ORACLE_UPDATE=1 npm run test:ebics-oracle     # accept: replace test/vecto
 ```
 
 Needs Docker (any recent engine; the image is built on first use, about a minute, with network
-access for Debian packages, Composer and GitHub). The suite takes 3–4 minutes. It is **not** part of
+access for Debian packages, Composer and GitHub). The suite takes about 7 minutes. It is **not** part of
 `npm test`; `npm test` only reads the committed vectors (`test/vectors/vectors.test.ts` checks them
 against `node:crypto`, without PHP).
 
@@ -26,6 +26,7 @@ What `npm run test:ebics-oracle` runs:
 |---|---|
 | `vectors.oracle.test.ts` | generates the whole vector tree **twice** into `test/oracle/.work/`, requires the two runs to be byte-identical, and requires the committed `test/vectors/` to equal them byte for byte (with `EBICS_ORACLE_UPDATE=1` it first copies the fresh tree over the committed one) |
 | `cross.oracle.test.ts` | live, unseeded, at 2048 / 3072 / 4096 bits: `node:crypto` PSS signatures (salt 32) are accepted by `verify-a006` and tampered ones refused; PHP's A006 signatures verify in `node:crypto`; PHP's X002 equals `node:crypto` byte for byte; E002 wrap / unwrap both ways; every signed `build-request` vector re-checked (SignatureValue with `node:crypto`, DigestValue against the oracle's `c14n`) |
+| `veu.oracle.test.ts` | VEU (package VE), live and unseeded: fresh WebCrypto A006 signatures (`crypto.subtle`, RSA-PSS, salt 32) over the VEU order digests accepted by `verify-a006` at all three sizes, also from a non-extractable WebCrypto key; flipped bit, salt 20 / 0 and a signature over the order file refused; the external certificates pass `openssl verify -check_ss_sig`, PHP `openssl_x509_verify` and INI; pending VA: the same for the library's two-step certificate |
 | `protocol.oracle.test.ts` | the CLI protocol: exit codes 0 / 1 / 2, the four error codes, determinism of `build-request`, the seeded mode, `--network none`, the pins (base image digest, reference commit, only the three patched files differ) |
 
 ## Files
@@ -40,6 +41,7 @@ What `npm run test:ebics-oracle` runs:
 | `vectors.ts` | `loadVectors` (the `LoadVectors` of the harness), `loadKeyIndex`, `loadKeyPem` — file reads only, usable from `npm test` |
 | `generate.ts` | the vector generator |
 | `det.ts` | deterministic Node-side inputs (fixed-salt PSS, fixed-padding PKCS#1 v1.5, EBICS AES padding) — test tooling, each result checked by `node:crypto` |
+| `veu.ts` | VEU test tooling: a WebCrypto signer over the seed-derived test keys (or a fresh non-extractable key), and an X.509 encoder for an external A006 key's self-signed certificate that shares no code with `src/keys/` (RFC 5280 / X.690); the format of `test/vectors/veu/external-certificates.json` |
 | `test-keys.ts` | the 15 RSA test keys, derived from seeds at run time (`testKeyPem`, `materializeTestKeys`); none is committed |
 
 ### The patch
@@ -89,6 +91,31 @@ a certificate PEM.
 - `subscriber.systemId` → `unsupported` (the reference never writes `SystemID`).
 - `params.btf.signatureFlag: "present"` → `unsupported` (the reference writes `SignatureFlag` only
   with `requestEDS="true"`); `container` on an upload → `unsupported`.
+
+## VEU (package VE)
+
+The oracle has no HVx order (ebics-client-php's `src/Orders/` ends at BTD … SPR), so it can only
+check the parts VEU shares with what it has. Three suites and one file of our own format:
+
+| File | What |
+|---|---|
+| `verify-a006/webcrypto.json` | A006 signatures made with **WebCrypto** over the 32-byte DataDigests of the synthetic VEU orders (`test/fixtures/veu/orders/`), PHP's verdicts: valid at 2048 / 3072 / 4096; invalid for a flipped bit, another key, a signature over the order file instead of its digest, a pre-hashed digest (SHA-256 three times), salt 20 and salt 0 |
+| `veu/external-certificates.json` | self-signed certificates of the `a` keys made outside the library: TBS by `veu.ts`, `sha256WithRSAEncryption` by WebCrypto; each passed `openssl verify -check_ss_sig` and PHP `openssl_x509_verify` in the image when generated |
+| `hash/veu-certificates.json` | the oracle's certificate hash and EBICS public-key hash (from WebCrypto's SPKI) of those certificates |
+| `build-request/veu-ini.json` | H005 INI built by ebics-client-php with those certificates (the oracle needs the private key for its `Signature` object; INI uses only the certificate). The library's INI from a keyring holding only the public key and certificate must match it byte for byte (`test/vectors/vectors.test.ts`, pending VA + VQ) |
+
+**WebCrypto cannot be seeded.** `subtle.sign` draws the PSS salt itself, so the WebCrypto
+signatures in `verify-a006/webcrypto.json` are *inputs pinned by the committed file*: the generator
+reuses a committed signature as long as WebCrypto still verifies it for the same key, message and
+salt length, and makes a fresh one otherwise (within one process, the first one it made). That is
+what keeps two runs and the committed tree byte-identical; `veu.oracle.test.ts` checks fresh,
+unpinned WebCrypto signatures on every run. The PKCS#1 v1.5 certificate signatures need no pin.
+
+The HVE initialisation is compared with this oracle's **BTU** initialisation (`build-request/h005.json`,
+`h005-btu-sct-2048`) where the schema is common — header (except `OrderDetails` and `NumSegments`),
+`AuthSignature` algorithms, the `DataTransfer` frame — by `test/vectors/vectors.test.ts` (pending VB + VC). What
+HVE puts in `NumSegments` and `DataDigest` is **[spec] unverified** (PROVENANCE.md "VEU facts" row 10);
+nothing here settles it.
 
 ## Things a consumer of the vectors should know
 

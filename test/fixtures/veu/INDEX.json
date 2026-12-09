@@ -1,0 +1,1148 @@
+{
+  "format": "ebicskit-veu-fixtures/1",
+  "generator": "scripts/gen-fixtures.mjs (veuFixtureSpecs)",
+  "note": "Synthetic VEU order data (EBICS 3.0 orders XSD). committed=false: made in memory by veuFixture(path), too big to commit. expect.value is shaped like the ebicskit/veu result types (VeuOrder[] / VeuStatus / VeuDetails), bytes as lower-case hex. expect.why names the rule a reader must refuse it by: a VEU_LIMITS key, namespace, root, digest-length, integer-range, schema, dtd, depth or size. Nothing here comes from a bank.",
+  "limits": {
+    "maxOrders": 1000,
+    "maxSigners": 100,
+    "maxOrderInfos": 1000,
+    "maxDisplayFileBytes": 1048576,
+    "maxOrderDataBytes": 16777216
+  },
+  "fixtures": [
+    {
+      "path": "veu/orders/V001.xml",
+      "order": "file",
+      "committed": true,
+      "xsdValid": null,
+      "description": "original order file of V001 (pain.001-shaped); its SHA-256 is the order's DataDigest",
+      "sha256": "492b01c69328b15cf8bb565ace01a20178481899750a8a33acbca7fd45a856c9",
+      "expect": {
+        "result": "ok",
+        "value": {
+          "sha256": "492b01c69328b15cf8bb565ace01a20178481899750a8a33acbca7fd45a856c9",
+          "bytes": 1853
+        }
+      }
+    },
+    {
+      "path": "veu/orders/V002.xml",
+      "order": "file",
+      "committed": true,
+      "xsdValid": null,
+      "description": "original order file of V002 (pain.001-shaped); its SHA-256 is the order's DataDigest",
+      "sha256": "6d1657b8404012712acc20e89b1b1de74c05afe041b7b17830036f6d59bf6e07",
+      "expect": {
+        "result": "ok",
+        "value": {
+          "sha256": "6d1657b8404012712acc20e89b1b1de74c05afe041b7b17830036f6d59bf6e07",
+          "bytes": 1076
+        }
+      }
+    },
+    {
+      "path": "veu/orders/V003.xml",
+      "order": "file",
+      "committed": true,
+      "xsdValid": null,
+      "description": "original order file of V003 (pain.001-shaped); its SHA-256 is the order's DataDigest",
+      "sha256": "8eecc81906d1609fc29cb6371d07df0a0031487305c2710e47c75274333eb060",
+      "expect": {
+        "result": "ok",
+        "value": {
+          "sha256": "8eecc81906d1609fc29cb6371d07df0a0031487305c2710e47c75274333eb060",
+          "bytes": 5351
+        }
+      }
+    },
+    {
+      "path": "veu/hvz-one-order.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": true,
+      "description": "HVZ: one order, ready to sign, 1 of 2 signatures, payment totals",
+      "sha256": "61514051b7419b8e54612b68a27132a8e9cad1e79897ab32196cbb91c051b7c0",
+      "expect": {
+        "result": "ok",
+        "value": [
+          {
+            "orderId": "V001",
+            "service": {
+              "kind": "btf",
+              "service": "SCT",
+              "msgName": "pain.001",
+              "msgVersion": "09"
+            },
+            "partnerId": "PARTNER1",
+            "source": "HVZ",
+            "dataDigest": "492b01c69328b15cf8bb565ace01a20178481899750a8a33acbca7fd45a856c9",
+            "signatureVersion": "A006",
+            "dataSize": 1853,
+            "dataAvailable": true,
+            "detailsAvailable": true,
+            "signing": {
+              "ready": true,
+              "required": 2,
+              "done": 1
+            },
+            "signers": [
+              {
+                "partnerId": "PARTNER1",
+                "userId": "USER0003",
+                "name": "Example Signer A",
+                "timestamp": "2026-03-31T07:45:10.000Z",
+                "authorisationLevel": "A"
+              }
+            ],
+            "originator": {
+              "partnerId": "PARTNER1",
+              "userId": "USER0002",
+              "name": "Example Submitter",
+              "timestamp": "2026-03-30T16:20:00.000Z"
+            },
+            "additionalInfo": "Synthetic payment run 1",
+            "totalOrders": 3,
+            "totalAmount": {
+              "value": "10300.48",
+              "isCredit": false
+            },
+            "currency": "EUR"
+          }
+        ]
+      }
+    },
+    {
+      "path": "veu/hvz-three-orders.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": true,
+      "description": "HVZ: three orders (scope, container, option, variant, format; ready and not ready; 0, 1 and 2 signers; with and without totals)",
+      "sha256": "2612b7f75f01ca0741b1e09adeb3a18a09ef363fdec48dbc2182f838a9fc64d9",
+      "expect": {
+        "result": "ok",
+        "value": [
+          {
+            "orderId": "V001",
+            "service": {
+              "kind": "btf",
+              "service": "SCT",
+              "msgName": "pain.001",
+              "msgVersion": "09"
+            },
+            "partnerId": "PARTNER1",
+            "source": "HVZ",
+            "dataDigest": "492b01c69328b15cf8bb565ace01a20178481899750a8a33acbca7fd45a856c9",
+            "signatureVersion": "A006",
+            "dataSize": 1853,
+            "dataAvailable": true,
+            "detailsAvailable": true,
+            "signing": {
+              "ready": true,
+              "required": 2,
+              "done": 1
+            },
+            "signers": [
+              {
+                "partnerId": "PARTNER1",
+                "userId": "USER0003",
+                "name": "Example Signer A",
+                "timestamp": "2026-03-31T07:45:10.000Z",
+                "authorisationLevel": "A"
+              }
+            ],
+            "originator": {
+              "partnerId": "PARTNER1",
+              "userId": "USER0002",
+              "name": "Example Submitter",
+              "timestamp": "2026-03-30T16:20:00.000Z"
+            },
+            "additionalInfo": "Synthetic payment run 1",
+            "totalOrders": 3,
+            "totalAmount": {
+              "value": "10300.48",
+              "isCredit": false
+            },
+            "currency": "EUR"
+          },
+          {
+            "orderId": "V002",
+            "service": {
+              "kind": "btf",
+              "service": "SCT",
+              "scope": "DE",
+              "container": "XML",
+              "msgName": "pain.001",
+              "msgVersion": "09",
+              "msgFormat": "XML"
+            },
+            "partnerId": "PARTNER1",
+            "source": "HVZ",
+            "dataDigest": "6d1657b8404012712acc20e89b1b1de74c05afe041b7b17830036f6d59bf6e07",
+            "signatureVersion": "A006",
+            "dataSize": 1076,
+            "dataAvailable": true,
+            "detailsAvailable": false,
+            "signing": {
+              "ready": false,
+              "required": 3,
+              "done": 2
+            },
+            "signers": [
+              {
+                "partnerId": "PARTNER1",
+                "userId": "USER0003",
+                "name": "Example Signer A",
+                "timestamp": "2026-03-31T07:45:10.000Z",
+                "authorisationLevel": "A"
+              },
+              {
+                "partnerId": "PARTNER1",
+                "userId": "USER0001",
+                "name": null,
+                "timestamp": "2026-03-31T08:02:33.000Z",
+                "authorisationLevel": "B"
+              }
+            ],
+            "originator": {
+              "partnerId": "PARTNER1",
+              "userId": "USER0002",
+              "name": "Example Submitter",
+              "timestamp": "2026-03-30T16:20:00.000Z"
+            },
+            "additionalInfo": null,
+            "totalOrders": 1,
+            "totalAmount": {
+              "value": "5045.56",
+              "isCredit": null
+            },
+            "currency": "EUR"
+          },
+          {
+            "orderId": "V003",
+            "service": {
+              "kind": "btf",
+              "service": "SCT",
+              "option": "URG",
+              "msgName": "pain.001",
+              "msgVersion": "09",
+              "msgVariant": "001"
+            },
+            "partnerId": "PARTNER1",
+            "source": "HVZ",
+            "dataDigest": "8eecc81906d1609fc29cb6371d07df0a0031487305c2710e47c75274333eb060",
+            "signatureVersion": "A006",
+            "dataSize": 5351,
+            "dataAvailable": true,
+            "detailsAvailable": true,
+            "signing": {
+              "ready": true,
+              "required": 1,
+              "done": 0
+            },
+            "signers": [],
+            "originator": {
+              "partnerId": "PARTNER1",
+              "userId": "USER0002",
+              "name": "Example Submitter",
+              "timestamp": "2026-03-30T16:20:00.000Z"
+            },
+            "additionalInfo": null,
+            "totalOrders": null,
+            "totalAmount": null,
+            "currency": null
+          }
+        ]
+      }
+    },
+    {
+      "path": "veu/hvu-three-orders.xml",
+      "order": "HVU",
+      "committed": true,
+      "xsdValid": true,
+      "description": "HVU: the same three orders (no DataDigest, no availability flags, no totals)",
+      "sha256": "78d12fabf374029b1d652d259bbcfac51fd60fb6a3f532c688df47fef2f13012",
+      "expect": {
+        "result": "ok",
+        "value": [
+          {
+            "orderId": "V001",
+            "service": {
+              "kind": "btf",
+              "service": "SCT",
+              "msgName": "pain.001",
+              "msgVersion": "09"
+            },
+            "partnerId": "PARTNER1",
+            "source": "HVU",
+            "dataDigest": null,
+            "signatureVersion": null,
+            "dataSize": 1853,
+            "dataAvailable": null,
+            "detailsAvailable": null,
+            "signing": {
+              "ready": true,
+              "required": 2,
+              "done": 1
+            },
+            "signers": [
+              {
+                "partnerId": "PARTNER1",
+                "userId": "USER0003",
+                "name": "Example Signer A",
+                "timestamp": "2026-03-31T07:45:10.000Z",
+                "authorisationLevel": "A"
+              }
+            ],
+            "originator": {
+              "partnerId": "PARTNER1",
+              "userId": "USER0002",
+              "name": "Example Submitter",
+              "timestamp": "2026-03-30T16:20:00.000Z"
+            },
+            "additionalInfo": "Synthetic payment run 1",
+            "totalOrders": null,
+            "totalAmount": null,
+            "currency": null
+          },
+          {
+            "orderId": "V002",
+            "service": {
+              "kind": "btf",
+              "service": "SCT",
+              "scope": "DE",
+              "container": "XML",
+              "msgName": "pain.001",
+              "msgVersion": "09",
+              "msgFormat": "XML"
+            },
+            "partnerId": "PARTNER1",
+            "source": "HVU",
+            "dataDigest": null,
+            "signatureVersion": null,
+            "dataSize": 1076,
+            "dataAvailable": null,
+            "detailsAvailable": null,
+            "signing": {
+              "ready": false,
+              "required": 3,
+              "done": 2
+            },
+            "signers": [
+              {
+                "partnerId": "PARTNER1",
+                "userId": "USER0003",
+                "name": "Example Signer A",
+                "timestamp": "2026-03-31T07:45:10.000Z",
+                "authorisationLevel": "A"
+              },
+              {
+                "partnerId": "PARTNER1",
+                "userId": "USER0001",
+                "name": null,
+                "timestamp": "2026-03-31T08:02:33.000Z",
+                "authorisationLevel": "B"
+              }
+            ],
+            "originator": {
+              "partnerId": "PARTNER1",
+              "userId": "USER0002",
+              "name": "Example Submitter",
+              "timestamp": "2026-03-30T16:20:00.000Z"
+            },
+            "additionalInfo": null,
+            "totalOrders": null,
+            "totalAmount": null,
+            "currency": null
+          },
+          {
+            "orderId": "V003",
+            "service": {
+              "kind": "btf",
+              "service": "SCT",
+              "option": "URG",
+              "msgName": "pain.001",
+              "msgVersion": "09",
+              "msgVariant": "001"
+            },
+            "partnerId": "PARTNER1",
+            "source": "HVU",
+            "dataDigest": null,
+            "signatureVersion": null,
+            "dataSize": 5351,
+            "dataAvailable": null,
+            "detailsAvailable": null,
+            "signing": {
+              "ready": true,
+              "required": 1,
+              "done": 0
+            },
+            "signers": [],
+            "originator": {
+              "partnerId": "PARTNER1",
+              "userId": "USER0002",
+              "name": "Example Submitter",
+              "timestamp": "2026-03-30T16:20:00.000Z"
+            },
+            "additionalInfo": null,
+            "totalOrders": null,
+            "totalAmount": null,
+            "currency": null
+          }
+        ]
+      }
+    },
+    {
+      "path": "veu/hvz-orders-1000.xml",
+      "order": "HVZ",
+      "committed": false,
+      "xsdValid": true,
+      "description": "HVZ: exactly VEU_LIMITS.maxOrders orders (the boundary: accepted)",
+      "sha256": null,
+      "expect": {
+        "result": "ok",
+        "value": {
+          "count": 1000
+        }
+      }
+    },
+    {
+      "path": "veu/hvd-V001.xml",
+      "order": "HVD",
+      "committed": true,
+      "xsdValid": true,
+      "description": "HVD for V001: digest, display file, one signer",
+      "sha256": "af6a0369b5919cf828772c102c762c28ce3b422c3361cf447d973aaf10ec1227",
+      "expect": {
+        "result": "ok",
+        "value": {
+          "order": {
+            "orderId": "V001",
+            "service": {
+              "kind": "btf",
+              "service": "SCT",
+              "msgName": "pain.001",
+              "msgVersion": "09"
+            },
+            "partnerId": "PARTNER1"
+          },
+          "dataDigest": "492b01c69328b15cf8bb565ace01a20178481899750a8a33acbca7fd45a856c9",
+          "signatureVersion": "A006",
+          "displayFile": "53594e5448455449432056455520444953504c41592046494c450a4f72646572205630303120534354207061696e2e3030310a446174612073697a653a20313835332062797465730a5348412d3235363a20343932623031633639333238623135636638626235363561636530316132303137383438313839393735306138613333616362636137666434356138353663390a5465737420646174612c206e6f742066726f6d20612062616e6b2e0a",
+          "dataAvailable": true,
+          "dataSize": 1853,
+          "detailsAvailable": true,
+          "signers": [
+            {
+              "partnerId": "PARTNER1",
+              "userId": "USER0003",
+              "name": "Example Signer A",
+              "timestamp": "2026-03-31T07:45:10.000Z",
+              "authorisationLevel": "A"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "veu/hvd-V002.xml",
+      "order": "HVD",
+      "committed": true,
+      "xsdValid": true,
+      "description": "HVD for V002: two signers, the second this subscriber without a name (readyToBeSigned=false in HVZ)",
+      "sha256": "4db271bbced730421d2a2dbbd1661e0aee12f954c8679772ac032fda7ebad075",
+      "expect": {
+        "result": "ok",
+        "value": {
+          "order": {
+            "orderId": "V002",
+            "service": {
+              "kind": "btf",
+              "service": "SCT",
+              "scope": "DE",
+              "container": "XML",
+              "msgName": "pain.001",
+              "msgVersion": "09",
+              "msgFormat": "XML"
+            },
+            "partnerId": "PARTNER1"
+          },
+          "dataDigest": "6d1657b8404012712acc20e89b1b1de74c05afe041b7b17830036f6d59bf6e07",
+          "signatureVersion": "A006",
+          "displayFile": "53594e5448455449432056455520444953504c41592046494c450a4f72646572205630303220534354207061696e2e3030310a446174612073697a653a20313037362062797465730a5348412d3235363a20366431363537623834303430313237313261636332306538396231623164653734633035616665303431623762313738333030333666366435396266366530370a5465737420646174612c206e6f742066726f6d20612062616e6b2e0a",
+          "dataAvailable": true,
+          "dataSize": 1076,
+          "detailsAvailable": false,
+          "signers": [
+            {
+              "partnerId": "PARTNER1",
+              "userId": "USER0003",
+              "name": "Example Signer A",
+              "timestamp": "2026-03-31T07:45:10.000Z",
+              "authorisationLevel": "A"
+            },
+            {
+              "partnerId": "PARTNER1",
+              "userId": "USER0001",
+              "name": null,
+              "timestamp": "2026-03-31T08:02:33.000Z",
+              "authorisationLevel": "B"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "veu/hvt-V003-page-0-5.xml",
+      "order": "HVT",
+      "committed": true,
+      "xsdValid": true,
+      "description": "HVT details of V003 (12 transactions), page offset 0 limit 5",
+      "sha256": "0b6f9a52e9c657acaaa68a33d45f433fa733698d5ab34422a55bca1d736bb7ad",
+      "expect": {
+        "result": "ok",
+        "value": {
+          "order": {
+            "orderId": "V003",
+            "service": {
+              "kind": "btf",
+              "service": "SCT",
+              "option": "URG",
+              "msgName": "pain.001",
+              "msgVersion": "09",
+              "msgVariant": "001"
+            },
+            "partnerId": "PARTNER1"
+          },
+          "total": 12,
+          "page": {
+            "offset": 0,
+            "limit": 5
+          },
+          "items": [
+            {
+              "msgName": "pain.001",
+              "accounts": [
+                {
+                  "role": "Originator",
+                  "accountNumber": "ACCT-0000001",
+                  "bankCode": null,
+                  "holder": null
+                },
+                {
+                  "role": "Recipient",
+                  "accountNumber": "PAYEE-ACCT-00001",
+                  "bankCode": null,
+                  "holder": null
+                }
+              ],
+              "executionDate": "2026-04-01",
+              "amount": {
+                "value": "6097.71",
+                "isCredit": false,
+                "currency": "EUR"
+              },
+              "descriptions": [
+                {
+                  "type": "Purpose",
+                  "text": "Example payment 1"
+                }
+              ]
+            },
+            {
+              "msgName": "pain.001",
+              "accounts": [
+                {
+                  "role": "Originator",
+                  "accountNumber": "ACCT-0000001",
+                  "bankCode": null,
+                  "holder": null
+                },
+                {
+                  "role": "Recipient",
+                  "accountNumber": "PAYEE-ACCT-00002",
+                  "bankCode": null,
+                  "holder": null
+                }
+              ],
+              "executionDate": "2026-04-01",
+              "amount": {
+                "value": "443.81",
+                "isCredit": false,
+                "currency": "EUR"
+              },
+              "descriptions": [
+                {
+                  "type": "Purpose",
+                  "text": "Example payment 2"
+                }
+              ]
+            },
+            {
+              "msgName": "pain.001",
+              "accounts": [
+                {
+                  "role": "Originator",
+                  "accountNumber": "ACCT-0000001",
+                  "bankCode": null,
+                  "holder": null
+                },
+                {
+                  "role": "Recipient",
+                  "accountNumber": "PAYEE-ACCT-00003",
+                  "bankCode": null,
+                  "holder": null
+                }
+              ],
+              "executionDate": "2026-04-01",
+              "amount": {
+                "value": "273.58",
+                "isCredit": false,
+                "currency": "EUR"
+              },
+              "descriptions": [
+                {
+                  "type": "Purpose",
+                  "text": "Example payment 3"
+                }
+              ]
+            },
+            {
+              "msgName": "pain.001",
+              "accounts": [
+                {
+                  "role": "Originator",
+                  "accountNumber": "ACCT-0000001",
+                  "bankCode": null,
+                  "holder": null
+                },
+                {
+                  "role": "Recipient",
+                  "accountNumber": "PAYEE-ACCT-00004",
+                  "bankCode": null,
+                  "holder": null
+                }
+              ],
+              "executionDate": "2026-04-01",
+              "amount": {
+                "value": "5229.76",
+                "isCredit": false,
+                "currency": "EUR"
+              },
+              "descriptions": [
+                {
+                  "type": "Purpose",
+                  "text": "Example payment 4"
+                }
+              ]
+            },
+            {
+              "msgName": "pain.001",
+              "accounts": [
+                {
+                  "role": "Originator",
+                  "accountNumber": "ACCT-0000001",
+                  "bankCode": null,
+                  "holder": null
+                },
+                {
+                  "role": "Recipient",
+                  "accountNumber": "PAYEE-ACCT-00005",
+                  "bankCode": null,
+                  "holder": null
+                }
+              ],
+              "executionDate": "2026-04-01",
+              "amount": {
+                "value": "5871.68",
+                "isCredit": false,
+                "currency": "EUR"
+              },
+              "descriptions": [
+                {
+                  "type": "Purpose",
+                  "text": "Example payment 5"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "veu/hvt-V003-page-10-5.xml",
+      "order": "HVT",
+      "committed": true,
+      "xsdValid": true,
+      "description": "HVT details of V003, last page: offset 10 limit 5 returns 2",
+      "sha256": "b69f3d2bdad98a9d7f90297b5d95b9c9b3a1ff32a485110d3a7238341456f0ed",
+      "expect": {
+        "result": "ok",
+        "value": {
+          "order": {
+            "orderId": "V003",
+            "service": {
+              "kind": "btf",
+              "service": "SCT",
+              "option": "URG",
+              "msgName": "pain.001",
+              "msgVersion": "09",
+              "msgVariant": "001"
+            },
+            "partnerId": "PARTNER1"
+          },
+          "total": 12,
+          "page": {
+            "offset": 10,
+            "limit": 5
+          },
+          "items": [
+            {
+              "msgName": "pain.001",
+              "accounts": [
+                {
+                  "role": "Originator",
+                  "accountNumber": "ACCT-0000001",
+                  "bankCode": null,
+                  "holder": null
+                },
+                {
+                  "role": "Recipient",
+                  "accountNumber": "PAYEE-ACCT-00011",
+                  "bankCode": null,
+                  "holder": null
+                }
+              ],
+              "executionDate": "2026-04-01",
+              "amount": {
+                "value": "5078.41",
+                "isCredit": false,
+                "currency": "EUR"
+              },
+              "descriptions": [
+                {
+                  "type": "Purpose",
+                  "text": "Example payment 11"
+                }
+              ]
+            },
+            {
+              "msgName": "pain.001",
+              "accounts": [
+                {
+                  "role": "Originator",
+                  "accountNumber": "ACCT-0000001",
+                  "bankCode": null,
+                  "holder": null
+                },
+                {
+                  "role": "Recipient",
+                  "accountNumber": "PAYEE-ACCT-00012",
+                  "bankCode": null,
+                  "holder": null
+                }
+              ],
+              "executionDate": "2026-04-01",
+              "amount": {
+                "value": "2027.75",
+                "isCredit": false,
+                "currency": "EUR"
+              },
+              "descriptions": [
+                {
+                  "type": "Purpose",
+                  "text": "Example payment 12"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "veu/hvs-request-V002.xml",
+      "order": "HVS",
+      "committed": true,
+      "xsdValid": true,
+      "description": "HVSRequestOrderData cancelling V002 (P2; what an HVS signature covers is [spec] unverified)",
+      "sha256": "369a7b4455c819a1d00eba8a6445bf1f08cc2c186c9dc81f99fc1c2bb4ee33f1",
+      "expect": {
+        "result": "ok",
+        "value": {
+          "cancelledDigest": "6d1657b8404012712acc20e89b1b1de74c05afe041b7b17830036f6d59bf6e07"
+        }
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-digest-31-bytes.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": true,
+      "description": "DataDigest of 31 bytes (schema-valid base64, not an A006 digest)",
+      "sha256": "9de418ba88ee937afc6160da2b7c8de7bf11e256fe108a97076a055dadb5e70b",
+      "expect": {
+        "result": "refused",
+        "why": "digest-length"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-digest-33-bytes.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": true,
+      "description": "DataDigest of 33 bytes",
+      "sha256": "f0e4fcd31c73208f006837598fd26f128d56dee94a2818953d60be8c8ef38712",
+      "expect": {
+        "result": "refused",
+        "why": "digest-length"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-digest-empty.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": true,
+      "description": "empty DataDigest (base64Binary allows it)",
+      "sha256": "9fd68a14c3f09a8a2374b04a314e1b1590cb637a2e8aa99a0cdf62c03d447dde",
+      "expect": {
+        "result": "refused",
+        "why": "digest-length"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-digest-not-base64.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": false,
+      "description": "DataDigest that is not base64",
+      "sha256": "d1c6c822de099280e9be2f0dec9d757be38f1b344ac2785c1944c30298f14332",
+      "expect": {
+        "result": "refused",
+        "why": "schema"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-digest-second-order-short.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": true,
+      "description": "three orders, the second with a 16-byte digest: the whole answer is refused, not two of three returned",
+      "sha256": "6ac260bbba21807c4bfb46130cc2bd2403df378b2968a3d99b76ccd1ae91f62c",
+      "expect": {
+        "result": "refused",
+        "why": "digest-length"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-wrong-namespace.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": false,
+      "description": "HVZ answer in the EBICS 2.5 namespace",
+      "sha256": "919fdb06d5e66cb6521c3d53b84132c9ae096736a0a62bf132d56c363d1a14d8",
+      "expect": {
+        "result": "refused",
+        "why": "namespace"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-no-namespace.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": false,
+      "description": "HVZ answer without a namespace",
+      "sha256": "4544b62ba2bddee7d5e401176643ef12e586ef6a4a6996a385ed71b8f36d273c",
+      "expect": {
+        "result": "refused",
+        "why": "namespace"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-root-is-hvu.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": true,
+      "description": "an HVU document handed to the HVZ reader",
+      "sha256": "ea0aae0576dc4c2328a3260250c331bf0c82076a8818fa12e6073265004f492d",
+      "expect": {
+        "result": "refused",
+        "why": "root"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-root-is-hvd.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": true,
+      "description": "an HVD document handed to the HVZ reader",
+      "sha256": "af6a0369b5919cf828772c102c762c28ce3b422c3361cf447d973aaf10ec1227",
+      "expect": {
+        "result": "refused",
+        "why": "root"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-missing-signing-info.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": false,
+      "description": "OrderDetails without SigningInfo",
+      "sha256": "2d6cecab9ac34f705f5d7a110f2309684ca7717476fb10b7dc9fed9c08a187d8",
+      "expect": {
+        "result": "refused",
+        "why": "schema"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-numsigrequired-zero.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": false,
+      "description": "NumSigRequired=\"0\" (positiveInteger)",
+      "sha256": "c7a6143baed0045ed083c45b1d20c119b5dd7b12f5d3a6ed0c2ee7fbe665ef19",
+      "expect": {
+        "result": "refused",
+        "why": "schema"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-numsigdone-negative.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": false,
+      "description": "NumSigDone=\"-1\"",
+      "sha256": "cb14f97c39300b5ddbb6b30c38977ba403a161163db095db9f726783e3e81af2",
+      "expect": {
+        "result": "refused",
+        "why": "schema"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-numsig-huge.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": true,
+      "description": "NumSigRequired beyond any safe integer (schema-valid positiveInteger)",
+      "sha256": "143b31ca7bd91b935a3a45590cfac0d6b8cb87a6cfda9c21700ff919b08e3a6e",
+      "expect": {
+        "result": "refused",
+        "why": "integer-range"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-ready-not-boolean.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": false,
+      "description": "readyToBeSigned=\"yes\"",
+      "sha256": "8a4e25a113c8f832d3c6a9e321f2868316d2effd33790243a23fe2c4c005360d",
+      "expect": {
+        "result": "refused",
+        "why": "schema"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-orderid-invalid.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": false,
+      "description": "OrderID \"v1\" (OrderIDType is [A-Z][A-Z0-9]{3})",
+      "sha256": "72bdb15a4ad4d7d72d4388e6a143567b04167479691f4708348c97c55ef9aa00",
+      "expect": {
+        "result": "refused",
+        "why": "schema"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-doctype-entities.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": null,
+      "description": "a DOCTYPE with nested entities (billion laughs, small): the XML reader refuses DTDs",
+      "sha256": "5b8a568020356c8bbd66003fdb0f4701929b707ab58dbf5fd547483a2985df7c",
+      "expect": {
+        "result": "refused",
+        "why": "dtd"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-external-entity.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": null,
+      "description": "a DOCTYPE with an external SYSTEM entity",
+      "sha256": "f8900027201e1195a1df87c638a17188a9d9656ce42a54b4955d4fdb55bacd65",
+      "expect": {
+        "result": "refused",
+        "why": "dtd"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-deep-nesting.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": null,
+      "description": "10 000 nested elements in a foreign namespace inside OrderDetails (the lax wildcard would admit them; libxml2 itself stops at depth 256, so xsdValid is not stated)",
+      "sha256": "1481df86c118bc2baf1e96458e72fdf8af54677e8b9a82634d8428ab4eddcf37",
+      "expect": {
+        "result": "refused",
+        "why": "depth"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-signers-101.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": true,
+      "description": "one order with VEU_LIMITS.maxSigners + 1 SignerInfo",
+      "sha256": "911b4c1d61b03e8b5798f88ddb4b42b0b253abeda8db57f77a76fba9e1c20330",
+      "expect": {
+        "result": "refused",
+        "why": "maxSigners"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-truncated.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": false,
+      "description": "an HVZ answer cut off in the middle",
+      "sha256": "c0ac7b45b742dfc546443b158d644f819dee5a7c6502369e71cd5651dbfc7e06",
+      "expect": {
+        "result": "refused",
+        "why": "schema"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-not-xml.xml",
+      "order": "HVZ",
+      "committed": true,
+      "xsdValid": false,
+      "description": "an HTML error page instead of order data",
+      "sha256": "54f522efde0ca024344543351e3d332ba6ab815263bff3f8d9b9e4bb0caa90cd",
+      "expect": {
+        "result": "refused",
+        "why": "schema"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-orders-1001.xml",
+      "order": "HVZ",
+      "committed": false,
+      "xsdValid": true,
+      "description": "VEU_LIMITS.maxOrders + 1 orders",
+      "sha256": null,
+      "expect": {
+        "result": "refused",
+        "why": "maxOrders"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-orders-10000.xml",
+      "order": "HVZ",
+      "committed": false,
+      "xsdValid": null,
+      "description": "10 000 orders (veu-plan § 5 hostile input; built like hvz-orders-1001, too big for xmllint-wasm, so xsdValid is not stated)",
+      "sha256": null,
+      "expect": {
+        "result": "refused",
+        "why": "maxOrders"
+      }
+    },
+    {
+      "path": "veu/hostile/hvz-oversized.xml",
+      "order": "HVZ",
+      "committed": false,
+      "xsdValid": null,
+      "description": "more than VEU_LIMITS.maxOrderDataBytes (16 MiB): one order with a 17 MiB text node in a foreign element (the lax wildcard admits it; libxml2 refuses text nodes over 10 MB, so xsdValid is not stated)",
+      "sha256": null,
+      "expect": {
+        "result": "refused",
+        "why": "size"
+      }
+    },
+    {
+      "path": "veu/hostile/hvd-display-file-over-limit.xml",
+      "order": "HVD",
+      "committed": false,
+      "xsdValid": true,
+      "description": "DisplayFile of VEU_LIMITS.maxDisplayFileBytes + 1 decoded bytes",
+      "sha256": null,
+      "expect": {
+        "result": "refused",
+        "why": "maxDisplayFileBytes"
+      }
+    },
+    {
+      "path": "veu/hostile/hvd-digest-31-bytes.xml",
+      "order": "HVD",
+      "committed": true,
+      "xsdValid": true,
+      "description": "HVD with a 31-byte DataDigest",
+      "sha256": "41153b39696113ff8542ecaa8ac1bc9b6781f65520559aba253c7c0a9624f94d",
+      "expect": {
+        "result": "refused",
+        "why": "digest-length"
+      }
+    },
+    {
+      "path": "veu/hostile/hvd-signers-101.xml",
+      "order": "HVD",
+      "committed": true,
+      "xsdValid": true,
+      "description": "HVD with VEU_LIMITS.maxSigners + 1 SignerInfo",
+      "sha256": "ccfffa55d25fc73daea5b975531ed2f3c1304acc7e364d9a299a7795b2643b3d",
+      "expect": {
+        "result": "refused",
+        "why": "maxSigners"
+      }
+    },
+    {
+      "path": "veu/hostile/hvt-orderinfos-1001.xml",
+      "order": "HVT",
+      "committed": false,
+      "xsdValid": true,
+      "description": "HVT with VEU_LIMITS.maxOrderInfos + 1 OrderInfo",
+      "sha256": null,
+      "expect": {
+        "result": "refused",
+        "why": "maxOrderInfos"
+      }
+    },
+    {
+      "path": "veu/hostile/hvt-no-orderinfo.xml",
+      "order": "HVT",
+      "committed": true,
+      "xsdValid": false,
+      "description": "HVT with NumOrderInfos but no OrderInfo (OrderInfo is required)",
+      "sha256": "ead94b8dfac7593f916dc465d22731ea0b3fe73725b45e345af4585d741fe33c",
+      "expect": {
+        "result": "refused",
+        "why": "schema"
+      }
+    },
+    {
+      "path": "veu/hostile/hvt-one-account.xml",
+      "order": "HVT",
+      "committed": true,
+      "xsdValid": false,
+      "description": "OrderInfo with one AccountInfo (the schema requires 2–3)",
+      "sha256": "42aeb990658ff899c778b649b3ba391aa3665e26823f1f49516f90847ee73d52",
+      "expect": {
+        "result": "refused",
+        "why": "schema"
+      }
+    },
+    {
+      "path": "veu/hostile/hvt-amount-not-decimal.xml",
+      "order": "HVT",
+      "committed": true,
+      "xsdValid": false,
+      "description": "Amount \"12,50\"",
+      "sha256": "870a954dfe31080c791b3683cd42a9f23433930e1e512f50682ad5599effa088",
+      "expect": {
+        "result": "refused",
+        "why": "schema"
+      }
+    }
+  ]
+}

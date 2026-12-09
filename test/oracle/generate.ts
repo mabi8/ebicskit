@@ -15,14 +15,15 @@
  *
  * IDs are synthetic (HOSTID01 / PARTNER1 / USER0001 style). Nothing here names a real bank.
  */
-import { createPrivateKey, createPublicKey, sign as nodeSign, type KeyObject } from "node:crypto";
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { createHash, createPrivateKey, createPublicKey, sign as nodeSign, type KeyObject } from "node:crypto";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import type { OracleCommand, OracleInputs, OracleOutputs, OracleRequest, OracleResponse, RunOracle } from "../harness/oracle.js";
 import type { VectorCase, VectorCompare, VectorFile, VectorGenerator, VectorKeyFile, VectorKeyIndex } from "../harness/vectors.js";
 import { aesEncrypt, pkcs1EncryptDeterministic, pssSignChecked, stream } from "./det.js";
-import { REFERENCE_COMMIT, baseImage, patchInfo, startOracle, type OracleSession } from "./oracle.js";
+import { REFERENCE_COMMIT, VECTORS_DIR, baseImage, patchInfo, startOracle, type OracleSession } from "./oracle.js";
 import { materializeTestKeys, testKeyPem, testKeySeed } from "./test-keys.js";
+import { EXTERNAL_CERTIFICATES_FILE, externalCertificate, webCryptoSigner, type ExternalCertificate, type ExternalCertificateFile, type ExternalCertificateVector } from "./veu.js";
 
 export const REGENERATE = "EBICS_ORACLE_UPDATE=1 npm run test:ebics-oracle";
 
@@ -434,6 +435,177 @@ async function buildSuite(ctx: Ctx, protocol: "H005" | "H004"): Promise<VectorFi
 }
 
 // ------------------------------------------------------------------------------------------------
+// VEU (package VE, veu-plan F8 and § 5): what the oracle can check of the parts VEU shares with it
+// ------------------------------------------------------------------------------------------------
+//
+// The oracle has no HVx order (its src/Orders/ ends at BTD … SPR), so these suites cover only the
+// shared parts: A006 signatures made OUTSIDE node:crypto's key objects (WebCrypto), the
+// certificate of an external A006 key (encoded by test tooling, signed by WebCrypto), and INI with
+// such a certificate. The HVE frame is compared with the existing BTU initialisation vectors
+// (build-request/h005.json) by test/vectors/vectors.test.ts.
+
+interface FixtureGen {
+  veuFixtureSpecs(): { path: string; order: string; bytes(): Uint8Array }[];
+}
+let fixtureGen: Promise<FixtureGen> | undefined;
+const fixtures = (): Promise<FixtureGen> =>
+  (fixtureGen ??= import(new URL("../../scripts/gen-fixtures.mjs", import.meta.url).href) as Promise<FixtureGen>);
+
+/** The synthetic VEU order files (test/fixtures/veu/orders/) and their SHA-256 (the HVZ DataDigest). */
+export async function veuOrderFiles(): Promise<{ orderId: string; data: Buffer; digest: Buffer }[]> {
+  const specs = (await fixtures()).veuFixtureSpecs().filter((s) => s.order === "file");
+  return specs.map((s) => {
+    const data = Buffer.from(s.bytes());
+    return { orderId: /orders\/(\w+)\.xml$/.exec(s.path)?.[1] ?? "?", data, digest: createHash("sha256").update(data).digest() };
+  });
+}
+
+/**
+ * WebCrypto cannot be seeded (the PSS salt is drawn inside `subtle.sign`), so a WebCrypto signature
+ * that is an INPUT of a committed case is pinned: the generator reuses the signature already in the
+ * committed file (or made earlier in this process) as long as WebCrypto itself still verifies it
+ * for the same key, message and salt length, and makes a new one otherwise. That keeps two runs and
+ * the committed tree byte-identical; fresh WebCrypto signatures are checked live, unseeded, by
+ * test/oracle/veu.oracle.test.ts.
+ */
+const pinnedSignatures = new Map<string, string>();
+function committedWebCryptoSignatures(): Map<string, string> {
+  const out = new Map<string, string>();
+  const path = `${VECTORS_DIR}verify-a006/webcrypto.json`;
+  if (!existsSync(path)) return out;
+  const f = JSON.parse(readFileSync(path, "utf8")) as VectorFile<"verify-a006">;
+  for (const c of f.cases) out.set(c.name, c.input.signature);
+  return out;
+}
+
+async function pinnedPss(caseName: string, key: string, message: Uint8Array, saltLength: number): Promise<Buffer> {
+  const signer = await webCryptoSigner(key);
+  for (const candidate of [pinnedSignatures.get(caseName), committedWebCryptoSignatures().get(caseName)]) {
+    if (candidate === undefined) continue;
+    const sig = Buffer.from(candidate, "base64");
+    if (await signer.verifyPss(message, sig, saltLength)) {
+      pinnedSignatures.set(caseName, candidate);
+      return sig;
+    }
+  }
+  const fresh = Buffer.from(await signer.signPss(message, saltLength));
+  if (!(await signer.verifyPss(message, fresh, saltLength))) throw new Error(`WebCrypto refused its own signature for ${caseName}`);
+  pinnedSignatures.set(caseName, b64(fresh));
+  return fresh;
+}
+
+async function webCryptoA006Suite(ctx: Ctx): Promise<VectorFile<"verify-a006">> {
+  const cases: VectorCase<"verify-a006">[] = [];
+  const orders = await veuOrderFiles();
+  const add = async (n: string, d: string, input: OracleInputs["verify-a006"]) =>
+    cases.push(await vcase(ctx, "verify-a006", n, d, "byte-equal", input));
+  for (const bits of SIZES) {
+    const k = key(bits, ROLE.signature);
+    const these = bits === 2048 ? orders : orders.slice(0, 1);
+    for (const o of these) {
+      const name = `webcrypto-${bits}-${o.orderId}`;
+      const sig = await pinnedPss(name, k, o.digest, 32);
+      await add(name, `subtle.sign RSA-PSS saltLength 32 by ${k} (WebCrypto) over the 32-byte DataDigest of ${o.orderId} (SHA-256 of test/fixtures/veu/orders/${o.orderId}.xml): valid`, { publicKey: k, data: b64(o.digest), signature: b64(sig) });
+    }
+    const o = orders[0];
+    if (!o) throw new Error("no VEU order files");
+    const valid = await pinnedPss(`webcrypto-${bits}-${o.orderId}`, k, o.digest, 32);
+    const tampered = Buffer.from(valid);
+    tampered[tampered.length >> 1] = (tampered[tampered.length >> 1]!) ^ 0x10;
+    await add(`webcrypto-${bits}-tampered`, "the valid WebCrypto signature with one bit flipped: invalid", { publicKey: k, data: b64(o.digest), signature: b64(tampered) });
+    await add(`webcrypto-${bits}-other-key`, `the valid WebCrypto signature checked with ${key(bits, ROLE.authentication)}: invalid`, { publicKey: key(bits, ROLE.authentication), data: b64(o.digest), signature: b64(valid) });
+    const overData = await pinnedPss(`webcrypto-${bits}-over-order-data`, k, o.data, 32);
+    await add(`webcrypto-${bits}-over-order-data`, "WebCrypto signed the order FILE instead of its digest; checked against the digest: invalid (A006 hashes the 32-byte digest once more, SHA-256 twice in total)", { publicKey: k, data: b64(o.digest), signature: b64(overData) });
+    const preHashed = createHash("sha256").update(o.digest).digest();
+    const twice = await pinnedPss(`webcrypto-${bits}-pre-hashed-digest`, k, preHashed, 32);
+    await add(`webcrypto-${bits}-pre-hashed-digest`, "the signer hashed the digest itself before subtle.sign (SHA-256 three times); checked against the digest: invalid", { publicKey: k, data: b64(o.digest), signature: b64(twice) });
+    for (const salt of [20, 0]) {
+      const n = `webcrypto-${bits}-salt-${salt}`;
+      const s = await pinnedPss(n, k, o.digest, salt);
+      await add(n, `subtle.sign RSA-PSS saltLength ${salt} over the digest (valid PSS, not A006): invalid`, { publicKey: k, data: b64(o.digest), signature: b64(s) });
+    }
+  }
+  return file(
+    "verify-a006",
+    "webcrypto",
+    "A006 signatures made with WebCrypto (crypto.subtle RSA-PSS) over VEU order digests, as an external signer makes them; verdicts by PHP. " +
+      "The signatures are inputs pinned by this file (WebCrypto cannot be seeded); each is re-verified by WebCrypto on regeneration",
+    cases,
+  );
+}
+
+async function externalCertificates(ctx: Ctx): Promise<{ certs: ExternalCertificate[]; file: ExternalCertificateFile; hashes: VectorFile<"hash"> }> {
+  const certs: ExternalCertificate[] = [];
+  const vectors: ExternalCertificateVector[] = [];
+  const hashCases: VectorCase<"hash">[] = [];
+  for (const bits of SIZES) {
+    const k = key(bits, ROLE.signature);
+    const c = await externalCertificate(k);
+    certs.push(c);
+    const der = c.der.toString("base64");
+    const ossl = await ctx.session.exec(["sh", "-c", 'printf %s "$0" | base64 -d > /tmp/veu-cert.der && openssl x509 -inform DER -in /tmp/veu-cert.der -out /tmp/veu-cert.pem && openssl verify -check_ss_sig -CAfile /tmp/veu-cert.pem /tmp/veu-cert.pem', der]);
+    if (ossl.code !== 0) throw new Error(`openssl refused the external certificate of ${k}: ${ossl.stderr}${ossl.stdout}`);
+    const php = await ctx.session.exec(["php", "-r", '$c = "-----BEGIN CERTIFICATE-----\\n" . chunk_split($argv[1], 64, "\\n") . "-----END CERTIFICATE-----\\n"; echo openssl_x509_verify($c, openssl_pkey_get_public($c));', der]);
+    if (php.code !== 0 || php.stdout.trim() !== "1") throw new Error(`PHP openssl_x509_verify refused the external certificate of ${k}: ${php.stderr}${php.stdout}`);
+    const spkiPem = derToPemSpki(c.input.spki);
+    const certCase = await vcase(ctx, "hash", `veu-certificate-${k}`, `SHA-256 of the DER of the external certificate of ${k} (TBS by test tooling, signed by WebCrypto)`, "byte-equal", { kind: "certificate", certificate: c.pem });
+    const keyCase = await vcase(ctx, "hash", `veu-public-key-${k}`, `EBICS public-key hash of ${k} given as the SPKI WebCrypto exported`, "byte-equal", { kind: "public-key", key: spkiPem });
+    hashCases.push(certCase, keyCase);
+    vectors.push({
+      name: `veu-external-${k}`,
+      key: k,
+      bits,
+      subject: { organisation: c.input.organisation, commonName: c.input.commonName },
+      serial: Buffer.from(c.input.serial).toString("hex"),
+      notBefore: c.input.notBefore.toISOString(),
+      notAfter: c.input.notAfter.toISOString(),
+      spki: b64(c.input.spki),
+      tbs: b64(c.tbs),
+      signature: b64(c.signature),
+      certificate: c.pem,
+      certificateHash: certCase.output.hash,
+      publicKeyHash: keyCase.output.hash,
+      checks: { opensslVerify: ossl.stdout.trim().replace("/tmp/veu-cert.pem", "certificate"), phpOpensslX509Verify: 1 },
+    });
+  }
+  return {
+    certs,
+    file: {
+      format: "ebicskit-vectors/1",
+      suite: "external-certificates",
+      description:
+        "Self-signed certificates of external A006 keys made outside the library: TBSCertificate encoded by test/oracle/veu.ts (no code shared with src/keys), " +
+        "signed sha256WithRSAEncryption by WebCrypto (deterministic). Checked by OpenSSL (openssl verify -check_ss_sig) and PHP openssl_x509_verify in the oracle image; hashes from the oracle",
+      generator: generator(),
+      cases: vectors,
+    },
+    hashes: file("hash", "veu-certificates", "Certificate and public-key hashes of the external A006 certificates (test/vectors/veu/external-certificates.json)", hashCases),
+  };
+}
+
+const derToPemSpki = (spki: Uint8Array): string =>
+  `-----BEGIN PUBLIC KEY-----\n${(Buffer.from(spki).toString("base64").match(/.{1,64}/g) ?? []).join("\n")}\n-----END PUBLIC KEY-----\n`;
+
+async function veuIniSuite(ctx: Ctx, certs: readonly ExternalCertificate[]): Promise<VectorFile<"build-request">> {
+  const cases: VectorCase<"build-request">[] = [];
+  for (const c of certs) {
+    const bits = Number(c.key.split("-")[1]) as Bits;
+    const base = req("H005", "INI", `h005-veu-ini-${bits}`, bits);
+    // INI needs only the public key and the certificate; the oracle's Signature object wants a
+    // private key as well, which INI never uses (the order data is public facts only).
+    const input: BR = { ...base, keys: { signature: { privateKey: c.key, certificate: c.pem } } };
+    cases.push(await vcase(ctx, "build-request", `h005-veu-ini-${bits}`, `INI with the ${bits}-bit A006 key and its EXTERNAL certificate (test/vectors/veu/external-certificates.json)`, "structural", input));
+  }
+  return file(
+    "build-request",
+    "veu-ini",
+    "H005 INI as ebics-client-php builds it for an external A006 key's certificate (made outside the library). " +
+      "The order data must equal, byte for byte after inflating, the library's INI from a keyring holding only that public key and certificate",
+    cases,
+  );
+}
+
+// ------------------------------------------------------------------------------------------------
 // entry point
 // ------------------------------------------------------------------------------------------------
 
@@ -482,6 +654,12 @@ export async function generateVectors(outDir: string): Promise<string[]> {
     write("c14n/ebics-fragments.json", await c14nSuite(ctx));
     write("build-request/h005.json", await buildSuite(ctx, "H005"));
     write("build-request/h004.json", await buildSuite(ctx, "H004"));
+    // VEU (package VE)
+    write("verify-a006/webcrypto.json", await webCryptoA006Suite(ctx));
+    const ext = await externalCertificates(ctx);
+    write(EXTERNAL_CERTIFICATES_FILE, ext.file);
+    write("hash/veu-certificates.json", ext.hashes);
+    write("build-request/veu-ini.json", await veuIniSuite(ctx, ext.certs));
   } finally {
     await session.close();
   }

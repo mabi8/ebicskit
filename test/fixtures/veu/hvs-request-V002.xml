@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HVSRequestOrderData xmlns="urn:org:ebics:H005">
+  <CancelledDataDigest SignatureVersion="A006">bRZXuEBAEnEqzCDomxsd50wFr+BBt7F4MANvbVm/bgc=</CancelledDataDigest>
+</HVSRequestOrderData>

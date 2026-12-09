@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HVDResponseOrderData xmlns="urn:org:ebics:H005">
+  <DataDigest SignatureVersion="A006">bRZXuEBAEnEqzCDomxsd50wFr+BBt7F4MANvbVm/bgc=</DataDigest>
+  <DisplayFile>U1lOVEhFVElDIFZFVSBESVNQTEFZIEZJTEUKT3JkZXIgVjAwMiBTQ1QgcGFpbi4wMDEKRGF0YSBzaXplOiAxMDc2IGJ5dGVzClNIQS0yNTY6IDZkMTY1N2I4NDA0MDEyNzEyYWNjMjBlODliMWIxZGU3NGMwNWFmZTA0MWI3YjE3ODMwMDM2ZjZkNTliZjZlMDcKVGVzdCBkYXRhLCBub3QgZnJvbSBhIGJhbmsuCg==</DisplayFile>
+  <OrderDataAvailable>true</OrderDataAvailable>
+  <OrderDataSize>1076</OrderDataSize>
+  <OrderDetailsAvailable>false</OrderDetailsAvailable>
+  <SignerInfo><PartnerID>PARTNER1</PartnerID><UserID>USER0003</UserID><Name>Example Signer A</Name><Timestamp>2026-03-31T07:45:10.000Z</Timestamp><Permission AuthorisationLevel="A"/></SignerInfo>
+  <SignerInfo><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Timestamp>2026-03-31T08:02:33.000Z</Timestamp><Permission AuthorisationLevel="B"/></SignerInfo>
+</HVDResponseOrderData>

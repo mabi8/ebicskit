@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HVTResponseOrderData xmlns="urn:org:ebics:H005">
+  <NumOrderInfos>12</NumOrderInfos>
+  <OrderInfo><MsgName>pain.001</MsgName><AccountInfo><NationalAccountNumber Role="Originator" format="other">ACCT-0000001</NationalAccountNumber></AccountInfo><AccountInfo><NationalAccountNumber Role="Recipient" format="other">PAYEE-ACCT-00011</NationalAccountNumber></AccountInfo><ExecutionDate>2026-04-01</ExecutionDate><Amount isCredit="false" Currency="EUR">5078.41</Amount><Description Type="Purpose">Example payment 11</Description></OrderInfo>
+  <OrderInfo><MsgName>pain.001</MsgName><AccountInfo><NationalAccountNumber Role="Originator" format="other">ACCT-0000001</NationalAccountNumber></AccountInfo><AccountInfo><NationalAccountNumber Role="Recipient" format="other">PAYEE-ACCT-00012</NationalAccountNumber></AccountInfo><ExecutionDate>2026-04-01</ExecutionDate><Amount isCredit="false" Currency="EUR">2027.75</Amount><Description Type="Purpose">Example payment 12</Description></OrderInfo>
+</HVTResponseOrderData>

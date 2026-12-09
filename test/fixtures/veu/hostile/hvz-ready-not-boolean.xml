@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HVZResponseOrderData xmlns="urn:org:ebics:H005">
+  <OrderDetails>
+    <Service><ServiceName>SCT</ServiceName><MsgName version="09">pain.001</MsgName></Service>
+    <OrderID>V001</OrderID>
+    <DataDigest SignatureVersion="A006">SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=</DataDigest>
+    <OrderDataAvailable>true</OrderDataAvailable>
+    <OrderDataSize>1853</OrderDataSize>
+    <OrderDetailsAvailable>true</OrderDetailsAvailable>
+    <TotalOrders>3</TotalOrders>
+    <TotalAmount isCredit="false">10300.48</TotalAmount>
+    <Currency>EUR</Currency>
+    <SigningInfo readyToBeSigned="yes" NumSigRequired="2" NumSigDone="1"/>
+    <SignerInfo><PartnerID>PARTNER1</PartnerID><UserID>USER0003</UserID><Name>Example Signer A</Name><Timestamp>2026-03-31T07:45:10.000Z</Timestamp><Permission AuthorisationLevel="A"/></SignerInfo>
+    <OriginatorInfo><PartnerID>PARTNER1</PartnerID><UserID>USER0002</UserID><Name>Example Submitter</Name><Timestamp>2026-03-30T16:20:00.000Z</Timestamp></OriginatorInfo>
+    <AdditionalOrderInfo>Synthetic payment run 1</AdditionalOrderInfo>
+  </OrderDetails>
+</HVZResponseOrderData>
