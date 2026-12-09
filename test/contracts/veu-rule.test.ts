@@ -392,7 +392,7 @@ describe("F5: signing through the external signer", { timeout: T }, () => {
 // ---------------------------------------------------------------------------------------------
 
 describe("§ 1.4 the HVE user signature is built from bytes", () => {
-  pending("VB", "userSignatureData wraps the given signature in S002 UserSignatureData, nothing computed", () => {
+  test("userSignatureData wraps the given signature in S002 UserSignatureData, nothing computed", () => {
     const builder = createVeuRequestBuilder({ crypto: realCrypto(), xml: realXml() });
     const signature = new Uint8Array(256).map((_, i) => i);
     const xml = new TextDecoder().decode(builder.userSignatureData({ signature, partnerId: "PARTNER1", userId: "USER0001" }));
