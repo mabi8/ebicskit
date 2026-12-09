@@ -19,10 +19,14 @@ the organisation that publishes the EBICS specification.
 ## Status: pre-1.0, not externally reviewed
 
 - **Pre-1.0.** The API can still change in a minor version; the changelog will say how.
-- **Not yet run against a bank.** Everything is tested against the repository's own mock bank and against
-  golden vectors produced by a second implementation (see [How it is tested](docs/testing.md)). The mock bank
-  shares no code with the library, but it is not a bank: real banks differ in ways only a real bank can show.
-  The [compatibility matrix](docs/compatibility.md) lists no real bank yet.
+- **Run against one bank family so far.** Since 2026-12-09 ebicskit is the production EBICS client for four
+  customer IDs at a Volksbank (Volksbanken Raiffeisenbanken, Atruvia platform), EBICS 3.0, with a class-T user:
+  HPB and key activation, daily camt.053 / camt.052 / camt.054 downloads, the HAC and VoP reports, and pain.001
+  uploads that the bank accepts and holds in its VEU for release. The [compatibility matrix](docs/compatibility.md)
+  says what that run covered. No other bank, no EBICS 2.5 (H004) and no Swiss profile has been run against a
+  bank yet; there, everything is tested only against the repository's own mock bank and against golden vectors
+  produced by a second implementation (see [How it is tested](docs/testing.md)). The mock bank shares no code
+  with the library, but it is not a bank: real banks differ in ways only a real bank can show.
 - **Not externally reviewed.** The cryptography has had no review by people outside this project. An external
   review is a condition for 1.0. Until then, treat it as software you read before you trust it with a
   production subscriber, and see [the security model](docs/security-model.md) for what it does and does not defend.

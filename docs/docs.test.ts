@@ -94,7 +94,7 @@ describe("what the README must keep saying", () => {
     "EBICS SCRL",
     "pre-1.0",
     "not externally reviewed",
-    "not yet run against a bank",
+    "run against one bank family so far",
     "signature is always verified",
     "every authenticated response",
     "B8N Pty Ltd",

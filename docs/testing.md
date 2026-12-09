@@ -1,7 +1,9 @@
 # How it is tested
 
-ebicskit has **not been run against a bank**. This page says what has been done instead, and what that does and
-does not show.
+ebicskit has been run against **one bank family**: Volksbanken Raiffeisenbanken (Atruvia platform), EBICS 3.0,
+class-T user, in production since 2026-12-09 ([compatibility matrix](compatibility.md)). No other bank, no
+EBICS 2.5 (H004) and no Swiss profile has been run against a bank. This page says what is proven offline, what
+the first bank showed, and what is still open.
 
 ## What is proven offline
 
@@ -20,6 +22,24 @@ and is **not** part of the normal test run: `npm run test:ebics-oracle`.
 
 Everything is synthetic. No fixture, vector or test contains a real bank's identifiers, keys, account numbers
 or traffic, and every generated file has its generator in the repository ([PROVENANCE.md](../PROVENANCE.md)).
+
+## What the first bank showed
+
+Volksbanken Raiffeisenbanken, H005, `de` profile, library 0.1.0, four customer IDs, class-T user:
+
+- **Keys.** HPB returned the bank keys whose hashes a person had confirmed from the bank's letter, and activation
+  by typed hash worked. INI and HIA were sent by an earlier client and the keys imported; ebicskit's own INI / HIA
+  has not been sent to a bank yet.
+- **Downloads.** camt.053, camt.052 and camt.054 arrive daily, with the receipt sent; HAC (pain.002) and the VoP
+  report are read. The PDF statement was requested; the bank has delivered none yet.
+- **Uploads.** A pain.001 by BTU was accepted, the VoP report came back, and the order went into the bank's VEU
+  (DS06) to wait for a signature by an E / A user. With a class-T user the bank requires the SignatureFlag
+  `requestEDS`; without one it answers 091005 (order identifier inadmissible), because "no flag" means release by
+  a paper accompanying note.
+- **A bug the mock bank did not catch.** An order file with a trailing newline failed the bank's ES check
+  (DS0B). The ES hash and `DataDigest` must leave out CR, LF and Ctrl-Z (EBICS 3.0 § 14); the fix is PR #2.
+- **Not covered:** release of an order, booking, segmentation of a large file, recovery after a broken transaction,
+  the experimental VEU subpath (`ebicskit/veu`), H004, and any other bank.
 
 ## What cannot be proven without a bank
 

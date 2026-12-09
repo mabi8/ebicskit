@@ -37,8 +37,8 @@ per EBICS user, and their source is closed or only partly open. They are not com
 
 ## When something else fits better
 
-- **You need a library that has been run against real banks for years.** ebicskit is pre-1.0 and has not yet
-  been run against a bank ([status](../README.md#status-pre-10-not-externally-reviewed)). The PHP, Ruby and Java
+- **You need a library that has been run against real banks for years.** ebicskit is pre-1.0 and has been run against
+  one bank family so far ([status](../README.md#status-pre-10-not-externally-reviewed)). The PHP, Ruby and Java
   clients have years of use behind them.
 - **You need VEU (distributed signatures) with a track record at real banks**, or EBICS 2.4. ebicskit's
   [VEU subpath](veu.md) is experimental and not run against a bank, and it does not do EBICS 2.4.

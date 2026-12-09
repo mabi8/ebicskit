@@ -8,7 +8,7 @@ acceptance criteria before work starts. Humans and coding agents are equally wel
 
 | Item | Why it matters | Who can do it |
 |---|---|---|
-| **Compatibility reports** from real banks | The matrix lists no bank yet. One `doctor` run moves a bank from claimed to reported. | Anyone with an EBICS contract: ten minutes, read-only ([docs/doctor.md](docs/doctor.md)) |
+| **Compatibility reports** from real banks | The matrix lists one bank family (Volksbanken Raiffeisenbanken, H005). One `doctor` run moves a bank from claimed to reported. | Anyone with an EBICS contract: ten minutes, read-only ([docs/doctor.md](docs/doctor.md)) |
 | **External review of the cryptography** | A condition for 1.0 | Reviewers with EBICS or XML-DSig experience: please get in touch |
 | **More bank profiles** (AT, FR, more DE associations) | Each profile is data sourced from public documents, page by page | Agents are well suited to this: read the public spec, cite the page, mark what you cannot source `unverified` |
 | **Mock-bank scenarios** for failure paths (segment loss, recovery, expired keys) | The mock bank is how every path is tested without a bank | Agents and humans |

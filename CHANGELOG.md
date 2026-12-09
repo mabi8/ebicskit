@@ -5,7 +5,15 @@ and this file says how.
 
 ## Unreleased
 
-**Experimental, not run against a bank.** Tested against the mock bank and golden vectors only.
+**First bank.** Since 2026-12-09, 0.1.0 is the production EBICS client for four customer IDs at a Volksbank
+(Volksbanken Raiffeisenbanken, Atruvia platform), H005, class-T user: HPB, daily camt.053 / 052 / 054, HAC and
+the VoP report, and pain.001 uploads held in the bank's VEU for release. Found there: the ES hash must leave out
+CR, LF and Ctrl-Z (DS0B otherwise; PR #2), and a class-T upload needs SignatureFlag `requestEDS` (091005
+otherwise). See [compatibility](docs/compatibility.md) and [testing](docs/testing.md).
+
+### VEU — experimental, not run against a bank
+
+Tested against the mock bank and golden vectors only.
 
 ### Added
 

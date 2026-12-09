@@ -1,0 +1,20 @@
+{
+  "format": "ebicskit-compat/1",
+  "kind": "bank",
+  "bank": "Volksbanken Raiffeisenbanken",
+  "country": "DE",
+  "hostProduct": "Atruvia",
+  "protocol": "H005",
+  "profile": "de",
+  "libraryVersion": "0.1.0",
+  "date": "2026-12-09",
+  "reporter": "mabi8",
+  "roles": {
+    "statement.camt053": "works",
+    "statement.camt052": "works",
+    "notification.camt054": "works",
+    "payment.sepa-vop": "works",
+    "status.pain002-vop": "works"
+  },
+  "notes": "Production use from 2026-12-09: four customer IDs at one Volksbank, class-T user, keys created by an earlier client and imported (INI/HIA not sent by ebicskit; HPB and activation by typed hash were). Daily camt.053/052/054 downloads with receipts; HAC read. payment.sepa-vop: the BTU upload was accepted with SignatureFlag requestEDS, the VoP report came back and the order went to the bank's VEU (DS06) to wait for an E/A signature; release and booking are outside this report. Without a SignatureFlag the bank answers 091005; an order file containing CR/LF failed ES verification (DS0B) because the ES hash must leave out CR, LF and Ctrl-Z (fix: PR #2). statement.pdf was requested; the bank delivered none yet."
+}

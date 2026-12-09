@@ -22,7 +22,7 @@ order. Check HTD's `authorisationLevel` before you upload ([uploads](uploads.md)
 The experimental subpath [`ebicskit/veu`](veu.md) lists the orders that wait for signatures and forwards a
 signature to the bank. **The library never signs a release; it forwards a signature made somewhere else.** It
 works only with a keyring whose signature key is external (no private half). Such a keyring cannot sign
-anything, so a bug or a stolen keyring cannot make the library produce a signature. Whoever runs your signer can still release orders, and the library has not
+anything, so a bug or a stolen keyring cannot make the library produce a signature. Whoever runs your signer can still release orders, and the VEU subpath has not
 been run against a bank. Read [VEU](veu.md) before you rely on it.
 
 ## Why is there no pain.001 builder, and no camt parser?
