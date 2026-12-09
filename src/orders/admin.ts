@@ -15,8 +15,12 @@
  *
  * - **Orders** are the partner's `OrderInfo` entries that the public types can name (H005: `BTD` /
  *   `BTU` with a `Service`, or one of the five admin orders; H004: any order type), followed by
- *   orders that appear only in the user's `Permission`s. Others (e.g. a VEU order) are skipped;
- *   the raw order data is returned next to the parsed form.
+ *   orders that appear only in the user's `Permission`s. Others are skipped; the raw order data is
+ *   returned next to the parsed form.
+ * - **VEU orders** (HVU, HVZ, HVD, HVT, HVE, HVS) are never in `orders`: HTD / HKD report them in
+ *   `veuOrders` (VEU F9, package VQ) — every one the partner's `OrderInfo`s or the users'
+ *   `Permission`s name, once, with this user's strongest level when the user is known (as for
+ *   `orders`). They are reported, not made sendable: only `ebicskit/veu` sends a VEU order.
  * - **Permissions** are joined to orders: H005 by `AdminOrderType` and an equal `Service` (a
  *   permission without `Service` covers every order of its `AdminOrderType`); H004 by order type.
  *   Several matching permissions report the **strongest** level (E > A > B > T): a caller looking
@@ -49,8 +53,10 @@ import type {
   HpdInfo,
   HtdInfo,
   OfferedOrder,
+  OfferedVeuOrder,
   OrderSpec,
   ProtocolVersion,
+  VeuOrderType,
 } from "../types.js";
 
 /** The table's order types, in table order. */
@@ -58,6 +64,8 @@ const TYPES: readonly AdminOrderType[] = ["HAA", "HTD", "HKD", "HPD", "HAC"];
 const ADMIN_SET: ReadonlySet<string> = new Set(TYPES);
 const CONTAINERS: readonly ContainerType[] = ["ZIP", "XML", "SVC"];
 const ORDER_NS: Readonly<Record<ProtocolVersion, string>> = { H005: NS.H005, H004: NS.H004 };
+/** The VEU orders HTD / HKD may list (F9). Reported in `veuOrders`, never in `orders`. */
+const VEU_TYPES: ReadonlySet<string> = new Set<VeuOrderType>(["HVU", "HVZ", "HVD", "HVT", "HVE", "HVS"]);
 /** Authorisation levels, weakest first. An unknown level ranks above all (reported as is). */
 const LEVEL_RANK: Readonly<Record<string, number>> = { T: 0, B: 1, A: 2, E: 3 };
 
@@ -339,9 +347,8 @@ function offered(o: OrderRow, perms: readonly PermissionRow[] | null): OfferedOr
   if (o.direction !== undefined) out.direction = o.direction;
   if (perms !== null && perms.length > 0) {
     const levels = perms.flatMap((p) => (p.level === undefined ? [] : [p.level]));
-    if (levels.length > 0) {
-      out.authorisationLevel = levels.reduce((a, b) => ((LEVEL_RANK[b] ?? 99) > (LEVEL_RANK[a] ?? 99) ? b : a));
-    }
+    const level = strongest(levels);
+    if (level !== undefined) out.authorisationLevel = level;
     if (perms.every((p) => p.accountId !== undefined)) {
       out.accountIds = [...new Set(perms.map((p) => p.accountId ?? ""))];
     }
@@ -352,6 +359,31 @@ function offered(o: OrderRow, perms: readonly PermissionRow[] | null): OfferedOr
   }
   if (o.requiredSignatures !== undefined) out.requiredSignatures = o.requiredSignatures;
   return out;
+}
+
+/** The strongest of `levels` (E > A > B > T; an unknown level ranks above all), or `undefined`. */
+function strongest(levels: readonly string[]): string | undefined {
+  return levels.length === 0 ? undefined : levels.reduce((a, b) => ((LEVEL_RANK[b] ?? 99) > (LEVEL_RANK[a] ?? 99) ? b : a));
+}
+
+/**
+ * F9: the VEU orders the partner's `OrderInfo`s and the user's `Permission`s name (H005
+ * `AdminOrderType`, H004 `OrderType` / `OrderTypes`), in order of first appearance. The level is
+ * the strongest of this user's permissions for that order type — only when the user is known
+ * (`perms` not `null`), as for {@link offered}. Permissions that name a `Service` count too: a VEU
+ * permission may be limited to a service, and the level is still this user's for that order type.
+ */
+function veuOrdersOf(r: Reader, partner: XmlElement, perms: readonly PermissionRow[] | null, allPerms: readonly PermissionRow[]): OfferedVeuOrder[] {
+  const types: string[] = [];
+  const add = (t: string): void => {
+    if (VEU_TYPES.has(t) && !types.includes(t)) types.push(t);
+  };
+  for (const o of r.all(partner, "OrderInfo")) add(r.reqText(o, r.protocol === "H005" ? "AdminOrderType" : "OrderType"));
+  for (const p of allPerms) add(p.adminType);
+  return types.map((t) => {
+    const level = perms === null ? undefined : strongest(perms.filter((p) => p.adminType === t).flatMap((p) => (p.level === undefined ? [] : [p.level])));
+    return { type: t as VeuOrderType, ...(level !== undefined && { authorisationLevel: level }) };
+  });
 }
 
 function parseHtdLike(r: Reader, data: Uint8Array, rootName: string, users: "one" | "many"): HtdInfo {
@@ -368,7 +400,7 @@ function parseHtdLike(r: Reader, data: Uint8Array, rootName: string, users: "one
   const [onlyUser] = userEls;
   const perms = userEls.length === 1 && onlyUser !== undefined ? parsePermissions(r, onlyUser) : null;
   // Parse every user's permissions anyway, so malformed data is refused whatever the count.
-  if (perms === null) for (const u of userEls) parsePermissions(r, u);
+  const allPerms = perms ?? userEls.flatMap((u) => parsePermissions(r, u));
 
   const orders: OfferedOrder[] = [];
   const seen = new Set<string>();
@@ -389,7 +421,7 @@ function parseHtdLike(r: Reader, data: Uint8Array, rootName: string, users: "one
       orders.push(offered(o, perms.filter((q) => covers(q, o))));
     }
   }
-  const info: Mutable<HtdInfo> = { accounts, orders };
+  const info: Mutable<HtdInfo> = { accounts, orders, veuOrders: veuOrdersOf(r, partner, perms, allPerms) };
   if (partnerName !== undefined) info.partnerName = partnerName;
   return freeze(info);
 }

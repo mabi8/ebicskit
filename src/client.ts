@@ -35,8 +35,11 @@ import {
   type KeyOrderDataInput,
   type LetterKey,
   type ResolvedUnpackLimits,
+  type SignatureKeyKind,
+  type SignaturePublicKey,
   type SubscriberKeyRecord,
   type TransactionRunner,
+  type TransportKeySet,
 } from "./internal/contracts.js";
 import { keyringInternals } from "./internal/contracts.js";
 import { roleSpecFor, validateProfile, type Profile, type RoleSpec } from "./profiles/schema.js";
@@ -253,6 +256,38 @@ function lazyIterable<T>(prepare: () => Promise<AsyncIterable<T>>): AsyncIterabl
 }
 
 // ---------------------------------------------------------------------------------------------
+// Which keys the keyring holds (VEU: the A006 key may be external)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Which A006 key the keyring holds. A keyring package without the VEU member holds no external
+ * key (OWNERSHIP.md: an absent member means "not available", never the private-key path).
+ */
+function signatureKind(ring: KeyringInternals): SignatureKeyKind {
+  if (ring.signatureKeyKind) return ring.signatureKeyKind();
+  return ring.subscriberKeys() ? "private" : "none";
+}
+
+/**
+ * The subscriber's X002 and E002 keys, whatever the signature key; `keys_missing` when there are
+ * none. An external keyring is read through `transportKeys()` only — `subscriberKeys()` is `null`
+ * for it by contract.
+ */
+function requireTransportKeys(ring: KeyringInternals): TransportKeySet {
+  const keys = signatureKind(ring) === "external" ? (ring.transportKeys?.() ?? null) : ring.subscriberKeys();
+  if (!keys) throw refuse("keys_missing", "the keyring holds no subscriber keys: generate or import them first");
+  return { authentication: keys.authentication, encryption: keys.encryption };
+}
+
+/** Transport keys present and bank keys activated, or the refusal that says which is missing. */
+function requireReadyKeys(ring: KeyringInternals): void {
+  requireTransportKeys(ring);
+  if (ring.bankKeysStatus() !== "activated") {
+    throw refuse("bank_keys_not_activated", "the bank keys are not activated: fetch them (HPB) and activate them with the hashes from the bank's letter");
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
 // The factory
 // ---------------------------------------------------------------------------------------------
 
@@ -400,17 +435,33 @@ function buildClient<P extends Profile>(deps: ClientDeps, options: ClientOptions
     if (bindIfNew()) await persist(false);
   }
 
-  function subscriberKeys(): NonNullable<ReturnType<KeyringInternals["subscriberKeys"]>> {
+  /**
+   * The A006 key's public facts, for INI and the letter: the keyring's own key, or its external
+   * one (VEU F3). `keys_missing` when there is neither.
+   */
+  function signaturePublicKey(): SubscriberKeyRecord | SignaturePublicKey {
+    if (signatureKind(ring) === "external") {
+      const ext = ring.externalSignatureKey?.() ?? null;
+      if (!ext) throw refuse("keys_missing", "the keyring holds no signature key");
+      return ext;
+    }
     const keys = ring.subscriberKeys();
     if (!keys) throw refuse("keys_missing", "the keyring holds no subscriber keys: generate or import them first");
-    return keys;
+    return keys.signature;
+  }
+
+  /** VEU § 1.2: a keyring whose A006 key is external cannot upload. Checked before anything else. */
+  function refuseExternalUpload(): void {
+    if (signatureKind(ring) === "external") {
+      throw refuse(
+        "external_signature_key",
+        "the keyring's A006 key is external: the library cannot sign an upload with it; orders are signed by the external signer and forwarded through ebicskit/veu",
+      );
+    }
   }
 
   function requireReady(): void {
-    subscriberKeys();
-    if (ring.bankKeysStatus() !== "activated") {
-      throw refuse("bank_keys_not_activated", "the bank keys are not activated: fetch them (HPB) and activate them with the hashes from the bank's letter");
-    }
+    requireReadyKeys(ring);
   }
 
   function checkSignal(signal: unknown): void {
@@ -609,9 +660,9 @@ function buildClient<P extends Profile>(deps: ClientDeps, options: ClientOptions
   }
 
   async function sendIni(): Promise<void> {
-    const keys = subscriberKeys();
+    signaturePublicKey();
     if (ring.initialisation().iniSentAt) throw refuse("already_initialised", "INI was already accepted by the bank");
-    const data = deps.keyManagement.iniOrderData(keyOrderInput(), keys.signature);
+    const data = iniOrderData();
     await ensureBound();
     await runner.sendKeyManagement("INI", data);
     ring.markIniSent(clock.now());
@@ -619,7 +670,7 @@ function buildClient<P extends Profile>(deps: ClientDeps, options: ClientOptions
   }
 
   async function sendHia(): Promise<void> {
-    const keys = subscriberKeys();
+    const keys = requireTransportKeys(ring);
     if (ring.initialisation().hiaSentAt) throw refuse("already_initialised", "HIA was already accepted by the bank");
     const data = deps.keyManagement.hiaOrderData(keyOrderInput(), { authentication: keys.authentication, encryption: keys.encryption });
     await ensureBound();
@@ -628,7 +679,26 @@ function buildClient<P extends Profile>(deps: ClientDeps, options: ClientOptions
     await persist(true);
   }
 
-  function letterKey(role: SubscriberKeyRole, rec: SubscriberKeyRecord): LetterKey {
+  /**
+   * INI order data. The keyring's own key goes through `iniOrderData` as before (a version-1
+   * keyring's INI is unchanged); an external key through `iniOrderDataFromPublicKey` (F3). A
+   * key-management table without that member cannot serve an external key: refused, never routed
+   * through the private-key path.
+   */
+  function iniOrderData(): Uint8Array {
+    if (signatureKind(ring) !== "external") {
+      const keys = ring.subscriberKeys();
+      if (!keys) throw refuse("keys_missing", "the keyring holds no subscriber keys: generate or import them first");
+      return deps.keyManagement.iniOrderData(keyOrderInput(), keys.signature);
+    }
+    const ext = ring.externalSignatureKey?.() ?? null;
+    if (!ext) throw refuse("keys_missing", "the keyring holds no signature key");
+    const km = deps.keyManagement;
+    if (!km.iniOrderDataFromPublicKey) throw refuse("keys_missing", "INI from an external signature key is not available in this build");
+    return km.iniOrderDataFromPublicKey(keyOrderInput(), ext);
+  }
+
+  function letterKey(role: SubscriberKeyRole, rec: SubscriberKeyRecord | SignaturePublicKey): LetterKey {
     const { modulus, exponent } = deps.crypto.publicComponents(rec.publicKey);
     return Object.freeze({
       role,
@@ -646,7 +716,7 @@ function buildClient<P extends Profile>(deps: ClientDeps, options: ClientOptions
       if (opts !== undefined && !isObj(opts)) throw invalid(["options: must be an object"]);
       const o: GenerateKeysOptions = opts ?? {};
       for (const k of Object.keys(o)) if (!["bits", "certificates", "subject", "validityDays"].includes(k)) throw invalid([`options.${k}: unknown key`]);
-      if (ring.subscriberKeys()) throw refuse("keys_exist", "the keyring already holds subscriber keys");
+      if (signatureKind(ring) !== "none") throw refuse("keys_exist", "the keyring already holds subscriber keys");
       if (o.certificates !== undefined && typeof o.certificates !== "boolean") throw invalid(["options.certificates: must be a boolean"]);
       const certificates = o.certificates ?? (keyManagementForm === "x509-self-signed" || keyManagementForm === "x509");
       const generated = await deps.keyStore.generateSubscriberKeys({
@@ -665,7 +735,8 @@ function buildClient<P extends Profile>(deps: ClientDeps, options: ClientOptions
     sendHia,
 
     async sendIniHia(): Promise<void> {
-      subscriberKeys();
+      signaturePublicKey();
+      requireTransportKeys(ring);
       const init = ring.initialisation();
       if (init.iniSentAt && init.hiaSentAt) throw refuse("already_initialised", "INI and HIA were already accepted by the bank");
       if (!init.iniSentAt) await sendIni();
@@ -685,7 +756,8 @@ function buildClient<P extends Profile>(deps: ClientDeps, options: ClientOptions
       if (!profile.letter.langs.includes(lang)) {
         throw refuse("letter_language", `the profile "${profile.id}" offers the letter in ${profile.letter.langs.join(", ")}, not ${JSON.stringify(lang)}`);
       }
-      const k = subscriberKeys();
+      const signature = signaturePublicKey();
+      const k = requireTransportKeys(ring);
       return deps.letter.render({
         lang,
         protocol,
@@ -693,7 +765,7 @@ function buildClient<P extends Profile>(deps: ClientDeps, options: ClientOptions
         host: hostCfg,
         subscriber: subscriberCfg,
         keys: {
-          signature: letterKey("signature", k.signature),
+          signature: letterKey("signature", signature),
           authentication: letterKey("authentication", k.authentication),
           encryption: letterKey("encryption", k.encryption),
         },
@@ -702,7 +774,7 @@ function buildClient<P extends Profile>(deps: ClientDeps, options: ClientOptions
     },
 
     async fetchBankKeys(): Promise<PendingBankKeys> {
-      subscriberKeys();
+      requireTransportKeys(ring);
       await ensureBound();
       const data = await runner.fetchHpb();
       let view: PendingBankKeys;
@@ -749,8 +821,9 @@ function buildClient<P extends Profile>(deps: ClientDeps, options: ClientOptions
     info,
     download: (role, opts) => startDownload(() => resolveRole(role, "download"), role, opts),
     downloadRaw: (spec, opts) => startDownload(() => checkSpec(spec, true), null, opts),
-    upload: async (role, data, opts) => startUpload(resolveRole(role, "upload") as UploadSpec, data, opts),
-    uploadRaw: async (spec, data, opts) => startUpload(checkSpec(spec, false) as UploadSpec, data, opts),
+    // VEU § 1.2: the external-key refusal comes before the role / spec checks too.
+    upload: async (role, data, opts) => (refuseExternalUpload(), startUpload(resolveRole(role, "upload") as UploadSpec, data, opts)),
+    uploadRaw: async (spec, data, opts) => (refuseExternalUpload(), startUpload(checkSpec(spec, false) as UploadSpec, data, opts)),
   };
   return Object.freeze(client);
 }

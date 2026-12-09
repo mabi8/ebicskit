@@ -19,8 +19,8 @@
  *   the A006 test keys made OUTSIDE the library (TBS by test/oracle/veu.ts, signature by
  *   WebCrypto), accepted by OpenSSL and PHP. Here: they parse and verify in node:crypto, regenerate
  *   byte-identically, and the hashes are node's.
- * - `build-request/veu-ini.json` — the oracle's INI for each such certificate. Pending VA + VQ: the
- *   library's INI from a keyring that holds only that public key and certificate is byte-equal.
+ * - `build-request/veu-ini.json` — the oracle's INI for each such certificate. The library's INI
+ *   from a keyring that holds only that public key and certificate is byte-equal (VA + VQ).
  *
  * Also pending: F2 (VA) — the library's TBS signed by WebCrypto assembles into a certificate that
  * node:crypto verifies; and VB (+ VC, through the wiring) — the HVE initialisation's shared frame equals the oracle's BTU
@@ -38,7 +38,7 @@ import { ClientError } from "../../src/errors.js";
 import { keyringInternals, NS, type ActivatedBankKeySet, type RequestContext, type SubscriberKeyRecord, type XmlElement } from "../../src/internal/contracts.js";
 import { realCrypto, realKeyStore, realVeuClientDeps, realXml } from "../../src/internal/wire.js";
 import type { OracleCommand } from "../harness/oracle.js";
-import { clientOptions, countingTransport, pending } from "../contracts/veu-helpers.js";
+import { clientOptions, countingTransport } from "../contracts/veu-helpers.js";
 import { aesDecrypt, pkcs1Decrypt } from "../oracle/det.js";
 import { ACCOUNT_SHAPED, veuOrderFiles } from "../oracle/generate.js";
 import { REFERENCE_COMMIT, baseImage, patchInfo } from "../oracle/oracle.js";
@@ -387,7 +387,7 @@ describe("build-request/veu-ini: INI with an external certificate", async () => 
   });
 
   for (const c of f.cases) {
-    pending("VA+VQ", `${c.name}: the library's INI order data from an external keyring is byte-equal to the oracle's`, async () => {
+    test(`${c.name}: the library's INI order data from an external keyring is byte-equal to the oracle's`, async () => {
       const v = extFile.cases.find((x) => x.certificate === c.input.keys.signature?.certificate);
       if (!v) throw new Error("no certificate");
       const keyring = await createKeyring({

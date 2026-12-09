@@ -170,7 +170,7 @@ describe("§ 1.3 nothing under src/veu/** signs or reaches a private signature k
     expect(src).not.toMatch(/\buserSignature\s*\.\s*build\b/);
   });
 
-  pending("VQ", "src/veu/client.ts and src/veu/index.ts are implemented (no stub left)", () => {
+  test("src/veu/client.ts and src/veu/index.ts are implemented (no stub left)", () => {
     for (const f of ["src/veu/client.ts", "src/veu/index.ts"]) {
       expect(readFileSync(new URL(f, root), "utf8"), f).not.toMatch(/\bnotImplemented\s*\(/);
     }
@@ -248,7 +248,7 @@ describe("F1: a keyring with an external signature key", { timeout: T }, () => {
 // ---------------------------------------------------------------------------------------------
 
 describe("§ 1.1 a VEU client only from an external signature key", { timeout: T }, () => {
-  pending("VQ", "a keyring holding a private A006 key is refused: veu_needs_external_signer, nothing sent", async () => {
+  test("a keyring holding a private A006 key is refused: veu_needs_external_signer, nothing sent", async () => {
     const keyring = await privateKeyring();
     const transport = countingTransport();
     const err = thrown(() => createVeuClient(clientOptions(keyring, transport)));
@@ -257,14 +257,14 @@ describe("§ 1.1 a VEU client only from an external signature key", { timeout: T
     expect(transport.posts).toHaveLength(0);
   });
 
-  pending("VQ", "an empty keyring (no signature key at all) is refused the same way", async () => {
+  test("an empty keyring (no signature key at all) is refused the same way", async () => {
     const keyring = await createKeyring({ passphrase: "contract-test" });
     const err = thrown(() => createVeuClient(clientOptions(keyring, countingTransport())));
     expect(err).toBeInstanceOf(ClientError);
     expect([(err as ClientError).code, (err as ClientError).sent]).toEqual(["veu_needs_external_signer", false]);
   });
 
-  pending("VA+VQ", "a keyring with an external signature key makes a VEU client with the § 4 methods", async () => {
+  test("a keyring with an external signature key makes a VEU client with the § 4 methods", async () => {
     const { keyring } = await externalKeyring();
     const transport = countingTransport();
     const veu = createVeuClient(clientOptions(keyring, transport));
@@ -277,7 +277,7 @@ describe("§ 1.1 a VEU client only from an external signature key", { timeout: T
 });
 
 describe("§ 1.2 a keyring with an external signature key cannot upload", { timeout: T }, () => {
-  pending("VA+VQ", "upload and uploadRaw refuse with external_signature_key, sent: false, before any other check", async () => {
+  test("upload and uploadRaw refuse with external_signature_key, sent: false, before any other check", async () => {
     const { keyring } = await externalKeyring();
     const transport = countingTransport();
     const client = createClient(clientOptions(keyring, transport));
@@ -303,7 +303,7 @@ describe("F5: signing through the external signer", { timeout: T }, () => {
   const ref = { orderId: "A001", service: { kind: "btf", service: "SCT", msgName: "pain.001" }, partnerId: "PARTNER1" } as const;
   const digest = sha256(new TextEncoder().encode("synthetic order data"));
 
-  pending("VA+VQ", "prepareSignature is pure: no I/O, the digest is what is signed, fixed A006 parameters, frozen", async () => {
+  test("prepareSignature is pure: no I/O, the digest is what is signed, fixed A006 parameters, frozen", async () => {
     const { keyring } = await externalKeyring();
     const transport = countingTransport();
     const veu = createVeuClient(clientOptions(keyring, transport));
@@ -319,7 +319,7 @@ describe("F5: signing through the external signer", { timeout: T }, () => {
     expect(request.signatureKey.publicKeyHash).toBe(keyring.state.subscriber.signature?.publicKeyHash);
   });
 
-  pending("VA+VQ", "prepareSignature refuses a digest that is not 32 bytes: invalid_options, sent: false", async () => {
+  test("prepareSignature refuses a digest that is not 32 bytes: invalid_options, sent: false", async () => {
     const { keyring } = await externalKeyring();
     const veu = createVeuClient(clientOptions(keyring, countingTransport()));
     for (const bad of [new Uint8Array(31), new Uint8Array(33), new Uint8Array(0)]) {
@@ -329,7 +329,7 @@ describe("F5: signing through the external signer", { timeout: T }, () => {
     }
   });
 
-  pending("VA+VQ", "submitSignature refuses a signature that does not verify, before any I/O", async () => {
+  test("submitSignature refuses a signature that does not verify, before any I/O", async () => {
     const { keyring } = await externalKeyring();
     const stranger = await externalSigner();
     const transport = countingTransport();
@@ -347,7 +347,7 @@ describe("F5: signing through the external signer", { timeout: T }, () => {
     expect(transport.posts).toHaveLength(0);
   });
 
-  pending("VA+VQ", "a signature over the order data instead of its digest is refused (SHA-256 runs twice in A006)", async () => {
+  test("a signature over the order data instead of its digest is refused (SHA-256 runs twice in A006)", async () => {
     const { keyring, signer } = await externalKeyring();
     const transport = countingTransport();
     const veu = createVeuClient(clientOptions(keyring, transport));
@@ -358,7 +358,7 @@ describe("F5: signing through the external signer", { timeout: T }, () => {
     expect(transport.posts).toHaveLength(0);
   });
 
-  pending("VA+VQ", "a valid WebCrypto signature passes verification and only then meets the next precondition", async () => {
+  test("a valid WebCrypto signature passes verification and only then meets the next precondition", async () => {
     const { keyring, signer } = await externalKeyring();
     const transport = countingTransport();
     const veu = createVeuClient(clientOptions(keyring, transport));
@@ -372,7 +372,7 @@ describe("F5: signing through the external signer", { timeout: T }, () => {
     expect(transport.posts).toHaveLength(0);
   });
 
-  pending("VA+VQ", "submitSignature accepts only a request this client prepared, unchanged", async () => {
+  test("submitSignature accepts only a request this client prepared, unchanged", async () => {
     const { keyring, signer } = await externalKeyring();
     const veu = createVeuClient(clientOptions(keyring, countingTransport()));
     const otherVeu = createVeuClient(clientOptions(keyring, countingTransport()));
@@ -420,7 +420,7 @@ function unsecuredOrderData(body: Uint8Array): string {
 }
 
 describe("F3: INI / HIA / letter / HPB from a keyring with an external signature key", { timeout: T }, () => {
-  pending("VA+VQ", "letter() renders, and prints the external key's hash as the keyring states it", async () => {
+  test("letter() renders, and prints the external key's hash as the keyring states it", async () => {
     const { keyring } = await externalKeyring();
     const transport = countingTransport();
     const letter = await createClient(clientOptions(keyring, transport)).keys.letter({ lang: "en" });
@@ -436,7 +436,7 @@ describe("F3: INI / HIA / letter / HPB from a keyring with an external signature
     expect(transport.posts).toHaveLength(0);
   });
 
-  pending("VA+VQ", "sendIni reaches the transport (not keys_missing) and carries the external certificate", async () => {
+  test("sendIni reaches the transport (not keys_missing) and carries the external certificate", async () => {
     const { keyring, certificate } = await externalKeyring();
     const transport = countingTransport();
     const err = await createClient(clientOptions(keyring, transport)).keys.sendIni().catch((e: unknown) => e);
@@ -448,7 +448,7 @@ describe("F3: INI / HIA / letter / HPB from a keyring with an external signature
     expect(orderData).toContain("A006");
   });
 
-  pending("VA+VQ", "sendHia reaches the transport (not keys_missing)", async () => {
+  test("sendHia reaches the transport (not keys_missing)", async () => {
     const { keyring } = await externalKeyring();
     const transport = countingTransport();
     const err = await createClient(clientOptions(keyring, transport)).keys.sendHia().catch((e: unknown) => e);
@@ -465,7 +465,7 @@ describe("F3: INI / HIA / letter / HPB from a keyring with an external signature
     expect(transport.posts).toHaveLength(1);
   });
 
-  pending("VA+VQ", "a download's readiness check passes the keys and stops at the bank keys (not keys_missing)", async () => {
+  test("a download's readiness check passes the keys and stops at the bank keys (not keys_missing)", async () => {
     const { keyring } = await externalKeyring();
     const transport = countingTransport();
     const client = createClient(clientOptions(keyring, transport));
