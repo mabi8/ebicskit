@@ -4,6 +4,7 @@
     "noEmit": true,
     "rootDir": "..",
     "paths": {
+      "ebicskit/veu": ["../src/veu/index.ts"],
       "ebicskit": ["../src/index.ts"],
       "@ebicskit/mock-bank": ["../test/mock-bank/index.ts"]
     }

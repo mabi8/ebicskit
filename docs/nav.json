@@ -11,6 +11,7 @@
     "items": [
       { "title": "Downloads and the receipt", "path": "downloads.md" },
       { "title": "Uploads and what \"sent\" means", "path": "uploads.md" },
+      { "title": "VEU (experimental)", "path": "veu.md" },
       { "title": "Profiles", "path": "profiles.md" },
       { "title": "Errors", "path": "errors.md" }
     ]

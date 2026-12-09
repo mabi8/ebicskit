@@ -20,6 +20,8 @@ export const rInclude: string[] = ["examples/**/*.test.ts", "docs/**/*.test.ts",
 
 /** The examples and docs import the library exactly as a user would; these resolve that to the sources. */
 export const rAlias: Record<string, string> = {
+  // The subpath first: a string alias matches by prefix, and `ebicskit/veu` must not become `src/index.ts/veu`.
+  "ebicskit/veu": at("../../src/veu/index.ts"),
   ebicskit: at("../../src/index.ts"),
   "@ebicskit/mock-bank": at("../../test/mock-bank/index.ts"),
 };

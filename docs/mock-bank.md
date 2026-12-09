@@ -48,6 +48,17 @@ export const client = createClient({
 bank.release("PARTNER1", "USER0001");
 ```
 
+## VEU
+
+A scenario with a `veu` section gives the bank a queue of orders waiting for signatures, answers HVU, HVZ, HVD
+and HVT, and verifies every HVE signature with its **own** cryptography against the digest it stored when the
+order entered the queue and the public key it registered for the signer. It never accepts a signature because the
+client said so, and it has scripted faults for a duplicate or failed signature, an unknown order, a signer without
+rights and a wrong digest. Its reading of the HVE wire form is its own and **unverified**
+([VEU](veu.md#what-is-not-verified)); `bank.veu.wireReading` says which one it ran with. The scenario types are in
+`test/harness/mock-bank-veu.d.ts`, and [`examples/veu-external-signer.ts`](../examples/veu-external-signer.ts) uses
+them.
+
 ## Subscriber states
 
 | State | The bank |

@@ -98,9 +98,14 @@ describe("what the README must keep saying", () => {
     "signature is always verified",
     "every authenticated response",
     "B8N Pty Ltd",
+    // VEU (veu-plan § 1): the exact claim, and the status it ships with.
+    "never signs a release",
+    "forwards a signature made somewhere else",
+    "experimental and not run against a bank",
   ];
+  // Whitespace is collapsed: a needle may be wrapped across lines in the source.
   test.each(needles)("README says: %s", async (needle) => {
-    expect((await read("README.md")).toLowerCase()).toContain(needle.toLowerCase());
+    expect((await read("README.md")).replace(/\s+/g, " ").toLowerCase()).toContain(needle.toLowerCase());
   });
 
   test("the signature promise is the contract's: every AUTHENTICATED response, never every response", async () => {
@@ -128,10 +133,66 @@ describe("what the README must keep saying", () => {
     expect(first?.code.split("\n").length).toBeLessThanOrEqual(20);
   });
 
-  test("no page claims what the code does not do: no pain.001 builder, no VEU, no 'tested against' a real bank", async () => {
+  test("no page claims what the code does not do: no pain.001 builder, no 'tested against' a real bank", async () => {
     for (const file of await markdownFiles()) {
       const text = (await read(file)).toLowerCase();
       expect(text, file).not.toMatch(/bank-confirmed by|verified against (a|our|the) (real )?bank|production.ready/);
+    }
+  });
+});
+
+describe("what the VEU pages must keep saying (veu-plan § 1, § 2)", () => {
+  /** The claim of § 1, in the words the pages share. */
+  const claim = "forwards a signature made somewhere else";
+  const flat = async (file: string) => (await read(file)).replace(/\s+/g, " ").toLowerCase();
+
+  test.each(["README.md", "docs/security-model.md", "docs/uploads.md", "docs/faq.md", "docs/veu.md"])("%s makes the exact claim: the library forwards a signature made somewhere else", async (file) => {
+    expect(await flat(file), file).toContain(claim);
+  });
+
+  test.each(["README.md", "docs/security-model.md", "docs/faq.md", "docs/veu.md"])("%s says the library never signs a release", async (file) => {
+    expect(await flat(file), file).toMatch(/never signs a release/);
+  });
+
+  test("docs/veu.md keeps its status and its refusals in view", async () => {
+    const text = await flat("docs/veu.md");
+    for (const needle of [
+      "experimental",
+      "not run against a bank",
+      "unverified",
+      "no private half",
+      "veu_needs_external_signer",
+      "external_signature_key",
+      "invalid_signature",
+      "unknown_signature_request",
+      "before any network i/o",
+      "what this does not protect",
+      "what is not verified",
+    ]) expect(text, needle).toContain(needle);
+  });
+
+  test("every page that names ebicskit/veu calls it experimental", async () => {
+    for (const file of await markdownFiles()) {
+      const text = await flat(file);
+      if (text.includes("ebicskit/veu")) expect(text, file).toContain("experimental");
+    }
+  });
+
+  test("no page still says the old thing: that VEU is absent, or that the library has no signing-for-release call at all", async () => {
+    const stale = /(does not|doesn't|cannot|can't|will not) do veu|no veu \(distributed|why no veu|no call that releases|cannot release a payment on its own|veu \(distributed signatures\)[^.]{0,40}out of scope|out of scope for 0\.x:[^.]*veu/i;
+    for (const file of [...(await markdownFiles()), "ROADMAP.md", "AGENTS.md", "CONTRIBUTING.md", "llms.txt"]) {
+      expect((await read(file)).replace(/\s+/g, " "), file).not.toMatch(stale);
+    }
+  });
+
+  test("no page says VEU was tested against, or confirmed by, a bank", async () => {
+    const claimed = /(tested|run|verified|confirmed)( against| by| with) (a|the|our|any) (real )?bank/i;
+    const denied = /\b(not|never|no|until|nor|without|unverified|only a bank)\b/i;
+    for (const file of [...(await markdownFiles()), "ROADMAP.md", "llms.txt"]) {
+      const sentences = (await read(file)).replace(/\s+/g, " ").split(/(?<=[.!?]) /);
+      // A sentence that denies it ("not run against a bank") is the point of the pages, not a claim.
+      const claims = sentences.filter((x) => /veu|distributed signature/i.test(x) && claimed.test(x) && !denied.test(x));
+      expect(claims, file).toEqual([]);
     }
   });
 });

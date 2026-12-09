@@ -25,8 +25,11 @@ export async function pay(client: EbicsClient, painBytes: Uint8Array): Promise<s
 The upload carries the subscriber's **transport signature** (A006). Whether the bank treats that as authorising
 the order depends on the subscriber's class at the bank, not on the library. For a subscriber of class T, which
 is what this library is built for, the bank accepts the file and **holds it**: a person with the right to release
-it does so in the bank's own channel. ebicskit has no call that releases, signs for release, lists or cancels
-orders waiting for signatures (VEU), and none will be added without the process in `CONTRIBUTING.md`.
+it does so in the bank's own channel. An upload cannot release a payment, and nothing in the core entry can:
+`upload` never makes any signature but the transport one. The orders that wait for signatures (VEU) are the
+experimental subpath [`ebicskit/veu`](veu.md), which **forwards a signature made somewhere else** and never makes
+one. A keyring set up for it, with an external signature key, cannot `upload` at all (`external_signature_key`,
+`sent: false`).
 
 Check what the bank grants with HTD: `offered.authorisationLevel` and `requiredSignatures` per order.
 

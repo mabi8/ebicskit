@@ -81,7 +81,8 @@ The PHP oracle (differential tests against `ebics-client-php`) runs separately a
   needs code, open an issue first with a synthetic reproduction on the mock bank.
 - **An order type:** add the builder and reader for the protocol version(s), an XSD-validity test and a
   differential test against the oracle, and a mock-bank scenario. Orders that can move money or change
-  keys are out of scope for 0.x.
+  keys are out of scope for 0.x; the experimental VEU subpath (`ebicskit/veu`, which forwards a signature made
+  elsewhere) is the one exception and needs a second reviewer.
 - **A compatibility report:** use the "Compatibility report" issue form. Never attach captured traffic.
 
 ## Pull requests

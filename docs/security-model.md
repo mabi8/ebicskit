@@ -27,9 +27,20 @@ to your `onKeyringChange` and waits. Private keys have no getter. The cryptograp
 `node:crypto` calls; no big-integer arithmetic on a private exponent is written here. A wrong passphrase and a
 tampered keyring give one and the same error.
 
-**It cannot release a payment.** Uploads carry a transport signature only. There is no call for the orders that
-sign, release, list or cancel orders waiting for signatures, and none for key changes or locking a subscriber.
-What the bank does with a transport-signed order depends on the subscriber's class at the bank.
+**The library never signs a release. It forwards a signature made somewhere else.** Uploads carry a transport
+signature only, and a keyring cannot make any other kind: the core entry has no call that signs a release, and none
+for key changes or locking a subscriber. What the bank does with a transport-signed order depends on the
+subscriber's class at the bank.
+
+The one way to add a signature to an order that waits for one is the experimental subpath
+[`ebicskit/veu`](veu.md), and it is built around that sentence. A VEU client is made only from a keyring whose A006
+key is external (public key and certificate, no private half); a keyring that holds a private A006 key is refused,
+and a keyring with an external key cannot upload. The client takes a signature made by your own signer, verifies it
+under the public key before any network I/O, and then sends it. So even with the keyring, its passphrase and the
+process, nothing in the library can release an order. That is a statement about the library, not about your
+system: whoever controls your signer and can call the library can release an order, and the signer decides what
+gets signed. `ebicskit/veu` has not been run against a bank, and part of its wire form is unverified
+([VEU: what is not verified](veu.md#what-is-not-verified)).
 
 **It tells you whether a request left.** Every error has `sent`. The transport hands the request to the socket
 only after the TLS handshake and certificate check have completed, so every failure before that is `sent: false`;
