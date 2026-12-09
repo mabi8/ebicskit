@@ -14,7 +14,10 @@ forwards a signature to the bank. It does not make the signature.
 **The library never signs a release. It forwards a signature made somewhere else.**
 
 - VEU lives in its own subpath, `ebicskit/veu`. The core entry, `ebicskit`, keeps every guarantee it has
-  today, including that an upload is transport-signed (class T) only.
+  today. Note what those are for uploads: an upload from a keyring with its own A006 private key carries an A006
+  signature, and whether that releases the order is the subscriber's class at the bank (E / A / B / T; a
+  subscriber with E, A or B rights may release with `signatureFlag` set; see
+  [uploads](uploads.md#what-an-upload-can-and-cannot-do)), not something the library controls.
 - A VEU client is made only from a keyring whose signature key is **external**: the public key and its
   certificate, no private half. A keyring that holds a private A006 key is refused
   (`veu_needs_external_signer`, `sent: false`).
@@ -23,7 +26,8 @@ forwards a signature to the bank. It does not make the signature.
   key, and the request builders for the signature take it as bytes and have no key parameter. Tests pin
   all three.
 
-So even with the keyring, its passphrase and the process, **nothing in the library can release an order**:
+A keyring with an external A006 key cannot sign anything. So even with that keyring, its passphrase and the
+process, **nothing in the library can release an order**:
 the signature has to come from a signer you run. That is the claim, and it is the whole claim. It does not
 say that nobody can release an order. Whoever controls your signer, and can call the library, can. The signer
 is the part of your system that decides what gets signed. See [what this does not protect](#what-this-does-not-protect).

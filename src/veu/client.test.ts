@@ -45,8 +45,8 @@ const digest = sha256(new TextEncoder().encode("synthetic order data"));
 // A keyring whose internals say: external A006 key, X002 / E002 present, bank keys activated
 // ---------------------------------------------------------------------------------------------
 
-async function readyKeyring(bankKeys: "activated" | "none" = "activated") {
-  const signer = await externalSigner();
+async function readyKeyring(bankKeys: "activated" | "none" = "activated", bits = 2048) {
+  const signer = await externalSigner(bits);
   const publicKey = createPublicKey({ key: Buffer.from(signer.spki), format: "der", type: "spki" });
   const external: ExternalSignatureKeyRecord = Object.freeze({ version: "A006", publicKey, certificate: new Uint8Array([0x30, 0x00]), external: true });
   const binds: unknown[] = [];
@@ -172,6 +172,45 @@ describe("submitSignature over a scripted runner", { timeout: T }, () => {
     request.toBeSigned.set(other);
     const err = await veu.submitSignature(request, await signer.signA006(other)).catch((e: unknown) => e);
     expect([(err as ClientError).code, (err as ClientError).sent]).toEqual(["unknown_signature_request", false]);
+    expect(r.created).toHaveLength(0);
+  });
+
+  test("4096 bits, a 513-byte signature with a leading 0x00: verified and handed to the runner as the 512-byte value", async () => {
+    const { keyring, signer } = await readyKeyring("activated", 4096);
+    const r = recordingRunner();
+    const veu = veuWith(r)(clientOptions(keyring, countingTransport()));
+    const request = veu.prepareSignature({ ...ref, dataDigest: digest });
+    const sig = await signer.signA006(request.toBeSigned);
+    expect(sig).toHaveLength(512);
+    await expect(veu.submitSignature(request, Uint8Array.from([0, ...sig]))).resolves.toMatchObject({ sent: true });
+    expect(r.signs).toHaveLength(1);
+    expect(Buffer.from(r.signs[0]?.signature ?? []).equals(Buffer.from(sig))).toBe(true);
+  });
+
+  test("2048 bits, a 255-byte signature (leading zero dropped): handed to the runner left-padded to 256 bytes", async () => {
+    const { keyring, signer } = await readyKeyring();
+    const r = recordingRunner();
+    const veu = veuWith(r)(clientOptions(keyring, countingTransport()));
+    const request = veu.prepareSignature({ ...ref, dataDigest: digest });
+    let sig = await signer.signA006(digest);
+    for (let n = 0; sig[0] !== 0; n++) {
+      if (n > 20_000) throw new Error("no signature with a leading zero byte");
+      sig = await signer.signA006(digest);
+    }
+    await expect(veu.submitSignature(request, sig.subarray(1))).resolves.toMatchObject({ sent: true });
+    expect(r.signs[0]?.signature).toHaveLength(256);
+    expect(Buffer.from(r.signs[0]?.signature ?? []).equals(Buffer.from(sig))).toBe(true);
+  });
+
+  test("a signature of k + 1 bytes not starting with 0, or k + 2 bytes: invalid_signature, sent: false, no runner", async () => {
+    const { keyring, signer } = await readyKeyring();
+    const r = recordingRunner();
+    const veu = veuWith(r)(clientOptions(keyring, countingTransport()));
+    const request = veu.prepareSignature({ ...ref, dataDigest: digest });
+    const sig = await signer.signA006(digest);
+    for (const bad of [Uint8Array.from([1, ...sig]), Uint8Array.from([0, 0, ...sig])]) {
+      await expect(veu.submitSignature(request, bad)).rejects.toMatchObject({ code: "invalid_signature", sent: false });
+    }
     expect(r.created).toHaveLength(0);
   });
 

@@ -39,6 +39,7 @@
  * decides only what is signed — the digest HVZ / HVD reported, as given — and that a signature
  * that does not verify never leaves the process.
  */
+import { a006SignatureBytes } from "../crypto/rsa.js";
 import { ClientError, EbicsError, FunctionalError, TransportError, type ClientErrorCode } from "../errors.js";
 import {
   A006_PARAMETERS,
@@ -412,7 +413,11 @@ function buildVeuClient<P extends Profile>(deps: VeuClientDeps, options: VeuClie
     }
   }
 
-  /** The runner's errors carry their own `sent`; anything else may have followed a request. */
+  /**
+   * The runner's errors are all `EbicsError`s and carry their own `sent` (a local failure before
+   * the first post is a `ClientError`, `sent: false`; see `src/transaction/veu.ts`). Anything else
+   * breaks that contract, and is then treated as possibly sent — the safe direction.
+   */
   const asEbicsError = (err: unknown): EbicsError => (err instanceof EbicsError ? err : withSent(err, true));
 
   /** A VEU download; `null` (090005) is the caller's to interpret. */
@@ -463,10 +468,13 @@ function buildVeuClient<P extends Profile>(deps: VeuClientDeps, options: VeuClie
       throw refuse("unknown_signature_request", "the signature request was not prepared by this client, or was changed after it was");
     }
     // 2. The signature verifies under the external A006 public key over the digest — before any
-    //    other check and before any I/O. A copy is verified, and that copy is what is sent.
-    const sig = signature instanceof Uint8Array ? new Uint8Array(signature) : null;
-    if (sig === null || sig.length === 0 || !deps.crypto.verifyA006(external.publicKey, p.digest, sig)) {
-      throw refuse("invalid_signature", "the signature does not verify under the keyring's external A006 key over the request's digest; nothing was sent");
+    //    other check and before any I/O. The value is first brought to exactly the modulus length
+    //    (a fresh copy; a short value left-padded, one leading zero of a k + 1 value dropped), and
+    //    THAT copy is verified and sent: never bytes in a length the verifier tolerated but the
+    //    bank need not (RFC 8017 § 8.1.1 fixes the length at k).
+    const sig = a006SignatureBytes(external.publicKey, signature);
+    if (sig === null || !deps.crypto.verifyA006(external.publicKey, p.digest, sig)) {
+      throw refuse("invalid_signature", "the signature is not an A006 signature of the external key's modulus length that verifies under the keyring's external A006 key over the request's digest; nothing was sent");
     }
     // 3. Everything else, still before any I/O.
     let signal: AbortSignal | undefined;

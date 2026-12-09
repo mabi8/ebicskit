@@ -35,7 +35,7 @@ npx changeset                 # add a changeset when behaviour or public API cha
 4. **Stay in your lane.** A pull request does one thing and touches only the paths that thing needs. If you
    find a second problem, open an issue for it rather than fixing it in the same PR.
 5. **Never weaken a guarantee to make a test pass.** The bank's signature is always verified; bank keys
-   activate only on typed hashes; uploads are transport-signed (class T) and cannot release a payment; the
+   activate only on typed hashes; uploads default to "authorised outside EBICS" (what a signature authorises is the bank's class); the
    library never signs a release, it forwards a signature made somewhere else (`docs/veu.md`). A PR
    that adds an option to skip any of these is closed without review.
 6. **Docs must not overclaim.** `docs/docs.test.ts` fails on phrases like "production ready" or "tested

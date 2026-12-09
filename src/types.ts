@@ -7,8 +7,9 @@
  * 2. {@link EbicsClient.keys} sets up keys (INI / HIA / letter / HPB / activation).
  * 3. {@link EbicsClient.download} yields files; the caller stores each and calls
  *    {@link DownloadedFile.acknowledge} — the receipt is the caller's act.
- * 4. {@link EbicsClient.upload} sends a file with a transport signature only (class T): it can
- *    never release a payment on its own.
+ * 4. {@link EbicsClient.upload} sends a file with the subscriber's A006 signature, declared by
+ *    default as authorised outside EBICS. Whether that signature releases the order is the bank's
+ *    class for the subscriber, not the library's ({@link SignatureClass}).
  * 5. Every error is an {@link EbicsError} (see `errors.ts`) and says whether anything was `sent`.
  *
  * Design rules that the types encode:
@@ -28,8 +29,11 @@
  *   either: it forwards a signature made somewhere else** (`src/veu/types.ts`). A VEU client is
  *   made only from a keyring whose A006 key is *external* ({@link ExternalSignatureKey}: public
  *   key and certificate, no private half); such a keyring cannot {@link EbicsClient.upload}
- *   (`ClientError` `external_signature_key`). So even with the keyring, its passphrase and the
- *   process, nothing in the library can release an order.
+ *   (`ClientError` `external_signature_key`) and cannot sign anything. So with such a keyring,
+ *   even with its passphrase and the process, nothing in the library can release an order. With a
+ *   keyring that holds its own A006 private key, an upload with `signatureFlag` `"present"` /
+ *   `"request-eds"` from a subscriber with E / A / B rights may release the order: that is the
+ *   bank's class, checked with HTD, not something this library prevents.
  *
  * @packageDocumentation
  */

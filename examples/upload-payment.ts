@@ -4,8 +4,10 @@
  *
  *   npx tsx examples/upload-payment.ts payment.sepa-vop my-pain001.xml
  *
- * The upload carries a transport signature only. The bank holds the order until the people who
- * may release it have done so in the bank's own channel; nothing here can release a payment.
+ * The upload carries the subscriber's A006 signature, declared as authorised outside EBICS. For a
+ * class-T subscriber the bank holds the order until the people who may release it have done so in
+ * the bank's own channel. What the signature authorises is the bank's class for the subscriber, not
+ * this code's: check HTD's authorisationLevel (docs/uploads.md).
  */
 import { readFile } from "node:fs/promises";
 import { isEbicsError } from "ebicskit";

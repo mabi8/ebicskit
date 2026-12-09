@@ -185,6 +185,32 @@ describe("what the VEU pages must keep saying (veu-plan § 1, § 2)", () => {
     }
   });
 
+  test("no page claims an upload cannot release a payment: what an A006 signature authorises is the bank's class", async () => {
+    // An A006 signature carries no class; an upload with signatureFlag "present" / "request-eds" from a
+    // subscriber with E / A / B rights may release the order (src/types.ts SignatureClass). Only a
+    // keyring with an EXTERNAL A006 key makes "nothing in the library can release" true.
+    const overclaim =
+      /an upload cannot release|uploads? (carry|carries) a transport signature only|a keyring cannot make any other kind|nothing in the library can release an order|transport-signed \(class t\) only|cannot release a payment|can never release a payment/i;
+    for (const file of [...(await markdownFiles()), "AGENTS.md", "llms.txt", "src/types.ts", "src/veu/types.ts", "examples/upload-payment.ts"]) {
+      const sentences = (await read(file)).replace(/\s+/g, " ").replace(/ \* /g, " ").split(/(?<=[.!?:]) /);
+      const hits = sentences.filter((x) => overclaim.test(x) && !/external|that keyring|such a keyring|with it\b/i.test(x));
+      expect(hits, file).toEqual([]);
+    }
+  });
+
+  test.each(["README.md", "docs/security-model.md", "docs/uploads.md", "docs/faq.md", "docs/veu.md"])("%s states the limit: the bank's class decides what an upload's signature releases", async (file) => {
+    const text = await flat(file);
+    expect(text, file).toMatch(/class/);
+    expect(text, file).toMatch(/(e, a or b|e \/ a \/ b)/);
+  });
+
+  test("the security model says an external-key keyring cannot sign, and a private-key keyring is the bank's class", async () => {
+    const text = await flat("docs/security-model.md");
+    expect(text).toContain("a keyring whose a006 key is external cannot sign anything");
+    expect(text).toContain("whether an upload releases a payment is the bank's per-subscriber class, not the library's");
+    expect(text).toContain("authorisationlevel");
+  });
+
   test("no page says VEU was tested against, or confirmed by, a bank", async () => {
     const claimed = /(tested|run|verified|confirmed)( against| by| with) (a|the|our|any) (real )?bank/i;
     const denied = /\b(not|never|no|until|nor|without|unverified|only a bank)\b/i;

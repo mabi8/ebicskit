@@ -27,16 +27,25 @@ to your `onKeyringChange` and waits. Private keys have no getter. The cryptograp
 `node:crypto` calls; no big-integer arithmetic on a private exponent is written here. A wrong passphrase and a
 tampered keyring give one and the same error.
 
-**The library never signs a release. It forwards a signature made somewhere else.** Uploads carry a transport
-signature only, and a keyring cannot make any other kind: the core entry has no call that signs a release, and none
-for key changes or locking a subscriber. What the bank does with a transport-signed order depends on the
-subscriber's class at the bank.
+**The library never signs a release. It forwards a signature made somewhere else.** That sentence has limits, and
+they are these. Every upload carries the subscriber's A006 user signature, and an A006 signature carries no class:
+whether the bank treats it as a transport signature or as one that releases the order is the bank's setting for
+that subscriber and order type (EBICS classes E / A / B / T; see `SignatureClass` in `src/types.ts`). The upload
+defaults declare the order as authorised outside EBICS (H005 no `SignatureFlag`, H004 `DZHNN`), but `uploadRaw` and
+profile roles can set `signatureFlag` `"present"` or `"request-eds"`, and from a subscriber with E, A or B rights
+such an upload may release the order. So **with a keyring that holds its own A006 private key, whether an upload
+releases a payment is the bank's per-subscriber class, not the library's**: check HTD's `authorisationLevel` for
+the order before you upload, and have the bank set the subscriber to class T if you want transport-only. The core
+entry has no call for key changes or locking a subscriber.
+
+**A keyring whose A006 key is external cannot sign anything**: it holds no private signature key and cannot
+upload (`external_signature_key`), so with such a keyring nothing in the library can release an order.
 
 The one way to add a signature to an order that waits for one is the experimental subpath
 [`ebicskit/veu`](veu.md), and it is built around that sentence. A VEU client is made only from a keyring whose A006
 key is external (public key and certificate, no private half); a keyring that holds a private A006 key is refused,
 and a keyring with an external key cannot upload. The client takes a signature made by your own signer, verifies it
-under the public key before any network I/O, and then sends it. So even with the keyring, its passphrase and the
+under the public key before any network I/O, and then sends it. So even with that keyring, its passphrase and the
 process, nothing in the library can release an order. That is a statement about the library, not about your
 system: whoever controls your signer and can call the library can release an order, and the signer decides what
 gets signed. `ebicskit/veu` has not been run against a bank, and part of its wire form is unverified

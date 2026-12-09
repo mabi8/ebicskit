@@ -43,6 +43,7 @@ import type { MockFault, MockFaultTrigger } from "../../test/harness/mock-bank.j
 import type { MockBankVeuScenario, MockBankWithVeu, MockVeuFault, MockVeuFaultTrigger } from "../../test/harness/mock-bank-veu.js";
 import { externalSigner, type ExternalSigner } from "../../test/contracts/veu-helpers.js";
 import { pemToDer } from "../../test/mock-bank/crypto.js";
+import { verifyA006OverDigest as mockVerifyA006Digest } from "../../test/mock-bank/veu.js";
 import { createMockBank } from "../../test/mock-bank/index.js";
 import { loadKeyIndex, loadKeyPem } from "../../test/oracle/vectors.js";
 import { createTransactionRunner } from "./index.js";
@@ -113,19 +114,19 @@ function withVectorTransport(real: KeyringInternals): KeyringInternals {
 type RingKind = "external" | "private" | "empty";
 
 /** A keyring of the given kind with activated (or pending) bank keys. */
-async function ring(kind: RingKind = "external", bank: "activated" | "pending" = "activated"): Promise<KeyringInternals> {
+async function ring(kind: RingKind = "external", bank: "activated" | "pending" = "activated", ext: ExternalSigner = signer): Promise<KeyringInternals> {
   const store = realKeyStore();
   let i: KeyringInternals;
   if (kind === "external") {
     const tbs = signatureCertificateTbs({
-      publicKey: signer.spki,
+      publicKey: ext.spki,
       subject: { commonName: USER, organization: "Synthetic Partner", country: "DE" },
       notBefore: new Date("2026-01-01T00:00:00Z"),
       validityDays: 1826,
       serial: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]),
     });
-    const certificate = assembleSignatureCertificate(tbs, await signer.signPkcs1(tbs));
-    const keyring = await store.createKeyring({ passphrase: "package-vf-tests", externalSignatureKey: { publicKey: signer.spki, certificate }, generate: { bits: 2048 } });
+    const certificate = assembleSignatureCertificate(tbs, await ext.signPkcs1(tbs));
+    const keyring = await store.createKeyring({ passphrase: "package-vf-tests", externalSignatureKey: { publicKey: ext.spki, certificate }, generate: { bits: 2048 } });
     i = withVectorTransport(keyringInternals(keyring));
   } else {
     i = keyringInternals(await store.createKeyring({ passphrase: "package-vf-tests" }));
@@ -159,6 +160,8 @@ interface ScenarioOptions {
   readonly faults?: readonly { readonly when: MockFaultTrigger; readonly fault: MockFault }[];
   readonly bigOrder?: number;
   readonly downloads?: boolean;
+  /** The external signer whose key the bank registers and the keyring holds; default `signer`. */
+  readonly signer?: ExternalSigner;
 }
 
 function scenario(o: ScenarioOptions = {}): MockBankVeuScenario {
@@ -177,7 +180,7 @@ function scenario(o: ScenarioOptions = {}): MockBankVeuScenario {
     ...(o.downloads ? { downloads: [{ order: { btf: { service: "STM", msgName: "mt940" } }, files: [{ payload: { text: "synthetic statement" } }] }] } : {}),
     ...(o.faults ? { faults: o.faults } : {}),
     veu: {
-      signers: [{ partnerId: PARTNER, userId: USER, level: o.level ?? "E", key: { publicKeyPem: spkiPem(signer.spki) } }],
+      signers: [{ partnerId: PARTNER, userId: USER, level: o.level ?? "E", key: { publicKeyPem: spkiPem((o.signer ?? signer).spki) } }],
       orders: Array.from({ length: count }, (_v, n) => ({
         orderId: `A${String(n + 1).padStart(3, "0")}`,
         order: { btf: { service: "SCT", msgName: "pain.001" } },
@@ -198,9 +201,11 @@ interface Harness {
   readonly bodies: () => string[];
 }
 
-async function harness(o: ScenarioOptions & { readonly ring?: RingKind; readonly bankKeys?: "activated" | "pending"; readonly limits?: Partial<typeof DEFAULT_UNPACK_LIMITS> } = {}): Promise<Harness> {
+async function harness(
+  o: ScenarioOptions & { readonly ring?: RingKind; readonly bankKeys?: "activated" | "pending"; readonly limits?: Partial<typeof DEFAULT_UNPACK_LIMITS>; readonly rng?: (n: number) => Uint8Array } = {},
+): Promise<Harness> {
   const bank = await createMockBank(scenario(o));
-  const keyring = await ring(o.ring ?? "external", o.bankKeys ?? "activated");
+  const keyring = await ring(o.ring ?? "external", o.bankKeys ?? "activated", o.signer ?? signer);
   const posts: TransportRequest[] = [];
   const runner = createVeuTransactionRunner({
     host: { url: bank.url, hostId: HOST },
@@ -215,7 +220,7 @@ async function harness(o: ScenarioOptions & { readonly ring?: RingKind; readonly
         return bank.transport.post(request);
       },
     },
-    rng: { randomBytes: (n) => new Uint8Array(randomBytes(n)) },
+    rng: { randomBytes: o.rng ?? ((n) => new Uint8Array(randomBytes(n))) },
     clock: { now: () => new Date("2026-03-04T05:06:07.089Z") },
     keyring,
     unpacker: veu.unpacker,
@@ -390,6 +395,75 @@ describe("HVE: every failure ends in a named error with the right sent, and is n
     expectError(e, FunctionalError, "EBICS_DUPLICATE_SIGNATURE", true);
     expect(h.posts).toHaveLength(2);
     expect(queued(h).signatures).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The signature's length: verified and sent in exactly k = ceil(modulusBits / 8) bytes
+// ---------------------------------------------------------------------------------------------
+
+/** A signature by `s` over `digest` whose first byte is 0 (PSS is randomised: about 1 in 256). */
+async function signatureWithLeadingZero(s: ExternalSigner, digest: Uint8Array): Promise<Uint8Array> {
+  for (let n = 0; n < 20_000; n++) {
+    const sig = await s.signA006(digest);
+    if (sig[0] === 0) return sig;
+  }
+  throw new Error("no signature with a leading zero byte in 20000 tries");
+}
+
+describe("HVE: a signature encoded one byte long or short is sent in the modulus length", () => {
+  const digest = sha256(`${ORDER_TEXT} #1`);
+
+  test("premise: the mock bank's own A006 check, like a strict bank, refuses any length but k", async () => {
+    const sig = await signatureWithLeadingZero(signer, digest);
+    const pub = createPublicKey({ key: Buffer.from(signer.spki), format: "der", type: "spki" });
+    expect(mockVerifyA006Digest(pub, digest, sig)).toBe(true);
+    expect(mockVerifyA006Digest(pub, digest, Buffer.concat([Buffer.alloc(1), sig]))).toBe(false); // k + 1
+    expect(mockVerifyA006Digest(pub, digest, sig.subarray(1))).toBe(false); // k - 1
+  });
+
+  test("2048 bits, k + 1 bytes (a signed / DER encoding with a leading 0x00): sent as 256 bytes, the bank counts it", async () => {
+    const h = await harness();
+    const sig = await signer.signA006(digest);
+    const r = await h.runner.veuSign({ ref: ref("A001"), dataDigest: digest, signature: Uint8Array.from([0, ...sig]) });
+    expect(r).toMatchObject({ sent: true, returnCode: "000000" });
+    expect(queued(h).signatures).toEqual([expect.objectContaining({ userId: USER })]);
+    expect(h.bank.log.at(-1)?.veu).toMatchObject({ order: "HVE", signatureValid: true, businessCode: "000000" });
+  });
+
+  test("2048 bits, k - 1 bytes (leading zero byte dropped, e.g. BigInteger): left-padded to 256, the bank counts it", async () => {
+    const h = await harness();
+    const sig = await signatureWithLeadingZero(signer, digest);
+    const r = await h.runner.veuSign({ ref: ref("A001"), dataDigest: digest, signature: sig.subarray(1) });
+    expect(r).toMatchObject({ sent: true, returnCode: "000000" });
+    expect(queued(h).signatures).toHaveLength(1);
+  });
+
+  test("4096 bits, k + 1 = 513 bytes: sent as 512, the bank counts it (was: a plain Error from the builder)", async () => {
+    const big = await externalSigner(4096);
+    const h = await harness({ signer: big });
+    const sig = await big.signA006(digest);
+    expect(sig).toHaveLength(512);
+    const r = await h.runner.veuSign({ ref: ref("A001"), dataDigest: digest, signature: Uint8Array.from([0, ...sig]) });
+    expect(r).toMatchObject({ sent: true, returnCode: "000000" });
+    expect(queued(h).signatures).toHaveLength(1);
+  });
+
+  test.each([
+    ["k + 1 bytes whose first byte is not 0", (sig: Uint8Array) => Uint8Array.from([1, ...sig])],
+    ["k + 2 bytes", (sig: Uint8Array) => Uint8Array.from([0, 0, ...sig])],
+  ])("%s: invalid_signature, sent: false, nothing posted", async (_name, change) => {
+    const h = await harness();
+    const e = await rejection(h.runner.veuSign({ ref: ref("A001"), dataDigest: digest, signature: change(await signer.signA006(digest)) }));
+    expectError(e, ClientError, "invalid_signature", false);
+    expect(h.posts).toHaveLength(0);
+  });
+
+  test("a plain error raised before the first post is a ClientError, sent: false — never a bare Error", async () => {
+    const h = await harness({ rng: (n) => new Uint8Array(n - 1) });
+    const e = await rejection(h.runner.veuSign({ ref: ref("A001"), dataDigest: digest, signature: await signer.signA006(digest) }));
+    expectError(e, ClientError, "invalid_options", false);
+    expect(h.posts).toHaveLength(0);
   });
 });
 

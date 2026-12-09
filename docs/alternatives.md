@@ -30,7 +30,7 @@ per EBICS user, and their source is closed or only partly open. They are not com
 - You want **MIT**, with no per-user licence and nothing you cannot read.
 - You want the dangerous parts to be impossible rather than merely discouraged. The bank's signature is always
   verified, and bank keys activate only on hashes you type from the bank's letter. Uploads carry a transport
-  signature (class T) and cannot release a payment. The experimental VEU subpath forwards a signature made
+  signature by default; whether one can release a payment is the subscriber's class at the bank, which HTD shows. The experimental VEU subpath forwards a signature made
   elsewhere and never signs one itself.
 - You work with **coding agents**. The repository is written for them ([AGENTS.md](../AGENTS.md)), the API
   is typed end to end, and every error says whether the request left your process.

@@ -228,6 +228,10 @@ const timestamp = (d: Date): string => d.toISOString();
 /** A006 verification, written for the bank: RSASSA-PSS (SHA-256, MGF1-SHA-256, salt 32) over the 32-byte digest. */
 export function verifyA006OverDigest(publicKey: KeyObject, digest: Uint8Array, signature: Uint8Array): boolean {
   if (digest.length !== 32) return false;
+  // RFC 8017 § 8.1.2 step 1: a signature is exactly k octets. OpenSSL left-pads a short one, so the
+  // length is checked here: the mock bank is a strict bank, and a client must send k bytes.
+  const bits = publicKey.asymmetricKeyDetails?.modulusLength;
+  if (bits === undefined || signature.length !== Math.ceil(bits / 8)) return false;
   try {
     return verify("sha256", digest, { key: publicKey, padding: constants.RSA_PKCS1_PSS_PADDING, saltLength: 32 }, signature);
   } catch {

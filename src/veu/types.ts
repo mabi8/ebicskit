@@ -14,8 +14,10 @@
  * - Nothing under `src/veu/**` signs with, or reads, a subscriber private signature key; the HVE
  *   request takes the signature as bytes and has no key parameter. Tests pin all three.
  *
- * So even with the keyring, its passphrase and the process, nothing in the library can release an
- * order: the signature comes from the caller's signer (a browser holding the key, a token, …).
+ * A keyring with an external A006 key cannot sign anything. So even with that keyring, its
+ * passphrase and the process, nothing in the library can release an order: the signature comes
+ * from the caller's signer (a browser holding the key, a token, …). (A keyring with its own A006
+ * private key is outside this claim: see `SignatureClass` in `ebicskit`.)
  *
  * ## The flow
  *
