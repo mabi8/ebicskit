@@ -29,7 +29,6 @@ import { VerificationError } from "../../src/errors.js";
 import { NS, VEU_LIMITS, type XmlElement } from "../../src/internal/contracts.js";
 import { realVeuClientDeps, realXml } from "../../src/internal/wire.js";
 import type { VeuOrderRef, VeuPage } from "../../src/veu/types.js";
-import { pending } from "../contracts/veu-helpers.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const dir = join(root, "test", "fixtures");
@@ -583,7 +582,7 @@ describe("VC's reader on the fixtures", { timeout: T }, () => {
     }
   };
 
-  pending("VB+VC", "every well-formed answer reads to exactly its expected value", () => {
+  test("every well-formed answer reads to exactly its expected value", () => {
     for (const s of okSpecs.filter((x) => x.order !== "HVS")) {
       const got = hexed(read(s));
       const exp = (s.expect as { value: unknown }).value;
@@ -592,15 +591,18 @@ describe("VC's reader on the fixtures", { timeout: T }, () => {
     }
   });
 
-  pending("VB+VC", "HVSRequestOrderData is built byte-for-byte as the fixture (P2)", () => {
+  test("HVSRequestOrderData is built byte-for-byte as the fixture (P2)", () => {
     const s = okSpecs.find((x) => x.order === "HVS");
     const digest = Buffer.from((s?.expect as { value: { cancelledDigest: string } }).value.cancelledDigest, "hex");
     const mine = realVeuClientDeps().veuOrderData.hvsRequestOrderData(digest);
-    // Same document; formatting may differ, so compare the canonical forms.
-    expect(text(xml.canonicalize(xml.parse(mine)))).toBe(text(xml.canonicalize(xml.parse(s?.bytes() ?? new Uint8Array()))));
+    // Same document; formatting may differ, so compare the canonical forms. C14N keeps
+    // whitespace-only text, so the fixture's indentation between tags is dropped first (Int-1: the
+    // fixture is pretty-printed, VC writes it compact; the element content has no whitespace).
+    const compact = (b: Uint8Array): string => text(b).replace(/>\s+</g, "><").trim();
+    expect(text(xml.canonicalize(xml.parse(compact(mine))))).toBe(text(xml.canonicalize(xml.parse(compact(s?.bytes() ?? new Uint8Array())))));
   });
 
-  pending("VB+VC", "every hostile answer is refused whole: VerificationError order_data_invalid, nothing returned", () => {
+  test("every hostile answer is refused whole: VerificationError order_data_invalid, nothing returned", () => {
     for (const s of hostile) {
       let got: unknown;
       let err: unknown;

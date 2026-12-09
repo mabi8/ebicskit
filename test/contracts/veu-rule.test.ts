@@ -495,7 +495,7 @@ describe("VEU wiring: no signA006, no user-signature builder", () => {
     expect(Object.keys(k).sort()).toEqual(["request", "response"]);
   });
 
-  pending("VB+VC", "realVeuClientDeps: H005 only, no signA006, no userSignature, no core runner or key store", () => {
+  test("realVeuClientDeps: H005 only, no signA006, no userSignature, no core runner or key store", () => {
     const d = realVeuClientDeps() as unknown as Record<string, unknown> & { crypto: object; protocols: Record<string, object> };
     expect("signA006" in d.crypto).toBe(false);
     expect(Object.keys(d.protocols)).toEqual(["H005"]);

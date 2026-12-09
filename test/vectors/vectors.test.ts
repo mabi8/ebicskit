@@ -422,7 +422,7 @@ describe("F2: signatureCertificateTbs + a WebCrypto signature + assembleSignatur
   };
 
   for (const key of ["rsa-2048-a", "rsa-3072-a", "rsa-4096-a"]) {
-    pending("VA", `${key}: the assembled certificate verifies under the key, and equals node:crypto's signing of the same TBS`, async () => {
+    test(`${key}: the assembled certificate verifies under the key, and equals node:crypto's signing of the same TBS`, async () => {
       const { signer, tbsInput } = await input(key);
       const tbs = signatureCertificateTbs(tbsInput);
       expect(Buffer.from(signatureCertificateTbs(tbsInput)).equals(Buffer.from(tbs))).toBe(true);
@@ -439,7 +439,7 @@ describe("F2: signatureCertificateTbs + a WebCrypto signature + assembleSignatur
     });
   }
 
-  pending("VA", "refused: a PSS signature over the TBS (wrong scheme), another key's signature, a flipped bit", async () => {
+  test("refused: a PSS signature over the TBS (wrong scheme), another key's signature, a flipped bit", async () => {
     const { signer, tbsInput } = await input("rsa-2048-a");
     const tbs = signatureCertificateTbs(tbsInput);
     const good = await signer.signPkcs1(tbs);
@@ -503,6 +503,16 @@ async function contextKeys(bits: 2048 | 3072 | 4096): Promise<{ authentication: 
   };
 }
 
+/** An element as {namespace, name, attributes, element children or text}; whitespace between elements ignored. */
+const shape = (e: XmlElement): unknown => {
+  const kids = elementChildren(e);
+  return {
+    ns: e.namespaceUri,
+    name: e.localName,
+    attributes: e.attributes.map((a) => [a.namespaceUri, a.localName, a.value]).sort(),
+    content: kids.length > 0 ? kids.map(shape) : xml.text(e),
+  };
+};
 const childNames = (e: XmlElement): string[] => e.children.flatMap((n) => (n.type === "element" ? [n.localName] : []));
 const elementChildren = (e: XmlElement): XmlElement[] => e.children.flatMap((n) => (n.type === "element" ? [n] : []));
 function must(e: XmlElement | null, what: string): XmlElement {
@@ -521,7 +531,7 @@ describe("HVE initialisation vs the oracle's BTU initialisation (the frame the s
     expect(btu?.input.order).toBe("BTU");
   });
 
-  pending("VB+VC", "same header (all but OrderDetails and NumSegments), mutable, AuthSignature algorithms, DataTransfer frame; XSD-valid", async () => {
+  test("same header (all but OrderDetails and NumSegments), mutable, AuthSignature algorithms, DataTransfer frame; XSD-valid", async () => {
     if (!btu) throw new Error("no BTU vector");
     const php = xml.parse(btu.output.xml).root;
     const text = (root: XmlElement, path: string[]): string => xml.text(must(xml.path(root, NS.H005, path), path.join("/")));
@@ -555,10 +565,10 @@ describe("HVE initialisation vs the oracle's BTU initialisation (the frame the s
       const sMine = must(xml.path(mine, NS.H005, ["header", "static"]), "static");
       const sPhp = must(xml.path(php, NS.H005, ["header", "static"]), "static");
       expect(childNames(sMine)).toEqual(childNames(sPhp));
+      // Compared as a namespace-resolved shape, not by canonicalising a detached child: its
+      // namespace is declared on the root, so C14N of the child alone refuses it (Int-1).
       for (const n of childNames(sPhp).filter((x) => x !== "OrderDetails" && x !== "NumSegments")) {
-        expect(Buffer.from(xml.canonicalize(xml.document(must(xml.child(sMine, NS.H005, n), n)))).toString("utf8"), n).toBe(
-          Buffer.from(xml.canonicalize(xml.document(must(xml.child(sPhp, NS.H005, n), n)))).toString("utf8"),
-        );
+        expect(shape(must(xml.child(sMine, NS.H005, n), n)), n).toEqual(shape(must(xml.child(sPhp, NS.H005, n), n)));
       }
       expect(text(mine, ["header", "static", "OrderDetails", "AdminOrderType"])).toBe("HVE");
       expect(text(mine, ["header", "static", "NumSegments"])).toBe(String(numSegments));

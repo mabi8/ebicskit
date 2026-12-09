@@ -12,14 +12,14 @@
  *   20, and a signature over the order file instead of its digest.
  * - The external certificates (test tooling TBS + WebCrypto signature): OpenSSL verifies the
  *   self-signature, PHP parses them, and the oracle builds INI with them.
- * - Pending VA: the library's own two-step certificate (signatureCertificateTbs → WebCrypto →
+ * - VA: the library's own two-step certificate (signatureCertificateTbs → WebCrypto →
  *   assembleSignatureCertificate) passes the same three checks, and its hash in the keyring is the
  *   oracle's.
  */
 import { X509Certificate, createHash } from "node:crypto";
+import { inflateSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { assembleSignatureCertificate, createKeyring, signatureCertificateTbs } from "../../src/index.js";
-import { pending } from "../contracts/veu-helpers.js";
 import { veuOrderFiles } from "./generate.js";
 import { okOutput, startOracle, type OracleSession } from "./oracle.js";
 import { derToPem, externalCertificate, freshWebCryptoSigner, webCryptoSigner } from "./veu.js";
@@ -101,7 +101,7 @@ describe("certificates of external A006 keys, live", () => {
   });
 
   for (const bits of SIZES) {
-    pending("VA", `${bits} bits: the library's two-step certificate signed by WebCrypto passes OpenSSL and PHP, and its keyring hash is the oracle's`, async () => {
+    test(`${bits} bits: the library's two-step certificate signed by WebCrypto passes OpenSSL and PHP, and its keyring hash is the oracle's`, async () => {
       const key = `rsa-${bits}-a`;
       const s = await webCryptoSigner(key);
       const publicKey = derToPem(s.spki, "PUBLIC KEY");
@@ -109,7 +109,10 @@ describe("certificates of external A006 keys, live", () => {
       const der = assembleSignatureCertificate(tbs, await s.signPkcs1(tbs));
       expect(await opensslChecks(der)).toEqual({ openssl: "/tmp/veu-live.pem: OK", php: "1" });
       const pem = new X509Certificate(der).toString();
-      expect(await iniWith(key, pem)).toContain(new X509Certificate(der).raw.toString("base64").slice(0, 60));
+      // INI's OrderData is zlib + base64: the certificate is looked for in the inflated order data (Int-1).
+      const ini = await iniWith(key, pem);
+      const orderData = /<OrderData>([^<]+)<\/OrderData>/.exec(ini)?.[1] ?? "";
+      expect(inflateSync(Buffer.from(orderData, "base64")).toString("utf8")).toContain(new X509Certificate(der).raw.toString("base64").slice(0, 60));
       const h = okOutput(await oracle.run({ v: 1, command: "hash", input: { kind: "certificate", certificate: pem } }));
       const keyring = await createKeyring({ passphrase: "veu-oracle", externalSignatureKey: { publicKey, certificate: der } });
       expect(keyring.state.subscriber.signature?.certificateHash).toBe(h.hash);
