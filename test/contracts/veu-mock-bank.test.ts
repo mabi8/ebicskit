@@ -5,10 +5,9 @@
  * tests; this one only pins the surface. Pending until VD lands (see `veu-helpers.ts`).
  */
 import { createHash } from "node:crypto";
-import { describe, expect } from "vitest";
+import { describe, expect, test } from "vitest";
 import { createMockBank } from "../mock-bank/index.js";
 import type { CreateMockBankWithVeu, MockBankVeuScenario } from "../harness/mock-bank-veu.js";
-import { pending } from "./veu-helpers.js";
 
 const scenario: MockBankVeuScenario = {
   format: "ebicskit-mock-bank/1",
@@ -36,7 +35,7 @@ const scenario: MockBankVeuScenario = {
 };
 
 describe("mock bank: VEU scenario API", { timeout: 120_000 }, () => {
-  pending("VD", "a VEU scenario starts a bank with a queue holding the seeded order and its digest", async () => {
+  test("a VEU scenario starts a bank with a queue holding the seeded order and its digest", async () => {
     const bank = await (createMockBank as unknown as CreateMockBankWithVeu)(scenario);
     expect(bank.veu).toBeDefined();
     const queue = bank.veu.queue();
