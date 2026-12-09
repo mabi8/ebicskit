@@ -203,6 +203,32 @@ export function notImplemented(pkg: string, what: string): never {
 }
 
 /**
+ * The order data as the A005/A006 ES hashes it: without the bytes 0x0D (CR), 0x0A (LF) and
+ * 0x1A (Ctrl-Z). EBICS 3.0 §14 (the requirements of the ES, before §14.1): "The characters
+ * restricted to the operating system (CR, LF and Ctrl-Z) are not included in the calculation of
+ * hash values of the A005/A006 ES." Returns `orderData` itself when it holds none of them.
+ * Only the hash input changes; the bytes uploaded stay as they are.
+ */
+export function esHashInput(orderData: Uint8Array): Uint8Array {
+  let n = 0;
+  for (const b of orderData) if (b === 0x0d || b === 0x0a || b === 0x1a) n++;
+  if (n === 0) return orderData;
+  const out = new Uint8Array(orderData.length - n);
+  let at = 0;
+  for (const b of orderData) if (b !== 0x0d && b !== 0x0a && b !== 0x1a) out[at++] = b;
+  return out;
+}
+
+/**
+ * The hash of the order data that an A006 order signature signs and H005 `DataDigest` carries:
+ * SHA-256 of {@link esHashInput}. Not the file's own SHA-256 (`UploadResult.sha256`) when the data
+ * holds line breaks.
+ */
+export function orderSignatureDigest(crypto: Pick<Crypto, "sha256">, orderData: Uint8Array): Uint8Array {
+  return crypto.sha256(esHashInput(orderData));
+}
+
+/**
  * A short, stable, non-secret label for an order, used in events and error context:
  * `"BTD EOP/DE/camt.053"` style for BTFs, the order type for H004, the admin type otherwise.
  * Key-management orders are labelled by name (`"INI"`, `"HPB"`, `"HEV"`).
@@ -252,14 +278,15 @@ export interface Crypto {
    * (hashed inside, as EMSA-PSS does). Any modulus size node supports.
    *
    * For an EBICS order signature, `message` is the **32-byte SHA-256 digest of the order data**
-   * (`sha256(orderData)`), never the order data itself: the bank hashes the order data and checks
+   * as the ES hashes it ({@link orderSignatureDigest}: CR, LF and Ctrl-Z left out), never the order
+   * data itself: the bank hashes the order data and checks
    * the PSS signature over that digest, so SHA-256 is applied twice in total. Signing the raw order
    * data gives a signature no bank verifies (091301). Pinned by test/integration/seams.test.ts.
    */
   signA006(privateKey: KeyObject, message: Uint8Array): Uint8Array;
   /**
    * Verifies an A006 signature; `message` as for {@link Crypto.signA006} (for an order signature:
-   * `sha256(orderData)`). Returns `false` for any failure, never throws on bad input.
+   * {@link orderSignatureDigest}). Returns `false` for any failure, never throws on bad input.
    */
   verifyA006(publicKey: KeyObject, message: Uint8Array, signature: Uint8Array): boolean;
 
@@ -745,7 +772,10 @@ export interface UploadInitParams {
   readonly encryptedTransactionKey: Uint8Array;
   /** Total number of order-data segments. */
   readonly numSegments: number;
-  /** H005: SHA-256 of the (uncompressed, unencrypted) order data, for `DataDigest`. Ignored by H004. */
+  /**
+   * H005: the hash of the order data that was signed, for `DataDigest`: {@link orderSignatureDigest}
+   * (SHA-256 of the uncompressed, unencrypted order data without CR, LF and Ctrl-Z). Ignored by H004.
+   */
   readonly dataDigest: Uint8Array;
   /** H005: `BTUOrderParams@fileName`. Ignored by H004. */
   readonly fileName?: string;
@@ -788,8 +818,8 @@ export type CreateRequestBuilder = (deps: { readonly crypto: Crypto; readonly xm
 export interface UserSignatureInput {
   /**
    * The order data exactly as it will be uploaded (before compression). The builder signs
-   * `crypto.signA006(signatureKey.privateKey, crypto.sha256(orderData))` — the digest, not these
-   * bytes (see {@link Crypto.signA006}).
+   * `crypto.signA006(signatureKey.privateKey, orderSignatureDigest(crypto, orderData))` — the
+   * digest without CR, LF and Ctrl-Z, not these bytes (see {@link Crypto.signA006}).
    */
   readonly orderData: Uint8Array;
   /** The subscriber's A006 key. */

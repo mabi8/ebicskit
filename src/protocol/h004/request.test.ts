@@ -416,6 +416,26 @@ describe("H004 user signature (S001)", { timeout: T }, () => {
     });
   }
 
+  // EBICS 3.0 §14 (requirements of the A005/A006 ES): "The characters restricted to the operating
+  // system (CR, LF and Ctrl-Z) are not included in the calculation of hash values of the A005/A006 ES."
+  test("A006 hash leaves out CR, LF and Ctrl-Z (EBICS §14): signs SHA-256 of the data without them", async () => {
+    const keys = await keysFor(2048);
+    const pub = keys.signature.publicKey;
+    const raw = Buffer.from('<?xml version="1.0" encoding="UTF-8"?>\r\n<Document>\n  <a>1</a>\r\n</Document>\x1a');
+    const stripped = Buffer.from('<?xml version="1.0" encoding="UTF-8"?><Document>  <a>1</a></Document>');
+    const sig = unb64(textOf(xml.parse(userSignature.build({ orderData: raw, signatureKey: keys.signature, partnerId: "PARTNER1", userId: "USER0001", signatureClass: "transport" })), NS.S001, "SignatureValue") ?? "");
+    expect(crypto.verifyA006(pub, crypto.sha256(stripped), sig)).toBe(true);
+    expect(crypto.verifyA006(pub, crypto.sha256(raw), sig)).toBe(false);
+  });
+
+  test("A006 hash of data without CR, LF or Ctrl-Z is SHA-256 of the data unchanged", async () => {
+    const keys = await keysFor(2048);
+    const pub = keys.signature.publicKey;
+    const data = Buffer.from("<Document>\t<a>1</a> \u00e4 \x0b\x0c\x1b</Document>");
+    const sig = unb64(textOf(xml.parse(userSignature.build({ orderData: data, signatureKey: keys.signature, partnerId: "PARTNER1", userId: "USER0001", signatureClass: "transport" })), NS.S001, "SignatureValue") ?? "");
+    expect(crypto.verifyA006(pub, crypto.sha256(data), sig)).toBe(true);
+  });
+
   test("protocol is H004 and only the transport class is accepted", async () => {
     const keys = await keysFor(2048);
     expect(userSignature.protocol).toBe("H004");

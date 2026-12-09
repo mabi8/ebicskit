@@ -680,6 +680,23 @@ describe("upload", () => {
     expect(h.bodies()[1]).toContain('<SegmentNumber lastSegment="true">1</SegmentNumber>');
   });
 
+  // EBICS 3.0 §14: CR, LF and Ctrl-Z are not included in the hash values of the A005/A006 ES, and
+  // DataDigest is "the hash value of the order data that has been signed" (§ PreValidation).
+  test("multi-line order data: the ES and DataDigest hash it without CR/LF/Ctrl-Z; the bytes sent and the result's sha256 are the file's own", async () => {
+    const h = await harness(uploadScenario());
+    const data = Buffer.from('<?xml version="1.0" encoding="UTF-8"?>\n<Document>\r\n  <CstmrCdtTrfInitn/>\r\n</Document>\n\x1a');
+    const stripped = Buffer.from('<?xml version="1.0" encoding="UTF-8"?><Document>  <CstmrCdtTrfInitn/></Document>');
+    const r = await h.runner.upload({ order: SCT, data });
+    expect(r.returnCode).toBe("000000");
+    expect(r.sha256).toBe(hex(crypto.sha256(data)));
+    const digest = /<DataDigest[^>]*>([^<]*)<\/DataDigest>/.exec(h.bodies()[0] ?? "")?.[1];
+    expect(digest).toBe(Buffer.from(crypto.sha256(stripped)).toString("base64"));
+    const up = h.bank.log.find((e) => e.upload)?.upload;
+    expect(Buffer.from(up?.data ?? [])).toEqual(data);
+    expect(up?.signatureValid).toBe(true);
+    expect(up?.dataDigestValid).toBe(true);
+  });
+
   test("3 segments: the whole order data is compressed and encrypted once, then split", async () => {
     const h = await harness(uploadScenario());
     const data = seededBytes(31, 1_700_000); // incompressible: about 1.7 MB of ciphertext

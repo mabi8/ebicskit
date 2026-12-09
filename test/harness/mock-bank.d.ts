@@ -196,10 +196,11 @@ export interface MockExchange {
   readonly receiptPositive?: boolean;
   /**
    * For completed uploads: the decrypted order data and whether its A006 transport signature
-   * verified (as RSASSA-PSS over SHA-256 of the order data). When it did not, the last response
-   * carried business code `091301`.
+   * verified (as RSASSA-PSS over SHA-256 of the order data without CR, LF and Ctrl-Z, EBICS 3.0
+   * §14). When it did not, the last response carried business code `091301`. `dataDigestValid`:
+   * whether H005 `DataDigest` equals that same hash; `null` when the request carried none (H004).
    */
-  readonly upload?: { readonly data: Uint8Array; readonly signatureValid: boolean; readonly signatureClass: string };
+  readonly upload?: { readonly data: Uint8Array; readonly signatureValid: boolean; readonly dataDigestValid: boolean | null; readonly signatureClass: string };
   /** Header and body return codes sent. */
   readonly technicalCode?: string;
   readonly businessCode?: string;

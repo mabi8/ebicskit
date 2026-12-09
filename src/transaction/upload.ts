@@ -22,7 +22,7 @@
  * may hold the order, and it must not be blindly retried.
  */
 import { ClientError, VerificationError } from "../errors.js";
-import { MAX_SEGMENT_BYTES, TRANSACTION_KEY_BYTES, orderLabel, type RunUploadParams, type TransactionDeps } from "../internal/contracts.js";
+import { MAX_SEGMENT_BYTES, TRANSACTION_KEY_BYTES, orderLabel, orderSignatureDigest, type RunUploadParams, type TransactionDeps } from "../internal/contracts.js";
 import type { UploadResult } from "../types.js";
 import { Operation, toHex, type StepContext } from "./operation.js";
 
@@ -55,7 +55,8 @@ async function upload(op: Operation, params: RunUploadParams): Promise<UploadRes
   const keys = op.subscriberKeys();
   const bankKeys = op.bankKeys();
 
-  // The user signature (A006, class "transport"): signs the order data exactly as uploaded.
+  // The user signature (A006, class "transport"): signs the ES hash of the order data, which
+  // leaves out CR, LF and Ctrl-Z (EBICS 3.0 §14); the bytes uploaded are the order data unchanged.
   const userSignature = deps.kit.userSignature.build({
     orderData: data,
     signatureKey: keys.signature,
@@ -71,7 +72,8 @@ async function upload(op: Operation, params: RunUploadParams): Promise<UploadRes
   const encryptedOrderData = deps.crypto.encryptOrderData(transactionKey, deps.crypto.deflate(data));
   const encryptedTransactionKey = deps.crypto.encryptTransactionKey(bankKeys.encryption.publicKey, transactionKey);
   const segments = splitSegments(encryptedOrderData);
-  const dataDigest = deps.crypto.sha256(data);
+  // DataDigest is "the hash value of the order data that has been signed": the same ES hash.
+  const dataDigest = orderSignatureDigest(deps.crypto, data);
 
   // Initialisation.
   const initCtx: StepContext = { phase: "initialisation", order: op.order };
@@ -113,6 +115,7 @@ async function upload(op: Operation, params: RunUploadParams): Promise<UploadRes
     segments: segments.length,
     returnCode: last.business?.code ?? last.technical.code,
     reportText: (last.business ?? last.technical).text,
-    sha256: toHex(dataDigest),
+    // The file's own SHA-256 (raw bytes), for callers to identify it; not the ES hash above.
+    sha256: toHex(deps.crypto.sha256(data)),
   };
 }
