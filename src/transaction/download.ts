@@ -45,10 +45,10 @@ import {
   type RunDownloadParams,
 } from "../internal/contracts.js";
 import type { ContainerType, DownloadedFile, FileMember, ReceiptResult } from "../types.js";
-import { Operation, inContext, step, toHex, type StepContext } from "./operation.js";
+import { Operation, inContext, step, toHex, type OperationDeps, type StepContext } from "./operation.js";
 
 /** "No download data available": the end of the iteration, not an error. */
-const NO_DATA = "090005";
+export const NO_DATA = "090005";
 /** The receipt answers: postprocessing done (positive) / skipped (negative). */
 const RECEIPT_CODES: readonly string[] = ["011000", "011001"];
 /**
@@ -72,8 +72,8 @@ export function maxOrderDataChars(maxTotalBytes: number): number {
   return 4 * Math.ceil(encrypted / 3);
 }
 
-/** The receipt bookkeeping of one yielded file. */
-interface FileState {
+/** The receipt bookkeeping of one yielded file (also of one VEU download, `./veu.ts`). */
+export interface FileState {
   readonly transactionId: string;
   /** `true` once a receipt was started for it (by the caller or by the runner). */
   consumed: boolean;
@@ -133,7 +133,8 @@ async function fetchFile(op: Operation, params: RunDownloadParams): Promise<{ fi
   const { deps } = op;
   const initCtx: StepContext = { phase: "initialisation", order: op.order };
   op.checkAbort(initCtx);
-  const keys = op.subscriberKeys();
+  // X002 / E002 only: a keyring with an external signature key downloads too (F3).
+  const keys = op.transportKeys();
   const bankKeys = op.bankKeys();
   const request = deps.kit.request.downloadInit(op.requestContext(keys.authentication, bankKeys), {
     order: params.order,
@@ -150,7 +151,7 @@ async function fetchFile(op: Operation, params: RunDownloadParams): Promise<{ fi
     if (init.encryptionKeyDigest !== null && !isOwnKey(op, keys.encryption, init.encryptionKeyDigest)) {
       throw new VerificationError("bank_key_unknown", "the bank encrypted the order data for an encryption key this keyring does not hold", txCtx);
     }
-    const { texts, segments } = await transferSegments(op, init, transactionId, keys.authentication);
+    const { texts, segments } = await transferSegments(op, init, transactionId, keys.authentication, deps.unpackLimits.maxTotalBytes);
     const ctx: StepContext = { ...txCtx, phase: "transfer" };
     const encryptedKey = init.encryptedTransactionKey;
     if (encryptedKey === null) throw new VerificationError("malformed_response", "the first segment carries no transaction key", txCtx);
@@ -187,18 +188,22 @@ async function fetchFile(op: Operation, params: RunDownloadParams): Promise<{ fi
 }
 
 /** Whether `digest` names `key`: its certificate hash (EBICS 3.0) or its public-key hash. */
-function isOwnKey(op: Operation, key: SubscriberKeyRecord, digest: Uint8Array): boolean {
+export function isOwnKey(op: Operation<OperationDeps>, key: SubscriberKeyRecord, digest: Uint8Array): boolean {
   const { crypto } = op.deps;
   const candidates = [crypto.publicKeyHash(key.publicKey), ...(key.certificate ? [crypto.certificateHash(key.certificate)] : [])];
   return candidates.some((c) => Buffer.from(c).equals(Buffer.from(digest)));
 }
 
-/** Segment 1 is in the initialisation answer; fetches 2 … n. Returns the base64 texts in order. */
-async function transferSegments(
-  op: Operation,
+/**
+ * Segment 1 is in the initialisation answer; fetches 2 … n. Returns the base64 texts in order.
+ * `limit` is the most bytes the order data may inflate to (see {@link maxOrderDataChars}).
+ */
+export async function transferSegments(
+  op: Operation<OperationDeps>,
   init: TransactionResponse,
   transactionId: string,
   authenticationKey: SubscriberKeyRecord,
+  limit: number,
 ): Promise<{ texts: string[]; segments: number }> {
   const initCtx: StepContext = { phase: "initialisation", order: op.order, transactionId, segment: 1 };
   if (init.segmentNumber !== 1 || init.segmentBase64 === null) {
@@ -219,10 +224,9 @@ async function transferSegments(
     return flag;
   };
 
-  const limit = op.deps.unpackLimits.maxTotalBytes;
   const maxChars = maxOrderDataChars(limit);
   const tooLarge = (what: string, ctx: StepContext): VerificationError =>
-    new VerificationError("decompression_failed", `${what}: more than ${maxChars} characters of order data cannot stay within unpackLimits.maxTotalBytes (${limit})`, ctx);
+    new VerificationError("decompression_failed", `${what}: more than ${maxChars} characters of order data cannot stay within the limit of ${limit} bytes`, ctx);
 
   const first = init.segmentBase64.replace(XML_SPACE, "");
   // Every segment but the last is cut at the same length (the spec's segment size), so the count
@@ -277,10 +281,10 @@ function acknowledge(op: Operation, state: FileState, positive: boolean): Promis
 }
 
 /** Sends a receipt and records its result. */
-async function sendReceipt(op: Operation, state: FileState, positive: boolean, useSignal: boolean): Promise<ReceiptResult> {
+export async function sendReceipt(op: Operation<OperationDeps>, state: FileState, positive: boolean, useSignal: boolean): Promise<ReceiptResult> {
   const ctx: StepContext = { phase: "receipt", order: op.order, transactionId: state.transactionId };
   if (useSignal) op.checkAbort(ctx);
-  const keys = op.subscriberKeys();
+  const keys = op.transportKeys();
   const body = op.deps.kit.request.receipt(op.requestContext(keys.authentication, op.bankKeys()), state.transactionId, positive);
   const r = op.read(await op.post(body, ctx, useSignal), { phase: "receipt", transactionId: state.transactionId, acceptCodes: RECEIPT_CODES });
   const returnCode = r.technical.code === "000000" && r.business && r.business.code !== "000000" ? r.business.code : r.technical.code;
@@ -291,7 +295,7 @@ async function sendReceipt(op: Operation, state: FileState, positive: boolean, u
 }
 
 /** A negative receipt the runner sends on its own. Best effort: its failure is swallowed. */
-async function negativeReceipt(op: Operation, state: FileState): Promise<void> {
+export async function negativeReceipt(op: Operation<OperationDeps>, state: FileState): Promise<void> {
   state.consumed = true;
   try {
     await sendReceipt(op, state, false, false);

@@ -511,7 +511,7 @@ describe("VEU wiring: no signA006, no user-signature builder", () => {
 // ---------------------------------------------------------------------------------------------
 
 describe("VF: veuSign refuses a keyring without an external signature key", { timeout: T }, () => {
-  pending("VF", "veu_needs_external_signer, sent: false, nothing posted", async () => {
+  test("veu_needs_external_signer, sent: false, nothing posted", async () => {
     const keyring = await privateKeyring();
     const transport = countingTransport();
     const runner = createVeuTransactionRunner({

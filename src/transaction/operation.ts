@@ -22,6 +22,9 @@ import {
   type SubscriberKeySet,
   type TransactionDeps,
   type TransactionResponse,
+  type TransportKeySet,
+  type VeuCrypto,
+  type VeuProtocolKit,
 } from "../internal/contracts.js";
 import type { TransactionPhase } from "../types.js";
 
@@ -30,13 +33,21 @@ export type StepContext = ErrorContext & { readonly phase: TransactionPhase };
 
 const CONTENT_TYPE = "text/xml; charset=UTF-8";
 
+/**
+ * What an operation needs from its dependencies: {@link TransactionDeps} with the A006 signing
+ * members optional — the VEU runner's deps (`VeuTransactionDeps`, no `signA006`, no
+ * `userSignature`) are one, the core runner's are another. Only uploads (`./upload.ts`, which
+ * types its operation with the full {@link TransactionDeps}) reach a signing member.
+ */
+export type OperationDeps = Omit<TransactionDeps, "crypto" | "kit"> & { readonly crypto: VeuCrypto; readonly kit: VeuProtocolKit };
+
 /** One operation: tracks whether anything may have been sent and wraps the deps' collaborators. */
-export class Operation {
+export class Operation<D extends OperationDeps = TransactionDeps> {
   /** Whether any request of this operation may have reached the bank. Only ever goes to `true`. */
   private sentAny = false;
 
   constructor(
-    readonly deps: TransactionDeps,
+    readonly deps: D,
     /** The order label for events and errors. */
     readonly order: string,
     readonly signal?: AbortSignal,
@@ -75,9 +86,26 @@ export class Operation {
     if (this.signal?.aborted) throw this.abortError(ctx);
   }
 
-  /** The subscriber's keys, or `keys_missing` (sent as far as this operation got). */
+  /**
+   * The subscriber's keys including the private A006 key, or `keys_missing` (sent as far as this
+   * operation got). **Uploads only**: `null` for a keyring whose signature key is external, which
+   * is the backstop behind `external_signature_key` (veu-plan § 1.2). Every other path uses
+   * {@link Operation.transportKeys}.
+   */
   subscriberKeys(): SubscriberKeySet {
     const keys = this.deps.keyring.subscriberKeys();
+    if (!keys) throw new ClientError("keys_missing", "the keyring holds no subscriber keys; generate or import them first", { sent: this.sentAny, order: this.order });
+    return keys;
+  }
+
+  /**
+   * The subscriber's X002 and E002 keys, whatever its signature key (own or external), or
+   * `keys_missing` (sent as far as this operation got). A keyring that does not offer
+   * `transportKeys` is treated as holding none: there is no fallback to the accessor that returns
+   * the private A006 key.
+   */
+  transportKeys(): TransportKeySet {
+    const keys = this.deps.keyring.transportKeys?.() ?? null;
     if (!keys) throw new ClientError("keys_missing", "the keyring holds no subscriber keys; generate or import them first", { sent: this.sentAny, order: this.order });
     return keys;
   }
