@@ -20,6 +20,7 @@ import {
   type XmlParseOptions,
 } from "../internal/contracts.js";
 import { NAME_STICKY, NOT_CHAR, isXmlChar, splitQName } from "./chars.js";
+import { ScopedMap } from "./scoped-map.js";
 
 const DEFAULT_MAX_BYTES = 128 * 1024 * 1024;
 const DEFAULT_MAX_DEPTH = 64;
@@ -74,7 +75,7 @@ class Parser {
   private readonly s: string;
   private pos = 0;
   /** In-scope namespaces at the current position: prefix ("" = default) → URI ("" = none). */
-  private readonly scope = new Map<string, string>([["xml", NS.XML]]);
+  private readonly scope = new ScopedMap<string>([["xml", NS.XML]]);
 
   constructor(raw: string, private readonly maxDepth: number) {
     const bad = NOT_CHAR.exec(raw);

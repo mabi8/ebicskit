@@ -36,9 +36,10 @@ import {
   escapeText,
   isNcName,
 } from "./chars.js";
+import { ScopedMap } from "./scoped-map.js";
 
 /** prefix ("" = default) → URI ("" = none). */
-type Scope = ReadonlyMap<string, string>;
+type Scope = Pick<ScopedMap<string>, "get">;
 
 /**
  * Cap on the characters all subtree apexes together render from their ancestors (namespace
@@ -80,7 +81,7 @@ function piText(target: string, data: string): string {
 type Undo = [key: string, previous: string | undefined][];
 type AttrUndo = [key: string, previous: XmlAttribute | undefined][];
 
-function unwind<V>(m: Map<string, V>, undo: [string, V | undefined][]): void {
+function unwind<V>(m: ScopedMap<V>, undo: [string, V | undefined][]): void {
   for (let i = undo.length - 1; i >= 0; i--) {
     const u = undo[i];
     if (!u) continue;
@@ -92,9 +93,9 @@ function unwind<V>(m: Map<string, V>, undo: [string, V | undefined][]): void {
 class Canonicalizer {
   readonly out: string[] = [];
   /** The tree's namespace scope at the current element (prefix "" = default). */
-  private readonly scope = new Map<string, string>();
+  private readonly scope = new ScopedMap<string>();
   /** Ancestors' `xml:*` attributes by local name, nearest wins; maintained only while selecting. */
-  private readonly xmlAttrs = new Map<string, XmlAttribute>();
+  private readonly xmlAttrs = new ScopedMap<XmlAttribute>();
   private inherited = 0;
 
   /** Applies an element's declarations to {@link scope}; returns how to undo them. */
@@ -249,7 +250,7 @@ export function serializeToString(node: XmlDocument | XmlElement, declaration: b
     if (v.includes("--") || v.endsWith("-")) throw new Error("xml: comment text contains -- or ends with -");
     return `<!--${v}-->`;
   };
-  const scope = new Map<string, string>();
+  const scope = new ScopedMap<string>();
   const element = (el: XmlElement): void => {
     const undo: Undo = [];
     for (const d of el.namespaces) {
