@@ -37,7 +37,7 @@ Volksbanken Raiffeisenbanken, H005, `de` profile, library 0.1.0, four customer I
   `requestEDS`; without one it answers 091005 (order identifier inadmissible), because "no flag" means release by
   a paper accompanying note.
 - **A bug the mock bank did not catch.** An order file with a trailing newline failed the bank's ES check
-  (DS0B). The ES hash and `DataDigest` must leave out CR, LF and Ctrl-Z (EBICS 3.0 § 14); the fix is PR #2.
+  (DS0B). The ES hash and `DataDigest` must leave out CR, LF and Ctrl-Z (EBICS 3.0 § 14); fixed in af4f696 (PR #2), after 0.1.0.
 - **Not covered:** release of an order, booking, segmentation of a large file, recovery after a broken transaction,
   the experimental VEU subpath (`ebicskit/veu`), H004, and any other bank.
 
