@@ -1,0 +1,59 @@
+name: Task (for a contributor or a coding agent)
+description: A unit of work small enough for one pull request, with acceptance criteria an agent can check.
+labels: [task]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tasks are how work enters ebicskit, whether a human or a coding agent picks it up. A maintainer
+        reviews each one and labels it `agent-ready` once the criteria are testable. Read AGENTS.md first.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What changes for a user of the library, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Each one checkable by a test, or by reading the diff. "npm run check is green" is implied.
+      placeholder: |
+        - [ ] a mock-bank scenario where ... and the client ...
+        - [ ] docs/... explains ...
+    validations:
+      required: true
+  - type: textarea
+    id: paths
+    attributes:
+      label: Paths this may touch
+      description: Directories or files. A PR that strays outside them is asked to split.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources (if any)
+      description: Public specification, document title, version and page. Must be in PROVENANCE.md or added to it.
+  - type: dropdown
+    id: risk
+    attributes:
+      label: Risk area
+      options:
+        - docs / examples
+        - profiles (data)
+        - mock bank / tests
+        - client API
+        - crypto / keys / protocol / transaction (maintainer-led, stricter review)
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Rules
+      options:
+        - label: Nothing here comes from an EBICS implementation not listed in PROVENANCE.md
+          required: true
+        - label: No real bank IDs, keys, IBANs or responses
+          required: true

@@ -33,6 +33,9 @@
   },
   {
     "title": "More",
-    "items": [{ "title": "FAQ", "path": "faq.md" }]
+    "items": [
+      { "title": "FAQ", "path": "faq.md" },
+      { "title": "EBICS libraries compared", "path": "alternatives.md" }
+    ]
   }
 ]

@@ -1,0 +1,9 @@
+# Every pull request is reviewed by a maintainer: contributors and agents propose, maintainers own QA.
+*                @mabi8
+# Crypto, keys, protocol and transaction code: maintainer-led, stricter review (see AGENTS.md).
+/src/crypto/     @mabi8
+/src/keys/       @mabi8
+/src/protocol/   @mabi8
+/src/transaction/ @mabi8
+/scripts/        @mabi8
+/.github/        @mabi8

@@ -2,6 +2,16 @@
 
 Thank you. This is a small, security-sensitive library; the rules below keep it reviewable.
 
+## People and agents
+
+Contributions written with coding agents are welcome on the same terms as any other. [AGENTS.md](AGENTS.md)
+is the brief to hand your agent. Two things differ: say in the pull request which agent wrote it, and the
+`Signed-off-by` line names you, the person who ran the agent and checked its output. The maintainers run
+the QA gate (CI and review) on every pull request, whoever wrote it.
+
+Work starts from an issue. Issues labelled `agent-ready` carry acceptance criteria and the paths they may
+touch; for anything else, open a **Task** issue first. [ROADMAP.md](ROADMAP.md) has the larger directions.
+
 ## The clean-room rule (read this first)
 
 ebicskit is a **clean-room** implementation. Every source its code, tests, fixtures and documentation

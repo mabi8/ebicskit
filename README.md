@@ -1,6 +1,11 @@
-# ebicskit
+# ebicskit: EBICS client for Node.js and TypeScript
 
-An EBICS client for Node.js, written in TypeScript. It sets up a subscriber's keys (INI, HIA, HPB), downloads
+[![CI](https://github.com/mabi8/ebicskit/actions/workflows/ci.yml/badge.svg)](https://github.com/mabi8/ebicskit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node 22+](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](package.json)
+[![Agents welcome](https://img.shields.io/badge/agents-welcome-8A2BE2.svg)](AGENTS.md)
+
+An open-source EBICS client for Node.js, written in TypeScript. It sets up a subscriber's keys (INI, HIA, HPB), downloads
 statements and other files, and uploads payment files, for EBICS 3.0 (H005) and EBICS 2.5 (H004). It uses
 `node:crypto` and a small set of runtime dependencies, and every authenticated response from the bank has its
 signature checked: **the bank's signature is always verified**, and there is no option to turn that off. Four
@@ -33,6 +38,9 @@ the organisation that publishes the EBICS specification.
   the bank holds the order until the people allowed to release it have done so in its own channel.
 - Every error says whether the request left your process (`sent`), which is the line between "safe to retry"
   and "look first".
+- Runs on current Node (22 and later) with no `--security-revert` flag. Recent Node versions refuse
+  RSA PKCS#1 v1.5 decryption (CVE-2023-46809), which EBICS needs for E002. ebicskit removes that padding
+  itself, strictly and in constant time, so you do not have to turn the protection back off.
 - The keyring is a value, not a path. The library never writes to disk; it hands you sealed bytes.
 - No ISO 20022: it does not build pain.001 or read camt. It moves the bytes and unzips containers.
 - No VEU (distributed signatures): nothing lists, signs or cancels orders waiting for a signature.
@@ -85,6 +93,19 @@ profile. **If you hold an EBICS contract, ten minutes of `doctor` puts your bank
 read-only calls and prints a report with no payload and no identifiers in the clear. See
 [Reporting a bank](docs/doctor.md).
 
+## Built with agents, reviewed by maintainers
+
+ebicskit is an agent-first project. Most of its code was written by coding agents working test-first against a
+written plan, each in the paths it owns, and checked against an independent mock bank and a second
+implementation. **Contributions from people and from their agents are welcome**: bank profiles from public
+documents, mock-bank scenarios, docs, examples, and the companion packages on the [roadmap](ROADMAP.md) (an MCP
+server, a CLI, ISO 20022 helpers). Start with [AGENTS.md](AGENTS.md) and the issues labelled `agent-ready`.
+
+The maintainers own QA. Every pull request goes through CI (types, lint, tests, the clean-room scan) and a
+maintainer's review, and a human signs off every commit. Nobody merges their own work.
+
+Looking for a library in another language? See [EBICS libraries compared](docs/alternatives.md).
+
 ## Provenance and contributing
 
 ebicskit is a clean-room implementation. [PROVENANCE.md](PROVENANCE.md) lists every source it may be derived
@@ -92,7 +113,7 @@ from; [CONTRIBUTING.md](CONTRIBUTING.md) states the rule contributors sign up to
 [SECURITY.md](SECURITY.md) says, privately.
 
 ebicskit builds on the work of [ebics-client-php](https://github.com/ebics-api/ebics-client-php) (MIT), which
-its tests compare against, and of [`@kage0x3b/ebics-client`](https://github.com/kage0x3b/ebics-client) (MIT),
+its tests compare against, and of [`@kage0x3b/ebics-client`](https://github.com/Kage0x3B/node-ebics-client) (MIT),
 whose transaction tests were a checklist. Thank you.
 
 ## Dependencies

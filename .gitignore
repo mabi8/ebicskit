@@ -5,3 +5,5 @@ coverage/
 *.pem
 *.key
 keyring*
+.deploy.log
+.claude/

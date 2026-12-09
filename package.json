@@ -2,13 +2,35 @@
   "name": "ebicskit",
   "version": "0.1.0",
   "private": true,
-  "description": "EBICS client for Node.js in TypeScript: key setup (INI/HIA/HPB), statement and document downloads, payment uploads. Built on node:crypto, bank signature always verified.",
+  "description": "EBICS client for Node.js and TypeScript: EBICS 3.0 (H005) and 2.5 (H004) key setup (INI/HIA/HPB), camt.053/052/054 statement downloads, payment uploads. MIT, node:crypto, bank signature always verified.",
   "keywords": [
     "ebics",
-    "banking",
+    "ebics-client",
+    "ebics-3.0",
     "h005",
-    "h004"
+    "h004",
+    "banking",
+    "bank-api",
+    "sepa",
+    "camt",
+    "camt053",
+    "pain001",
+    "iso20022",
+    "btd",
+    "btu",
+    "zahlungsverkehr",
+    "typescript",
+    "nodejs",
+    "agents"
   ],
+  "homepage": "https://github.com/mabi8/ebicskit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mabi8/ebicskit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mabi8/ebicskit/issues"
+  },
   "author": "B8N Pty Ltd",
   "license": "MIT",
   "type": "module",
