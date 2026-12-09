@@ -34,8 +34,11 @@ the organisation that publishes the EBICS specification.
 
 - Key setup with the letter the bank wants (PDF, German, English, French), bank key activation by typed hash.
 - Downloads: any order a profile names, or any order you spell out. You store the file, then send the receipt.
-- Uploads: your bytes, signed as transport (class T). **This library cannot release a payment on its own**:
-  the bank holds the order until the people allowed to release it have done so in its own channel.
+- Uploads: your bytes, with the subscriber's A006 signature, declared as authorised outside EBICS by default.
+  **Whether an upload can release a payment is the bank's class for the subscriber, not the library's**: for a
+  class-T subscriber the bank holds the order until the people allowed to release it have done so in its own
+  channel; a subscriber with E / A / B rights may release with `signatureFlag` set. Check HTD's level first
+  ([uploads](docs/uploads.md)).
 - Every error says whether the request left your process (`sent`), which is the line between "safe to retry"
   and "look first".
 - Runs on current Node (22 and later) with no `--security-revert` flag. Recent Node versions refuse
@@ -43,7 +46,10 @@ the organisation that publishes the EBICS specification.
   itself, strictly and in constant time, so you do not have to turn the protection back off.
 - The keyring is a value, not a path. The library never writes to disk; it hands you sealed bytes.
 - No ISO 20022: it does not build pain.001 or read camt. It moves the bytes and unzips containers.
-- No VEU (distributed signatures): nothing lists, signs or cancels orders waiting for a signature.
+- VEU (distributed signatures) is **experimental and not run against a bank**: the subpath
+  [`ebicskit/veu`](docs/veu.md) lists the orders that wait for a signature and forwards a signature made
+  somewhere else. **The library never signs a release**: it works only with a keyring whose signature key is
+  external, and such a keyring cannot sign anything. It does not cancel orders.
 
 ## Quick start
 

@@ -7,7 +7,7 @@ import { rAlias, rInclude } from "./tools/vitest-r.js";
  * `npx vitest run --config docs/vitest.config.ts`. `npm test` runs the same files once the root
  * config spreads `rInclude` / `rAlias` (see `tools/vitest-r.ts`; `ci.test.ts` checks that it does).
  *
- * `ebicskit` and `@ebicskit/mock-bank` are aliased to the sources, so the examples and the docs
+ * `ebicskit`, `ebicskit/veu` and `@ebicskit/mock-bank` are aliased to the sources, so the examples and the docs
  * import the library exactly as a user would, and the same code type-checks (see
  * `examples/tsconfig.json`, which has the same two paths).
  */

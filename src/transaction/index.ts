@@ -49,12 +49,15 @@ function sendKeyManagement(deps: TransactionDeps, order: "INI" | "HIA", orderDat
   });
 }
 
-/** HPB: signed with X002, answered with order data encrypted for the subscriber's E002 key. */
+/**
+ * HPB: signed with X002, answered with order data encrypted for the subscriber's E002 key. Needs
+ * the transport keys only, so a keyring with an external signature key can fetch the bank keys (F3).
+ */
 function fetchHpb(deps: TransactionDeps): Promise<Uint8Array> {
   const op = new Operation(deps, "HPB");
   const ctx: StepContext = { phase: "key-management", order: "HPB" };
   return op.guard(async () => {
-    const keys = op.subscriberKeys();
+    const keys = op.transportKeys();
     const request = deps.kit.request.hpb(op.requestContext(keys.authentication));
     const r = deps.kit.response.readKeyManagement(await op.post(request, ctx), "HPB");
     op.emitResponse("key-management", r.technical.code, r.business?.code);

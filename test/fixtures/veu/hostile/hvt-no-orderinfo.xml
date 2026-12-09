@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HVTResponseOrderData xmlns="urn:org:ebics:H005">
+  <NumOrderInfos>12</NumOrderInfos>
+
+</HVTResponseOrderData>

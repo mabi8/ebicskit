@@ -72,7 +72,7 @@ trust anchor. HEV asks which protocol versions the host supports and needs no ke
 | An order is named by | a BTF: service, scope, option, message name (and version, variant, container) | an order type (`C53`, `CTV`, ...) and an attribute |
 | Keys | X.509 certificates (self-signed or CA) | RSA key values, or certificates |
 | Letter hashes | of the certificate, in the form the profile says | of the public key |
-| Orders the library will not send | those that sign, release, cancel, list waiting orders, change or lock keys | the same |
+| Orders the library will not send | those that change or lock keys, cancel an order, or release one with a signature the library made itself (H005 VEU forwards one made elsewhere: [VEU](veu.md)) | the same, and no VEU at all |
 
 A [profile](profiles.md) holds both spellings of each role; the client picks the one for its protocol, and refuses
 a BTF with H004 or an order type with H005.

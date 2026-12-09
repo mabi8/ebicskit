@@ -1,0 +1,106 @@
+{
+  "format": "ebicskit-vectors/1",
+  "command": "build-request",
+  "suite": "veu-ini",
+  "description": "H005 INI as ebics-client-php builds it for an external A006 key's certificate (made outside the library). The order data must equal, byte for byte after inflating, the library's INI from a keyring holding only that public key and certificate",
+  "generator": {
+    "tool": "test/oracle",
+    "reference": {
+      "name": "ebics-client-php",
+      "url": "https://github.com/ebics-api/ebics-client-php",
+      "commit": "6f6d430c4adb2d93fd485abe36f20767bc8444bd"
+    },
+    "image": "php:8.5-cli@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618",
+    "patch": {
+      "file": "test/oracle/docker/ebics-client-php.patch",
+      "sha256": "38893885d756fb7fba56ce4435397edaab3f01b2372e397350bdeb8b4a0617a6"
+    },
+    "regenerate": "EBICS_ORACLE_UPDATE=1 npm run test:ebics-oracle"
+  },
+  "cases": [
+    {
+      "name": "h005-veu-ini-2048",
+      "description": "INI with the 2048-bit A006 key and its EXTERNAL certificate (test/vectors/veu/external-certificates.json)",
+      "compare": "structural",
+      "input": {
+        "protocol": "H005",
+        "order": "INI",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "ee86f5dd47c49aa91b6f61d99702bd8c",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-2048-a",
+            "certificate": "-----BEGIN CERTIFICATE-----\nMIIDCjCCAfKgAwIBAgIIdwY/gYm7iGswDQYJKoZIhvcNAQELBQAwOzEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRwwGgYDVQQDDBNyc2EtMjA0OC1hIGV4dGVy\nbmFsMB4XDTI2MDEwMTAwMDAwMFoXDTMxMDEwMTAwMDAwMFowOzEbMBkGA1UECgwS\nZWJpY3NraXQgdGVzdCBrZXlzMRwwGgYDVQQDDBNyc2EtMjA0OC1hIGV4dGVybmFs\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs2Fe371RIvkZrnj3k7xF\nHwYMzKu8rNHxMOnUy/OHc5Lm/XI/Q4QxrKRGTHydPDSKocWAa/PdXNQEx0/ruUDG\nXFOVJ5M9Xz8lhrLU8yB2XnhK7wYIth5W95eg4tVjFiNB6FG14cKN2OC7M+4Wb3CV\ndN4sotvvNDyCneBQQnbz2ibd0iKkXEJ5dESrXskcbVcBG02bm6Ef4oxhkXBzLdXw\nuaC6uYArlj0ZQOyxDWmus2nfb7ubiUANbFt3SAIrd+yrM0FJ++BT6Zqd6IffxMHb\nvRej/pKGVZl83NA5A9CzLL8wPj9xcMFC3/gqkRMr9qRmUf8YinsELhB572NQri5O\nRwIDAQABoxIwEDAOBgNVHQ8BAf8EBAMCBkAwDQYJKoZIhvcNAQELBQADggEBAHzP\nxrf8YhkKgkoRGg40cLYkitLbKhwnhMFDZXWdzlEqYZprDFFPwq6aLDSEFC0rhQXr\no3YyA56ybIwGoAS1ERpz1EEDdmKoh3ghrrhOCz3fVZ9m2frea0SSTvahouZEH8kj\nakoQpEXfDZBlVPaQCV9UoHFqe11clSRTn4YvrO6dtqs3mwr9dyT8rkhoNQqaMrwC\ndRbdo/Xsgo5UBkxTXtZFi3LkPtBmWSZtLbWd+U21B6qgL62VXVex9eDV/shEWtiJ\nGXCK5QgS3mbgjVMSnfiJp+Ot5OWt9eG8cLHhKDDfwgHG9vwZWoRSBxXPSX/ZC5Io\n04kV28YN6f9dIKeVFFU=\n-----END CERTIFICATE-----\n"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsUnsecuredRequest xmlns=\"urn:org:ebics:H005\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H005\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H005 http://www.ebics.org/H005/ebics_H005.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><AdminOrderType>INI</AdminOrderType></OrderDetails><SecurityMedium>0000</SecurityMedium></static><mutable/></header><body><DataTransfer><OrderData>eJytlNuSokgQhu/nKTrcy44eToIwYTtRxUlEQEARuOMMIqAFWujTjzO92zvTvZd7UVFVf/6ZWRlR8c2/j83x6Zqhvura1wn1lZw8ZW3SpVVbvE4uQ/7CT74vvszdqmij4YKyzSXWs5uF0gxJ0RA9PdLb/nVSDsPpG0FgjL9mcZX0XztUEC5J0pM3x7f0TxNmfjlokiQJUiAenrSvir8mi4+dtDbvFvO0/+azpPCz4/tF6/tLhtwMVdHxg2hGTbZAffRCk1P+JXrKxiFDbXScE59t/2S+FTIvTZyhBc/OOI6iGY4VuNmM5ylGeM/9w/ih4ofXiBkaqrxKoiFbGJomiQdRBLleAKxBUGhaigOiCJpZpfZYsoOV3oVaeU1MYMtraANs3eXYgLUKqJ0sFtgN96tTwJgo8u0iVb17KkIU+se74WCsFoHk2bYkQfOW0PJgHABpiVSpqd704b3FjdIbcOpLW402JBkbW4AN6bGU7qEZ4wft/++taVA7ABMW9bmsK1XAJHzMqQBgicDmwc+4WOiPswx6WsmYGeVo1zpE7YGpZ6OyxIFx1y88MpejYbW7G2EtE3bdEL5G2FN7RLqjbpe3dCO5epfsQURsUt+05ZEk0GUnqb5ieSvWEPw7fyzResffIO23pT7DgTaU7F5gs2I6eAelMiGnqNQ00U3aEmfG83QfM6KXmtO+G65XU7qJbQZtu43vdBWnZKXXvrxiU9lFfl8nsZdAlaTjhpPzaTeWtQ/v69THl0jkLgFAxwMZ2tZtlPbNpafbPJ5d4moHzFgZGBdoKH2+IYNUVs/PcMuF55TT8nw0lvHVyQ7ESVe98MgzJmCBIN7Xax5vDsKYGIrIEMW5dgwknJ1ml/NB1fbyuoTsjDZtVLGWgzUJ2AB2o4ZlCViwML2lzUOQ8zIEhghr8F9/UCqKR3h534zoUbSs9aLuHLWYksk6qKthHeslbktDkUJ/n96P8jkIT0hSlA0+c9FacmVFJFFp+6hjghtguVusYbUDLiU7pzsly1La6F3JFCVCpSXemdwLhYbOURaRrru9RmV3CeUlXx+iurNPsp9LITx6m8gWPWHXLZVzRlHJ0XW27TS4IotLh3PPNBgJ6W3Lo7rsTPscGQiLqROnHeH3RcfuYD1u/SFUKmZdbwbY7N3wMck+fd7RFOTOxZqjPd/LRiGTPKIv5f1QrVRf1Fm7cJkmLg6e4bZ5tTo9WwNr7QchU/lkvSx1ScpxsVSFKw73nePC0d+4PhGKrNaR09qj+cDkciHV9MxTlN3rOz1+B8W7+Ea7dx56b5BeAJLk5sQn+Tfpd3JuIjS0GdKkxQY4W1N2qDnxrzbf9b/2nSs7DxQ/Yn8Ln6q9E3/x5QcxaxG6</OrderData></DataTransfer></body></ebicsUnsecuredRequest>\n"
+      }
+    },
+    {
+      "name": "h005-veu-ini-3072",
+      "description": "INI with the 3072-bit A006 key and its EXTERNAL certificate (test/vectors/veu/external-certificates.json)",
+      "compare": "structural",
+      "input": {
+        "protocol": "H005",
+        "order": "INI",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "5994d9480bc4dc4b78902ccc70417db7",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-3072-a",
+            "certificate": "-----BEGIN CERTIFICATE-----\nMIIECjCCAnKgAwIBAgIIXkRUbWkCq+EwDQYJKoZIhvcNAQELBQAwOzEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRwwGgYDVQQDDBNyc2EtMzA3Mi1hIGV4dGVy\nbmFsMB4XDTI2MDEwMTAwMDAwMFoXDTMxMDEwMTAwMDAwMFowOzEbMBkGA1UECgwS\nZWJpY3NraXQgdGVzdCBrZXlzMRwwGgYDVQQDDBNyc2EtMzA3Mi1hIGV4dGVybmFs\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtNDWin25+aVWo4aZKuk8\nLFzIMUIIxuJpdtkckSISa6rYO3cImZfNJFF240C5CcMdSP5E02N/hPNzaYdOSgQB\n9gj28ljEczcmeVufbjpAhdDSEXp30DcvVtOi+tenT/JpQhY8n01/6tnZ78FKX+8f\nnzXIXaIy1CW5PwKz6SaJqdfrfJLs+x4Aw7Pg5gqF2IRknHsbEusskEAQ0r5luRvD\nE+RrNMceeFpkErW5kq3ly5+wWA9jPeYb9D9PF2ZNYe4oKdQc+/Tr3+hc63eJc90U\n+vFvkAlLoeCMDYDZeh704VvCMAlsNkRgGrGD7Bx4hM8kF+CQRYCspcnYU83oM7fn\nVO29HKjSN8qwHxVhzS3zTXjocB7kND+JNulsED8ufQpi4ywC+YlAZwphYBJznkdf\nrfdcxt/w0vGzoX0Y0Q+AaV5iVQ4jqe1OPN043noLYmOD+k8afXVEvpMWRc2VIv56\nAfneLLaCPYUonk0wmfKB8SzrxNkl7Dm2zAYOeEGPd9zbAgMBAAGjEjAQMA4GA1Ud\nDwEB/wQEAwIGQDANBgkqhkiG9w0BAQsFAAOCAYEAG3Q+PDBvyZ3zRv3mJOAHzZc1\nn/Zt9ani5uoOSB8HETz+JgwNipWKa4YWpwFm7fslJ+8PbKEvXiyujEXtkPlFuqGK\nzKNbNBznqmLHiPPtGdTFWICYJYrOEE52y52NPvR+dQPAckhibFLIDflriUvPdUbV\nTBNB153IWjWAaB5xpQNMZqII4i0H9btH1u6kBW4h+4vVjce3R0/rd2OV3XxtgV0/\nsvascyDbixvpGD77kz4jd3V6F4hnVVfK4gLKm1F3Ys+RnruiXDsV56ugbVlcq4zt\nBIgef17AGy3c0kKOLoabgPzmYDBL4S21dOTDD7uAdIr3nz7Z+IAvS6MYoEFS9uHx\nZgmEPKsUY1nH0YTuSOaPphkJQP76nd8V0Rum/LcBsgqQEJQU4u2ek1ZIsxFcxHQv\nHMTgm+L5KkHSnZMwCoEvZmedrMPRfpRgdddPqJhiJS7+Yx5MiEJDhWP5OS/ZKb5a\nbWBXqkSngKnDcaXNTbkfjIJ7zhlSlxsTmxPt2Wi8\n-----END CERTIFICATE-----\n"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsUnsecuredRequest xmlns=\"urn:org:ebics:H005\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H005\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H005 http://www.ebics.org/H005/ebics_H005.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><AdminOrderType>INI</AdminOrderType></OrderDetails><SecurityMedium>0000</SecurityMedium></static><mutable/></header><body><DataTransfer><OrderData>eJytVceS2zgQvfsrXLNHls0sUq6xtsAkkRSzxHRjJsUoZvHrVw47a4+ve0ABeHjdjS40+r3+vdbVxznph6Jtvr6gn5GXj0kTtXHRZF9fpjH9RL/8ffjwahVZE4xTn+hTKCcPrY+TngvG4OPTvBm+vuTj2H2B4WVZPidhEQ2f2z6DLQTBXn4wvsS/kxb8OwNDEARG9vCTEw9F9tfL4X0ksUnbw2s8fHFJZP8t4ttGHIYp6a2kL4LqHagGdXLoh+ATjlDYp+Bjso5J3wTVK/wn7V/LH47UqQ6T/rCj9tiO2O13O5pCSQSl9vib7W/Edx7f3YZN+rFIiygYk4Miijx7Y1nQyBlYRAZkouiW5jV0SvYO8QtneJLc+mI+Ryow+DNjgEXb+FBhyiNArzybLZbvSJ2Hq33gGll8tLeYZXrfrTbFXJZj5nG2YXAcoz4ijB+VDeBKgebi0Sae3EdYC4PCEC53ETGF4xflAhaFew6hfWLK+g77/2OLItPegMpk5T0vi+N+QZhnngIAGgs8Gnw7LzL5uebBqHJO0WAkFNhOSwS+PJX0WdhE5SqK6yR18VhGpSVawa73NDwSaz9VJUHACIQl2UiJLZ3kEUyFc13dAi/WrMxg9tkNo6sbH21RndhTGt46kMecxbsdjnDRbI9aAY1Jc4Glzsg9ukFQeDc2PkULsgvRabO5ohuID5R1SH2Rt50VSPc47VPpPEArARZKz8jsLmCiWTanIeSnYSh5YCA9WU3mzPGQ2atKlCRCV/K9Q5Z3vHqQ0OKA/U1PvHDP7XUB81UvIVo5NiIIvvQ4lEc7PJGiPXKFZmEuQXVuE1bhPM5Pcgoh7JlVQDWopZkd+yNHMSuRK3QpQKxheuzQRY13pfFWodLG1rD9Sb5ZKn1fTqudbxa+XdxbGzFUqXKQpE7VwHP0lBpdQTwWFvIq4C9d7jHS1pTfEo2jdYQXZD5urYt4iAGBwCYL2yBu9wTVdBUh8KY9e7XGQSUdpK7Nz53imBFmizO5A2mTnM8Bq3vXtimRpU5lhra2flXLiuJqbAOelvBHPd5vIcgUBoDjjb8BQwHEtxqMuYVn4MXgn3/naHDv62j4WUc8OOIGpHPM/PDxzZzxWtLAafMjtIH9cR80BTm1msXQJ/6yQVK2qEXnyAHhOd0i1FQ6VBJE66HMz27xmG68O5Z6JUz3o7zJaqgyW3Ovz6dC18djfBEckfUkr9d4nsQeJKbqswnFhg6iMi9C4SxyadUX11mPr6F9YVQGJXHRuTkgYMi1M1TFv4siUSCnfTie0GlXMg6RQ8Rs36IENxG4jzHNxt11zGwEHuZgiB5cWKxz93xpqtyIW4zbO4HIG9tOZSI7yzUq4N4AmU0/FS432ORuykK7iu7ENjJilqQoBY4PPEJKWTu3QZjpW+1xzJmwMDTWLhxHTSAWe7zZKB8SwWztFK/lBWs/nVY/q3ldHq4e2pwQ7zJZWqB3eSkZOrVrYtpGzKmGzxEzZHeDl4wrMWFJifrisArRejLmk3LJauhMyuXJanxlYVt+9usk7hXdTDszi+NYv0t5IVkU5K2kUvASlzs6qVmwL4dkEDqMey+tJpMbLgpc9RKW6U2UqC2vrGodLvWqj5hT0G8d+dfm+wb+UJA3jbF/CN8BIMjuFf4D/gX6VY30oB+bpBe5gw7Mi8qb6Cv8H/Z6Hb7PV4s3n/L2PPsJ/OHtTUUPH/4B06yC4g==</OrderData></DataTransfer></body></ebicsUnsecuredRequest>\n"
+      }
+    },
+    {
+      "name": "h005-veu-ini-4096",
+      "description": "INI with the 4096-bit A006 key and its EXTERNAL certificate (test/vectors/veu/external-certificates.json)",
+      "compare": "structural",
+      "input": {
+        "protocol": "H005",
+        "order": "INI",
+        "host": {
+          "hostId": "HOSTID01",
+          "url": "https://bank.invalid/ebics"
+        },
+        "subscriber": {
+          "partnerId": "PARTNER1",
+          "userId": "USER0001"
+        },
+        "nonce": "436561316ce6455496d5159d38cc177c",
+        "timestamp": "2026-03-04T05:06:07.089Z",
+        "keys": {
+          "signature": {
+            "privateKey": "rsa-4096-a",
+            "certificate": "-----BEGIN CERTIFICATE-----\nMIIFCjCCAvKgAwIBAgIIcfQ1GdWhqgQwDQYJKoZIhvcNAQELBQAwOzEbMBkGA1UE\nCgwSZWJpY3NraXQgdGVzdCBrZXlzMRwwGgYDVQQDDBNyc2EtNDA5Ni1hIGV4dGVy\nbmFsMB4XDTI2MDEwMTAwMDAwMFoXDTMxMDEwMTAwMDAwMFowOzEbMBkGA1UECgwS\nZWJpY3NraXQgdGVzdCBrZXlzMRwwGgYDVQQDDBNyc2EtNDA5Ni1hIGV4dGVybmFs\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAt7jGdHZXX5dghnBblmI5\n5arM67LXemjktwarM5lXOEep+1U5eKiM2GEZbeERXdC455JlYsH0+a0OHnIxJQEE\nvYOGcM3LW/i0qHzFs8T/tsbZ4FPV1npJWvMhdpmAlQ44YhG1VI4QW+KZIuuyUnVx\nUTVk+eIZ85IHOcbifF/g/fKA7gpb5cP4sF+wIq+YEhAPlrSN5PEMogUAGUmjqM2V\neMfy/N/tg3oFN+o/WCDoMYylP4TT6il1MqRadamqZybts6XNhTLABh+ZXdJNGk/g\nOVbqh6kzyjpG+13TCJdzjA1M0ADWqRBdezU3MdEBEHMA79jAFKmrw+dTi6XkBCjf\nxaApPMTvstpYwd1nH94V6h8AIpw3/+ZokX77XQYaGUY/m9hGWOd/jo073cGG4eV3\nlo9O1s7hNSmjeedwrUlHRRsf1znbFrfQCXr2z6h5lclBylGWb8Bgmc95Xd8lWD3V\nEe8mTSbBQl8pyoDcmPv1wc8uf2xDv2lm0dkvNh+H4IXM4KbJlzRr3uYFLHaJV1v+\naKl3SJdQvkISMmqBBtXEaxo4sYqpWemSoRO+8jRSWy5AGCPF+a66fORt6W5lqwKp\nInHRIqJ3en/ec3/qf3hQcLIk0SeiGswKMFSYO7Z1Z3/7wdMrlgoG6wpwz2vm7YSF\nYxFobgDXDCYEE2+HxGVb19MCAwEAAaMSMBAwDgYDVR0PAQH/BAQDAgZAMA0GCSqG\nSIb3DQEBCwUAA4ICAQA7UIKimMT6d57TXbIs97U1AIKGsFQ+OsLM71gf+5nFC293\ntMrEfqmT3r3AW0+3bm0vx+77UgZ9kVM1dfDsQrp0/9jify4nI37pPMyrv4op23rZ\n9jRuk88CH+looMPbi5ZXV+qw6A8/aQim87eSU2KwpreamBINsTI6+7b/uGvo+zlC\nYeVsdMeFQlzLJphPj4cVGW6hXqA+Co9B8cIPZocy/IbkVD70VDgJeowslDP5IZ0l\nrxELQWG4ULyMFk+3FhQY940ZxbASfq/8H0IW0Q4rhU9oLKZ/x9/wwskG9pIaWFgP\n7l9d3X9HwWlqARlyhcmY0Ii0rx3o1QldlEd3CA+8TAM4IGLni2pVJ1XLUup5CPss\ntCB/e+54ZrDCpF1rQwHaHMSQTdF31Eqhjab7N2smAfoMuQtwrdipM4ZdXK3uJuJg\nnKequyB0Mlq2GbU85Lu5J3j51m8xciFmcwCf6a1XRPTNZx6jDkWqB4/AOjGd+XIk\nluDOdp9Prb5dwLP445/xJK8D3J0VF4vS177AkgXs1JWwLZ8x2xFETEaUk2hXh8LG\nmz6gKgK5AwMURIzFKK+Oh+tYP7XoQh4XLTl3pnQDwJMf43wpys0kA3E7pG1ZG9Qm\npxkuz+WBITw28yA7N7EJlbkK1lrpMoer5Gzf3YWX4cJVmoIouB3kpwFuWkCd5A==\n-----END CERTIFICATE-----\n"
+          }
+        }
+      },
+      "output": {
+        "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ebicsUnsecuredRequest xmlns=\"urn:org:ebics:H005\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" Version=\"H005\" Revision=\"1\" xsi:schemaLocation=\"http://www.ebics.org/H005 http://www.ebics.org/H005/ebics_H005.xsd\"><header authenticate=\"true\"><static><HostID>HOSTID01</HostID><PartnerID>PARTNER1</PartnerID><UserID>USER0001</UserID><Product Language=\"en\">Ebics client PHP</Product><OrderDetails><AdminOrderType>INI</AdminOrderType></OrderDetails><SecurityMedium>0000</SecurityMedium></static><mutable/></header><body><DataTransfer><OrderData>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</OrderData></DataTransfer></body></ebicsUnsecuredRequest>\n"
+      }
+    }
+  ]
+}

@@ -27,9 +27,12 @@ they never widen the core's review surface:
 
 ## Later, with a stricter process
 
-- **VEU (distributed signatures)**: list, sign and cancel orders awaiting signature. This can move money, so it needs a bank
-  that offers a test subscriber, differential tests and a second reviewer before any code lands
-  ([CONTRIBUTING.md](CONTRIBUTING.md)).
+- **VEU (distributed signatures)**: listing orders awaiting signature and forwarding a signature made by an
+  external signer exist as the experimental subpath `ebicskit/veu` ([docs](docs/veu.md)). They are tested against
+  the mock bank only. **Not run against a bank**, with part of the HVE wire form unverified. This can move money,
+  so it stays experimental until a bank's test subscriber has confirmed it, the differential tests that can exist
+  are in, and a second reviewer has read it ([CONTRIBUTING.md](CONTRIBUTING.md)). Cancelling an order (HVS) is not
+  built: what its signature covers is not sourced.
 - **EBICS 3.0 features beyond BTD/BTU** as banks start to require them.
 
 ## Not planned

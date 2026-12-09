@@ -8,15 +8,22 @@ change that: [reporting a bank](doctor.md).
 ## Is it safe for production?
 
 That is your call; this page cannot make it. It is pre-1.0 and has not been reviewed externally. The things it
-is designed to refuse (unsigned or wrongly signed answers, activating bank keys you did not confirm, releasing a
-payment) are listed in the [security model](security-model.md), along with what it does not protect.
+is designed to refuse (unsigned or wrongly signed answers, activating bank keys you did not confirm, signing a
+release itself) are listed in the [security model](security-model.md), along with what it does not protect.
 
-## Why does it not release payments (why no VEU)?
+## Can it release payments (what about VEU)?
 
-An upload carries a transport signature. Releasing a payment is a different act, by a different person, in the
-bank's own channel. Orders that sign, release, cancel or list orders awaiting signatures are not in the library,
-so that a bug or a stolen keyring cannot make money move. Adding them needs the process in `CONTRIBUTING.md`: a
-bank that offers a test subscriber, differential tests and a second reviewer.
+It depends on the bank, not on the library. An upload carries the subscriber's A006 signature, and an A006
+signature carries no class: what it authorises is the subscriber's class at the bank. For a class-T subscriber,
+with the defaults, releasing a payment is a different act, by a different person, in the bank's own channel. A
+subscriber with E, A or B rights who uploads with `signatureFlag` `"present"` or `"request-eds"` may release the
+order. Check HTD's `authorisationLevel` before you upload ([uploads](uploads.md)).
+
+The experimental subpath [`ebicskit/veu`](veu.md) lists the orders that wait for signatures and forwards a
+signature to the bank. **The library never signs a release; it forwards a signature made somewhere else.** It
+works only with a keyring whose signature key is external (no private half). Such a keyring cannot sign
+anything, so a bug or a stolen keyring cannot make the library produce a signature. Whoever runs your signer can still release orders, and the library has not
+been run against a bank. Read [VEU](veu.md) before you rely on it.
 
 ## Why is there no pain.001 builder, and no camt parser?
 

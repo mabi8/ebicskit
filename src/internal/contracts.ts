@@ -6,14 +6,17 @@
  * collaborators through the interfaces here, and is wired to the real objects only in
  * `src/internal/wire.ts` (owned by the integration step). A package may import from:
  *
- * - `src/types.ts`, `src/errors.ts`, `src/profiles/schema.ts` (public contracts),
+ * - `src/types.ts`, `src/errors.ts`, `src/profiles/schema.ts`, `src/veu/types.ts` (public contracts),
  * - this file,
  * - Node built-ins and its own declared runtime dependency, if any.
  *
  * Owners (plan § 12.1): A crypto · B xml · C keys · E mock bank · F profiles · G letter ·
  * J request h005 · K response h005 · L key-management + admin orders · M transport ·
  * O transaction · P h004 · Q client. Changing this file is a contracts change: it goes through
- * the integration step and every affected owner is told.
+ * the integration step and every affected owner is told. The VEU run (veu-plan § 6) adds VA keys ·
+ * VB requests · VC order data · VD mock bank · VE vectors · VF transaction · VQ client; its section
+ * is at the end of this file, and its additions to existing interfaces are optional members until
+ * integration makes them required (OWNERSHIP.md, "VEU run").
  *
  * Conventions used throughout:
  *
@@ -72,7 +75,19 @@ import type {
   BankKeyRole,
   CertificateSubject,
   HttpsTransportOptions,
+  VeuOrderType,
 } from "../types.js";
+import type {
+  A006Parameters,
+  EbicskitVeuApi,
+  VeuDetails,
+  VeuOrder,
+  VeuOrderRef,
+  VeuPage,
+  VeuServiceFilter,
+  VeuSignResult,
+  VeuStatus,
+} from "../veu/types.js";
 import { EbicsError, TransportError, VerificationError, type ErrorContext } from "../errors.js";
 
 export type { Transport, Rng, Clock };
@@ -508,9 +523,28 @@ export interface KeyringInternals {
   binding(): KeyringBinding | null;
   /** Binds the keyring; same binding again is a no-op; a different one throws `keyring_binding_mismatch`. */
   bind(binding: KeyringBinding): void;
-  /** The subscriber's keys, or `null` when not (yet) generated / imported. */
+  /**
+   * The subscriber's keys, or `null` when not (yet) generated / imported — **and `null` for a
+   * keyring whose signature key is external** (VEU): {@link SubscriberKeySet} promises a private
+   * A006 key, which such a keyring does not have. So every pre-VEU path that needs a user signature
+   * (upload) finds no key; paths that need only X002 / E002 use {@link KeyringInternals.transportKeys}.
+   *
+   * **Consequence for F3 and every download (VQ in `src/client.ts`, VF in `src/transaction/**`):**
+   * `requireReady`, `sendIni`, `sendHia`, `letter`, `fetchBankKeys` (client) and `fetchHpb`,
+   * `download` (runner, via `Operation.subscriberKeys()`) must switch to
+   * {@link KeyringInternals.transportKeys} for X002 / E002 and, for the A006 key's public facts
+   * (INI, letter), to {@link KeyringInternals.externalSignatureKey} when the key is external —
+   * otherwise an external keyring fails all of them with `keys_missing`. **Upload is the exception
+   * and stays on `subscriberKeys()`**: its `keys_missing` on an external keyring is the backstop
+   * behind `external_signature_key` (§ 1.2). Contract tests: `veu-rule.test.ts` "F3".
+   */
   subscriberKeys(): SubscriberKeySet | null;
-  /** Stores newly generated keys. Throws `keys_exist` if subscriber keys are present. */
+  /**
+   * Stores newly generated keys. Throws `keys_exist` if the keyring already holds a signature key of
+   * either kind — subscriber keys, **or an external A006 key** ({@link KeyringInternals.signatureKeyKind}
+   * `!== "none"`), although `subscriberKeys()` is `null` for the latter. A private A006 key is never
+   * installed next to an external one (pinned by the F1 test "generate() on it is refused").
+   */
   setSubscriberKeys(keys: SubscriberKeySet): void;
   /** Records INI as accepted at `at`. */
   markIniSent(at: Date): void;
@@ -542,10 +576,33 @@ export interface KeyringInternals {
    * ignored). Throws `bank_keys_not_pending` or `bank_key_hash_mismatch`; changes nothing then.
    */
   activateBankKeys(typed: BankKeyHashes, form: LetterHashForm, at: Date): void;
-  /** Public facts about a key (for `KeyringState` and the letter). */
-  keyInfo(key: SubscriberKeyRecord | BankKeyRecord): KeyInfo;
+  /**
+   * Public facts about a key (for `KeyringState` and the letter). Takes an external A006 key's
+   * public facts too ({@link SignaturePublicKey}), so the letter of an external keyring (F3) is
+   * rendered from the same function. Reads `version`, `publicKey` and `certificate` only.
+   */
+  keyInfo(key: SubscriberKeyRecord | BankKeyRecord | SignaturePublicKey): KeyInfo;
   /** Seals with the keyring's passphrase-derived key. */
   seal(): Promise<Uint8Array>;
+
+  // --- VEU (owner VA). Required since Int-2 (they were optional while wave 1 ran). ---
+
+  /**
+   * Which signature key the keyring holds: none yet, its own private A006 key, or an external one
+   * (public facts only). Version-1 keyrings are `"none"` or `"private"`.
+   */
+  signatureKeyKind(): SignatureKeyKind;
+  /**
+   * The external A006 key, or `null` when the signature key is not external. Carries no private key
+   * and no function that returns one.
+   */
+  externalSignatureKey(): ExternalSignatureKeyRecord | null;
+  /**
+   * The X002 and E002 keys, for every keyring that has them — whatever its signature key. Every
+   * VEU path (and every download of a keyring with an external signature key) reaches the
+   * subscriber's keys through this, never through {@link KeyringInternals.subscriberKeys}.
+   */
+  transportKeys(): TransportKeySet | null;
 }
 
 /**
@@ -658,6 +715,13 @@ export interface KeyManagementOrders {
   ): Uint8Array;
   /** Reads HPB order data (decrypted, decompressed): certificate form and `RSAKeyValue` form. */
   parseHpbOrderData(protocol: ProtocolVersion, data: Uint8Array): HpbKeys;
+  /**
+   * VEU F3 (owner VQ, see OWNERSHIP.md): INI order data for a signature key the keyring holds as
+   * public facts only ({@link ExternalSignatureKeyRecord}). Same document, byte for byte, as
+   * {@link KeyManagementOrders.iniOrderData} for a key with the same public key and certificate —
+   * INI never needed the private half. Required since Int-2.
+   */
+  iniOrderDataFromPublicKey(input: KeyOrderDataInput, signatureKey: SignaturePublicKey): Uint8Array;
 }
 
 /** Factory of package L (key management). */
@@ -669,8 +733,9 @@ export type CreateKeyManagementOrders = (deps: {
 
 /**
  * Every administrative order the internal table knows. The public subset is
- * {@link AdminDownloadOrder}. A later VEU read order (HVU, HVZ, HVD, HVT) would be added here,
- * behind its own public type — nothing in this version.
+ * {@link AdminDownloadOrder}. The VEU orders (HVU, HVZ, HVD, HVT, HVE, HVS) are NOT in this table:
+ * they have their own request builder and reader (section "VEU" at the end of this file), so no
+ * path of the core client can send one.
  */
 export type AdminOrderType = AdminDownloadOrder;
 
@@ -1074,7 +1139,309 @@ export type CreateClientFactory = (deps: ClientDeps) => <P extends Profile>(opti
  * What `src/internal/wire.ts` provides to `src/index.ts`: the functions of the public API that
  * need real dependencies.
  */
-export type WiredApi = Pick<EbicskitApi, "createClient" | "createKeyring" | "openKeyring" | "importKeyring">;
+export type WiredApi = Pick<EbicskitApi, "createClient" | "createKeyring" | "openKeyring" | "importKeyring"> &
+  Pick<EbicskitVeuApi, "createVeuClient">;
+
+// =============================================================================================
+// VEU — distributed signatures through an external signer (veu-plan §§ 3–4, this run)
+//
+// Owners: VA keys (src/keys/**) · VB requests (src/protocol/h005/veu-request.ts, user-signature.ts,
+// request.ts) · VC order data (src/orders/veu.ts) · VD mock bank (test/mock-bank/**) · VE vectors ·
+// VF transaction (src/transaction/**) · VQ client (src/veu/**, src/client.ts, src/index.ts,
+// src/orders/admin.ts; src/orders/keymgmt.ts by OWNERSHIP.md).
+//
+// The rule (veu-plan § 1): the library never signs a release; it forwards a signature made
+// somewhere else. Nothing below takes a private A006 key: the HVE path takes the signature as
+// bytes, and the only A006 operation on it is verification under the external PUBLIC key.
+// =============================================================================================
+
+/** Which A006 key a keyring holds (see {@link KeyringInternals.signatureKeyKind}). */
+export type SignatureKeyKind = "none" | "private" | "external";
+
+/** The public half of an A006 signature key: all that INI and the letter need. */
+export interface SignaturePublicKey {
+  readonly version: "A006";
+  readonly publicKey: KeyObject;
+  /** DER of its X.509 certificate, or `null`. */
+  readonly certificate: Uint8Array | null;
+}
+
+/**
+ * An external A006 key as the keyring holds it (VA): public key and certificate, a marker, and
+ * nothing else — no `privateKey` field exists on this type or on the object.
+ */
+export interface ExternalSignatureKeyRecord extends SignaturePublicKey {
+  /** An external key always has a certificate (it is how the key reaches the bank in H005 INI). */
+  readonly certificate: Uint8Array;
+  readonly external: true;
+}
+
+/** The subscriber's X002 and E002 keys: what every request needs, whatever the signature key. */
+export interface TransportKeySet {
+  readonly authentication: SubscriberKeyRecord;
+  readonly encryption: SubscriberKeyRecord;
+}
+
+/** VA, F2 step 1 — see {@link EbicskitApi.signatureCertificateTbs}. Pure. */
+export type SignatureCertificateTbs = EbicskitApi["signatureCertificateTbs"];
+/** VA, F2 step 2 — see {@link EbicskitApi.assembleSignatureCertificate}. Verifies before it assembles. */
+export type AssembleSignatureCertificate = EbicskitApi["assembleSignatureCertificate"];
+
+/** Length of an A006 order digest (SHA-256), in bytes. */
+export const VEU_DIGEST_BYTES = 32;
+
+/**
+ * The fixed A006 parameters every {@link SignatureRequest} carries (VQ uses this object; a test
+ * compares against it). RSASSA-PSS, SHA-256, MGF1-SHA-256, salt 32 — the same reading of A006 as
+ * {@link Crypto.signA006} / `verifyA006` (cross-verified with the oracle in `test/vectors/`).
+ */
+export const A006_PARAMETERS: A006Parameters = Object.freeze({
+  version: "A006",
+  scheme: "RSASSA-PSS",
+  hash: "SHA-256",
+  mgf: "MGF1-SHA-256",
+  saltLength: 32,
+  message: "toBeSigned",
+});
+
+/**
+ * Bounds for VEU order data from the bank (VC). An answer beyond any of them is refused whole
+ * (`VerificationError` `order_data_invalid`) — never truncated, never partly returned. The XML
+ * reader's own limits (size, depth) apply first.
+ */
+export const VEU_LIMITS = Object.freeze({
+  /** HVZ / HVU: `OrderDetails` per answer. A list longer than this is refused, not cut. */
+  maxOrders: 1000,
+  /** `SignerInfo` per order. */
+  maxSigners: 100,
+  /** HVT: `OrderInfo` per answer. */
+  maxOrderInfos: 1000,
+  /** HVD: decoded `DisplayFile` bytes. */
+  maxDisplayFileBytes: 1024 * 1024,
+  /** Decompressed VEU order data handed to the reader (HVT original files excepted: those are the caller's bytes). */
+  maxOrderDataBytes: 16 * 1024 * 1024,
+});
+
+/**
+ * A short, non-secret label for a VEU exchange, for events and error context: the order type, and
+ * the order ID when there is one (`"HVZ"`, `"HVE A001"`).
+ */
+export function veuOrderLabel(type: VeuOrderType, ref?: Pick<VeuOrderRef, "orderId">): string {
+  return ref ? `${type} ${ref.orderId}` : type;
+}
+
+// --- VB: requests (src/protocol/h005/veu-request.ts) ------------------------------------------
+
+/** The VEU orders that are downloads (the bank sends order data back). */
+export type VeuDownloadOrder = Extract<VeuOrderType, "HVU" | "HVZ" | "HVD" | "HVT">;
+
+/**
+ * Initialisation of a VEU download: `OrderDetails/AdminOrderType` = the order, and its
+ * `…OrderParams` (orders XSD: HVZ / HVU l. 1232–1260, HVD l. 937, HVT l. 1137 with `OrderFlags`
+ * l. 1102). No `DateRange`, no `StandardOrderParams`.
+ */
+export type VeuDownloadInitParams =
+  | { readonly order: "HVZ" | "HVU"; readonly serviceFilter: readonly VeuServiceFilter[] }
+  | { readonly order: "HVD"; readonly ref: VeuOrderRef }
+  | {
+      readonly order: "HVT";
+      readonly ref: VeuOrderRef;
+      /** `OrderFlags@completeOrderData`. */
+      readonly completeOrderData: boolean;
+      /** `OrderFlags@fetchLimit` (0 = unlimited). */
+      readonly fetchLimit: number;
+      /** `OrderFlags@fetchOffset`. */
+      readonly fetchOffset: number;
+    };
+
+/**
+ * Input of {@link VeuRequestBuilder.userSignatureData}: a signature made outside the library, as
+ * bytes. **No key parameter**, by contract (§ 1; a type test pins that no field is a `KeyObject`).
+ */
+export interface ExternalUserSignatureInput {
+  /** The A006 signature value (RSASSA-PSS), as long as the external key's modulus. */
+  readonly signature: Uint8Array;
+  /** The signer: this client's subscriber. */
+  readonly partnerId: string;
+  readonly userId: string;
+}
+
+/**
+ * Initialisation of an HVE (adds a signature to an order in the bank's VEU queue). Everything
+ * already encrypted by the runner; the builder only frames it. **No key parameter** beyond the
+ * request context's X002 key for `AuthSignature` (§ 1).
+ *
+ * The frame is the upload initialisation's (`DataTransferRequestType`, orders XSD l. 332–400:
+ * `DataEncryptionInfo`, `SignatureData`, `DataDigest`) with `AdminOrderType` `HVE` and
+ * `HVEOrderParams` (= `HVRequestStructure`, l. 947–956, 201–230). What `NumSegments` and
+ * `DataDigest` hold for HVE is **[spec] unverified** — see PROVENANCE.md "VEU facts"; the runner
+ * (VF) decides from the cited spec section, or from the mock bank's reading, and says which.
+ */
+export interface VeuSignatureInitParams {
+  /** `"HVE"` only in this version (HVS: P2, blocked on its [spec] rows). */
+  readonly order: "HVE";
+  readonly ref: VeuOrderRef;
+  /** The `UserSignatureData` of {@link VeuRequestBuilder.userSignatureData}, compressed and encrypted under the transaction key. */
+  readonly encryptedUserSignature: Uint8Array;
+  /** The transaction key encrypted for the bank's E002 key. */
+  readonly encryptedTransactionKey: Uint8Array;
+  /** `DataDigest` content (32 bytes) with `SignatureVersion="A006"`. Which digest: [spec] unverified. */
+  readonly dataDigest: Uint8Array;
+  /** `NumSegments` (the schema allows 0, `NumSegmentsType` = nonNegativeInteger, types XSD l. 997). */
+  readonly numSegments: number;
+}
+
+/** Builds VEU request documents (H005). Transfer and receipt requests are {@link RequestBuilder}'s. */
+export interface VeuRequestBuilder {
+  readonly protocol: "H005";
+  /** HVZ / HVU / HVD / HVT download initialisation, signed with X002 like every authenticated request. */
+  downloadInit(ctx: RequestContext, params: VeuDownloadInitParams): Uint8Array;
+  /** HVE initialisation carrying only `SignatureData` (see {@link VeuSignatureInitParams}). */
+  signatureInit(ctx: RequestContext, params: VeuSignatureInitParams): Uint8Array;
+  /**
+   * S002 `UserSignatureData` around an external signature: `OrderSignatureData` with
+   * `SignatureVersion` A006, `SignatureValue` = base64 of the bytes, `PartnerID`, `UserID` — the
+   * same document `UserSignatureBuilder.build` writes, with the value given instead of computed.
+   * Uncompressed, unencrypted UTF-8 XML.
+   */
+  userSignatureData(input: ExternalUserSignatureInput): Uint8Array;
+}
+
+/** Factory of VB's VEU builder. */
+export type CreateVeuRequestBuilder = (deps: { readonly crypto: VeuCrypto; readonly xml: XmlCodec }) => VeuRequestBuilder;
+
+// --- VC: order data (src/orders/veu.ts) --------------------------------------------------------
+
+/**
+ * Reads VEU order data (decrypted, decompressed) and builds the one VEU request order data.
+ * Every reader is bounded by {@link VEU_LIMITS} and the XML limits, checks the namespace and the
+ * root element, and refuses a bad answer whole (`VerificationError` `order_data_invalid`): a
+ * `DataDigest` that is not 32 bytes for A006, a count outside its schema type, a missing required
+ * element. Nothing is guessed or defaulted.
+ */
+export interface VeuOrderDataReader {
+  /** `HVZResponseOrderData` / `HVUResponseOrderData` → orders, in the bank's order. */
+  parseOverview(order: "HVZ" | "HVU", data: Uint8Array): readonly VeuOrder[];
+  /** `HVDResponseOrderData` for the order asked about. */
+  parseStatus(ref: VeuOrderRef, data: Uint8Array): VeuStatus;
+  /** `HVTResponseOrderData` (`completeOrderData="false"`) for the page asked for. */
+  parseDetails(ref: VeuOrderRef, page: VeuPage, data: Uint8Array): VeuDetails;
+  /**
+   * P2: `HVSRequestOrderData` with `CancelledDataDigest` (orders XSD l. 967–981). What an HVS
+   * signature covers is [spec] unverified; nothing calls this until it is cited.
+   */
+  hvsRequestOrderData(cancelledDigest: Uint8Array): Uint8Array;
+}
+
+/** Factory of VC. */
+export type CreateVeuOrderDataReader = (deps: { readonly xml: XmlCodec }) => VeuOrderDataReader;
+
+// --- VF: transactions (src/transaction/veu.ts) --------------------------------------------------
+
+/** Parameters of {@link VeuTransactionRunner.veuDownload}. */
+export interface RunVeuDownloadParams {
+  readonly params: VeuDownloadInitParams;
+  readonly signal?: AbortSignal;
+}
+
+/** Parameters of {@link VeuTransactionRunner.veuSign}. */
+export interface RunVeuSignParams {
+  readonly ref: VeuOrderRef;
+  /** The digest the signature was made over (`SignatureRequest.toBeSigned`), 32 bytes. */
+  readonly dataDigest: Uint8Array;
+  /** The external A006 signature. */
+  readonly signature: Uint8Array;
+  readonly signal?: AbortSignal;
+}
+
+/**
+ * The VEU transactions. Same `sent` line as uploads and downloads ({@link TransactionRunner}):
+ * `false` only while nothing can have reached the bank; after that every failure is `sent: true`
+ * and **never retried by the library** (F6). Reaches the subscriber's keys only through
+ * {@link KeyringInternals.transportKeys} and {@link KeyringInternals.externalSignatureKey}.
+ */
+export interface VeuTransactionRunner {
+  /**
+   * A VEU download: initialisation → transfer × n → receipt. `read` gets the decrypted,
+   * decompressed order data; the receipt is positive if `read` returns, negative if it throws
+   * (and the error is rethrown with `sent: true`). Resolves `null` when the bank answers
+   * 090005 (EBICS_NO_DOWNLOAD_DATA_AVAILABLE) — for HVZ / HVU "no orders". Decompression is bounded
+   * by {@link VEU_LIMITS} `maxOrderDataBytes` except for HVT `completeOrderData=true`.
+   */
+  veuDownload<T>(params: RunVeuDownloadParams, read: (data: Uint8Array) => T): Promise<T | null>;
+  /**
+   * HVE. Verifies `signature` under the keyring's external A006 public key over `dataDigest` again
+   * before any I/O (defence in depth: `ClientError` `invalid_signature`, `sent: false`), wraps it
+   * with {@link VeuRequestBuilder.userSignatureData}, compresses and encrypts it, and sends it.
+   * Refuses a keyring without an external key (`veu_needs_external_signer`, `sent: false`).
+   */
+  veuSign(params: RunVeuSignParams): Promise<VeuSignResult>;
+}
+
+/**
+ * {@link Crypto} without `signA006`: what VEU code gets. The wiring builds the object without the
+ * member (not only the type), so no VEU path can sign a release even through a cast.
+ * `verifyA006` stays: it is how an external signature is checked before it is sent.
+ */
+export type VeuCrypto = Omit<Crypto, "signA006">;
+
+/**
+ * {@link ProtocolKit} without `userSignature` (whose `build` signs with a private A006 key): VEU
+ * code gets the request builder (transfer / receipt) and the response reader only. The HVE user
+ * signature comes from {@link VeuRequestBuilder.userSignatureData}, which takes bytes. Built
+ * without the member by the wiring.
+ */
+export type VeuProtocolKit = Omit<ProtocolKit, "userSignature">;
+
+/**
+ * Everything the VEU runner needs: the core runner's dependencies with the A006 signing members
+ * removed ({@link VeuCrypto}, {@link VeuProtocolKit}), plus the VEU builder.
+ */
+export interface VeuTransactionDeps extends Omit<TransactionDeps, "crypto" | "kit"> {
+  readonly crypto: VeuCrypto;
+  readonly kit: VeuProtocolKit;
+  readonly veuRequest: VeuRequestBuilder;
+}
+
+/** Factory of VF's VEU runner. */
+export type CreateVeuTransactionRunner = (deps: VeuTransactionDeps) => VeuTransactionRunner;
+
+// --- VQ: the VEU client (src/veu/client.ts, src/veu/index.ts) ----------------------------------
+
+/**
+ * The real objects a VEU client is built from. Assembled in `src/internal/wire.ts` only
+ * (`realVeuClientDeps`). Narrower than {@link ClientDeps} on purpose: no `signA006`, no user
+ * signature builder, no core transaction runner (its `upload` signs), no key store (it generates
+ * private keys), no key-management / admin tables and no letter renderer — the VEU client needs
+ * none of them.
+ *
+ * **VQ: call `createVeuTransactionRunner` lazily** (on the first `list` / `submitSignature` / …,
+ * not in `createVeuClient`): the refusals of § 1.1 and the pure `prepareSignature` must work
+ * without a runner, and VF's runner is still a stub while VQ and VF build in parallel.
+ */
+export interface VeuClientDeps {
+  readonly crypto: VeuCrypto;
+  readonly xml: XmlCodec;
+  /** H005 only: VEU is not built for H004 (veu-plan § 3 "Not in this run"). */
+  readonly protocols: { readonly H005: VeuProtocolKit };
+  readonly unpacker: Unpacker;
+  readonly createDefaultTransport: () => Transport;
+  readonly defaultRng: Rng;
+  readonly defaultClock: Clock;
+  /** The library's version, for the default `Product`. */
+  readonly version: string;
+  readonly veuRequest: VeuRequestBuilder;
+  readonly veuOrderData: VeuOrderDataReader;
+  readonly createVeuTransactionRunner: CreateVeuTransactionRunner;
+}
+
+/**
+ * Factory of VQ: the public `createVeuClient`, given real dependencies. It refuses, before
+ * anything else and with `sent: false`: a keyring that is not this library's (`invalid_options`),
+ * a protocol other than H005 (`invalid_options`), and a keyring whose signature key is not external
+ * (`veu_needs_external_signer`).
+ */
+export type CreateVeuClientFactory = (deps: VeuClientDeps) => EbicskitVeuApi["createVeuClient"];
 
 /** Re-exported for packages that need these names without importing `types.ts` twice. */
 export type {

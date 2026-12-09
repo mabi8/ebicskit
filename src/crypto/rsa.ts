@@ -99,13 +99,28 @@ export function signA006(privateKey: KeyObject, message: Uint8Array): Uint8Array
   });
 }
 
+/**
+ * An A006 signature value as exactly `k = ceil(modulusBits / 8)` bytes — the RFC 8017 § 8.1.1
+ * length, and the length the signature is sent in — or `null` if it cannot be brought there
+ * without changing its value. Same normalisation {@link verifyA006} verifies under: a short value
+ * (leading zero bytes dropped, e.g. by a BigInteger encoding) is left-padded, a `k + 1`-byte value
+ * with one leading zero byte (a signed / DER INTEGER encoding) loses that byte. Always a fresh
+ * copy. Whoever verifies a signature and then forwards it must forward THIS value, never the
+ * caller's bytes: a 513-byte value at 4096 bits verifies but is no RFC 8017 signature.
+ */
+export function a006SignatureBytes(publicKey: KeyObject, signature: Uint8Array): Uint8Array | null {
+  const bits = rsaBits(publicKey);
+  if (bits === undefined || !(signature instanceof Uint8Array) || signature.length === 0) return null;
+  const k = byteLength(bits);
+  const sig = toModulusLength(signature, k);
+  return sig.length === k ? new Uint8Array(sig) : null;
+}
+
 /** Verifies an A006 signature; salt length exactly 32. `false` on any failure. */
 export function verifyA006(publicKey: KeyObject, message: Uint8Array, signature: Uint8Array): boolean {
   try {
-    const bits = rsaBits(publicKey);
-    if (bits === undefined) return false;
-    const sig = toModulusLength(signature, byteLength(bits));
-    if (sig.length !== byteLength(bits)) return false;
+    const sig = a006SignatureBytes(publicKey, signature);
+    if (sig === null) return false;
     return verify(
       "sha256",
       message,

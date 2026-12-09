@@ -102,6 +102,272 @@
       "description": "one-page PDF statement"
     },
     {
+      "path": "veu/INDEX.json",
+      "bytes": 36403,
+      "sha256": "20812fa2e6d411fde4bc1a10e023c53fb29dab003ee699f947030655efb4d569",
+      "kind": "veu-index",
+      "description": "every VEU fixture (committed or made in memory by veuFixture) with its expected reading or refusal"
+    },
+    {
+      "path": "veu/hostile/hvd-digest-31-bytes.xml",
+      "bytes": 811,
+      "sha256": "41153b39696113ff8542ecaa8ac1bc9b6781f65520559aba253c7c0a9624f94d",
+      "kind": "veu-hvd",
+      "description": "HVD with a 31-byte DataDigest"
+    },
+    {
+      "path": "veu/hostile/hvd-signers-101.xml",
+      "bytes": 20411,
+      "sha256": "ccfffa55d25fc73daea5b975531ed2f3c1304acc7e364d9a299a7795b2643b3d",
+      "kind": "veu-hvd",
+      "description": "HVD with VEU_LIMITS.maxSigners + 1 SignerInfo"
+    },
+    {
+      "path": "veu/hostile/hvt-amount-not-decimal.xml",
+      "bytes": 596,
+      "sha256": "870a954dfe31080c791b3683cd42a9f23433930e1e512f50682ad5599effa088",
+      "kind": "veu-hvt",
+      "description": "Amount \"12,50\""
+    },
+    {
+      "path": "veu/hostile/hvt-no-orderinfo.xml",
+      "bytes": 150,
+      "sha256": "ead94b8dfac7593f916dc465d22731ea0b3fe73725b45e345af4585d741fe33c",
+      "kind": "veu-hvt",
+      "description": "HVT with NumOrderInfos but no OrderInfo (OrderInfo is required)"
+    },
+    {
+      "path": "veu/hostile/hvt-one-account.xml",
+      "bytes": 476,
+      "sha256": "42aeb990658ff899c778b649b3ba391aa3665e26823f1f49516f90847ee73d52",
+      "kind": "veu-hvt",
+      "description": "OrderInfo with one AccountInfo (the schema requires 2–3)"
+    },
+    {
+      "path": "veu/hostile/hvz-deep-nesting.xml",
+      "bytes": 111186,
+      "sha256": "1481df86c118bc2baf1e96458e72fdf8af54677e8b9a82634d8428ab4eddcf37",
+      "kind": "veu-hvz",
+      "description": "10 000 nested elements in a foreign namespace inside OrderDetails (the lax wildcard would admit them; libxml2 itself stops at depth 256, so xsdValid is not stated)"
+    },
+    {
+      "path": "veu/hostile/hvz-digest-31-bytes.xml",
+      "bytes": 1149,
+      "sha256": "9de418ba88ee937afc6160da2b7c8de7bf11e256fe108a97076a055dadb5e70b",
+      "kind": "veu-hvz",
+      "description": "DataDigest of 31 bytes (schema-valid base64, not an A006 digest)"
+    },
+    {
+      "path": "veu/hostile/hvz-digest-33-bytes.xml",
+      "bytes": 1149,
+      "sha256": "f0e4fcd31c73208f006837598fd26f128d56dee94a2818953d60be8c8ef38712",
+      "kind": "veu-hvz",
+      "description": "DataDigest of 33 bytes"
+    },
+    {
+      "path": "veu/hostile/hvz-digest-empty.xml",
+      "bytes": 1105,
+      "sha256": "9fd68a14c3f09a8a2374b04a314e1b1590cb637a2e8aa99a0cdf62c03d447dde",
+      "kind": "veu-hvz",
+      "description": "empty DataDigest (base64Binary allows it)"
+    },
+    {
+      "path": "veu/hostile/hvz-digest-not-base64.xml",
+      "bytes": 1116,
+      "sha256": "d1c6c822de099280e9be2f0dec9d757be38f1b344ac2785c1944c30298f14332",
+      "kind": "veu-hvz",
+      "description": "DataDigest that is not base64"
+    },
+    {
+      "path": "veu/hostile/hvz-digest-second-order-short.xml",
+      "bytes": 3005,
+      "sha256": "6ac260bbba21807c4bfb46130cc2bd2403df378b2968a3d99b76ccd1ae91f62c",
+      "kind": "veu-hvz",
+      "description": "three orders, the second with a 16-byte digest: the whole answer is refused, not two of three returned"
+    },
+    {
+      "path": "veu/hostile/hvz-doctype-entities.xml",
+      "bytes": 1689,
+      "sha256": "5b8a568020356c8bbd66003fdb0f4701929b707ab58dbf5fd547483a2985df7c",
+      "kind": "veu-hvz",
+      "description": "a DOCTYPE with nested entities (billion laughs, small): the XML reader refuses DTDs"
+    },
+    {
+      "path": "veu/hostile/hvz-external-entity.xml",
+      "bytes": 1205,
+      "sha256": "f8900027201e1195a1df87c638a17188a9d9656ce42a54b4955d4fdb55bacd65",
+      "kind": "veu-hvz",
+      "description": "a DOCTYPE with an external SYSTEM entity"
+    },
+    {
+      "path": "veu/hostile/hvz-missing-signing-info.xml",
+      "bytes": 1073,
+      "sha256": "2d6cecab9ac34f705f5d7a110f2309684ca7717476fb10b7dc9fed9c08a187d8",
+      "kind": "veu-hvz",
+      "description": "OrderDetails without SigningInfo"
+    },
+    {
+      "path": "veu/hostile/hvz-no-namespace.xml",
+      "bytes": 1122,
+      "sha256": "4544b62ba2bddee7d5e401176643ef12e586ef6a4a6996a385ed71b8f36d273c",
+      "kind": "veu-hvz",
+      "description": "HVZ answer without a namespace"
+    },
+    {
+      "path": "veu/hostile/hvz-not-xml.xml",
+      "bytes": 42,
+      "sha256": "54f522efde0ca024344543351e3d332ba6ab815263bff3f8d9b9e4bb0caa90cd",
+      "kind": "veu-hvz",
+      "description": "an HTML error page instead of order data"
+    },
+    {
+      "path": "veu/hostile/hvz-numsig-huge.xml",
+      "bytes": 1171,
+      "sha256": "143b31ca7bd91b935a3a45590cfac0d6b8cb87a6cfda9c21700ff919b08e3a6e",
+      "kind": "veu-hvz",
+      "description": "NumSigRequired beyond any safe integer (schema-valid positiveInteger)"
+    },
+    {
+      "path": "veu/hostile/hvz-numsigdone-negative.xml",
+      "bytes": 1150,
+      "sha256": "cb14f97c39300b5ddbb6b30c38977ba403a161163db095db9f726783e3e81af2",
+      "kind": "veu-hvz",
+      "description": "NumSigDone=\"-1\""
+    },
+    {
+      "path": "veu/hostile/hvz-numsigrequired-zero.xml",
+      "bytes": 1149,
+      "sha256": "c7a6143baed0045ed083c45b1d20c119b5dd7b12f5d3a6ed0c2ee7fbe665ef19",
+      "kind": "veu-hvz",
+      "description": "NumSigRequired=\"0\" (positiveInteger)"
+    },
+    {
+      "path": "veu/hostile/hvz-orderid-invalid.xml",
+      "bytes": 1147,
+      "sha256": "72bdb15a4ad4d7d72d4388e6a143567b04167479691f4708348c97c55ef9aa00",
+      "kind": "veu-hvz",
+      "description": "OrderID \"v1\" (OrderIDType is [A-Z][A-Z0-9]{3})"
+    },
+    {
+      "path": "veu/hostile/hvz-ready-not-boolean.xml",
+      "bytes": 1148,
+      "sha256": "8a4e25a113c8f832d3c6a9e321f2868316d2effd33790243a23fe2c4c005360d",
+      "kind": "veu-hvz",
+      "description": "readyToBeSigned=\"yes\""
+    },
+    {
+      "path": "veu/hostile/hvz-root-is-hvd.xml",
+      "bytes": 811,
+      "sha256": "af6a0369b5919cf828772c102c762c28ce3b422c3361cf447d973aaf10ec1227",
+      "kind": "veu-hvz",
+      "description": "an HVD document handed to the HVZ reader"
+    },
+    {
+      "path": "veu/hostile/hvz-root-is-hvu.xml",
+      "bytes": 826,
+      "sha256": "ea0aae0576dc4c2328a3260250c331bf0c82076a8818fa12e6073265004f492d",
+      "kind": "veu-hvz",
+      "description": "an HVU document handed to the HVZ reader"
+    },
+    {
+      "path": "veu/hostile/hvz-signers-101.xml",
+      "bytes": 20953,
+      "sha256": "911b4c1d61b03e8b5798f88ddb4b42b0b253abeda8db57f77a76fba9e1c20330",
+      "kind": "veu-hvz",
+      "description": "one order with VEU_LIMITS.maxSigners + 1 SignerInfo"
+    },
+    {
+      "path": "veu/hostile/hvz-truncated.xml",
+      "bytes": 1512,
+      "sha256": "c0ac7b45b742dfc546443b158d644f819dee5a7c6502369e71cd5651dbfc7e06",
+      "kind": "veu-hvz",
+      "description": "an HVZ answer cut off in the middle"
+    },
+    {
+      "path": "veu/hostile/hvz-wrong-namespace.xml",
+      "bytes": 1149,
+      "sha256": "919fdb06d5e66cb6521c3d53b84132c9ae096736a0a62bf132d56c363d1a14d8",
+      "kind": "veu-hvz",
+      "description": "HVZ answer in the EBICS 2.5 namespace"
+    },
+    {
+      "path": "veu/hvd-V001.xml",
+      "bytes": 811,
+      "sha256": "af6a0369b5919cf828772c102c762c28ce3b422c3361cf447d973aaf10ec1227",
+      "kind": "veu-hvd",
+      "description": "HVD for V001: digest, display file, one signer"
+    },
+    {
+      "path": "veu/hvd-V002.xml",
+      "bytes": 979,
+      "sha256": "4db271bbced730421d2a2dbbd1661e0aee12f954c8679772ac032fda7ebad075",
+      "kind": "veu-hvd",
+      "description": "HVD for V002: two signers, the second this subscriber without a name (readyToBeSigned=false in HVZ)"
+    },
+    {
+      "path": "veu/hvs-request-V002.xml",
+      "bytes": 225,
+      "sha256": "369a7b4455c819a1d00eba8a6445bf1f08cc2c186c9dc81f99fc1c2bb4ee33f1",
+      "kind": "veu-hvs",
+      "description": "HVSRequestOrderData cancelling V002 (P2; what an HVS signature covers is [spec] unverified)"
+    },
+    {
+      "path": "veu/hvt-V003-page-0-5.xml",
+      "bytes": 2397,
+      "sha256": "0b6f9a52e9c657acaaa68a33d45f433fa733698d5ab34422a55bca1d736bb7ad",
+      "kind": "veu-hvt",
+      "description": "HVT details of V003 (12 transactions), page offset 0 limit 5"
+    },
+    {
+      "path": "veu/hvt-V003-page-10-5.xml",
+      "bytes": 1051,
+      "sha256": "b69f3d2bdad98a9d7f90297b5d95b9c9b3a1ff32a485110d3a7238341456f0ed",
+      "kind": "veu-hvt",
+      "description": "HVT details of V003, last page: offset 10 limit 5 returns 2"
+    },
+    {
+      "path": "veu/hvu-three-orders.xml",
+      "bytes": 2192,
+      "sha256": "78d12fabf374029b1d652d259bbcfac51fd60fb6a3f532c688df47fef2f13012",
+      "kind": "veu-hvu",
+      "description": "HVU: the same three orders (no DataDigest, no availability flags, no totals)"
+    },
+    {
+      "path": "veu/hvz-one-order.xml",
+      "bytes": 1149,
+      "sha256": "61514051b7419b8e54612b68a27132a8e9cad1e79897ab32196cbb91c051b7c0",
+      "kind": "veu-hvz",
+      "description": "HVZ: one order, ready to sign, 1 of 2 signatures, payment totals"
+    },
+    {
+      "path": "veu/hvz-three-orders.xml",
+      "bytes": 3025,
+      "sha256": "2612b7f75f01ca0741b1e09adeb3a18a09ef363fdec48dbc2182f838a9fc64d9",
+      "kind": "veu-hvz",
+      "description": "HVZ: three orders (scope, container, option, variant, format; ready and not ready; 0, 1 and 2 signers; with and without totals)"
+    },
+    {
+      "path": "veu/orders/V001.xml",
+      "bytes": 1853,
+      "sha256": "492b01c69328b15cf8bb565ace01a20178481899750a8a33acbca7fd45a856c9",
+      "kind": "veu-file",
+      "description": "original order file of V001 (pain.001-shaped); its SHA-256 is the order's DataDigest"
+    },
+    {
+      "path": "veu/orders/V002.xml",
+      "bytes": 1076,
+      "sha256": "6d1657b8404012712acc20e89b1b1de74c05afe041b7b17830036f6d59bf6e07",
+      "kind": "veu-file",
+      "description": "original order file of V002 (pain.001-shaped); its SHA-256 is the order's DataDigest"
+    },
+    {
+      "path": "veu/orders/V003.xml",
+      "bytes": 5351,
+      "sha256": "8eecc81906d1609fc29cb6371d07df0a0031487305c2710e47c75274333eb060",
+      "kind": "veu-file",
+      "description": "original order file of V003 (pain.001-shaped); its SHA-256 is the order's DataDigest"
+    },
+    {
       "path": "zip/hostile/bad-crc.zip",
       "bytes": 1919,
       "sha256": "5562f36a8bac9d424641bd6edb3e98ebe83955238b1cceea3fd3d6881508a9eb",

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">
+  <CstmrCdtTrfInitn>
+    <GrpHdr><MsgId>SYNTH-PAIN001-veu-v003</MsgId><CreDtTm>2026-03-31T00:00:00</CreDtTm><NbOfTxs>12</NbOfTxs><CtrlSum>48362.92</CtrlSum><InitgPty><Nm>Example Debtor GmbH</Nm></InitgPty></GrpHdr>
+    <PmtInf>
+      <PmtInfId>PMTINF-veu-v003</PmtInfId><PmtMtd>TRF</PmtMtd><BtchBookg>true</BtchBookg><NbOfTxs>12</NbOfTxs><CtrlSum>48362.92</CtrlSum>
+      <ReqdExctnDt><Dt>2026-04-01</Dt></ReqdExctnDt>
+      <Dbtr><Nm>Example Debtor GmbH</Nm></Dbtr>
+      <DbtrAcct><Id><Othr><Id>ACCT-0000001</Id></Othr></Id></DbtrAcct>
+        <CdtTrfTxInf>
+          <PmtId><InstrId>INSTR00001</InstrId><EndToEndId>E2E00000001</EndToEndId></PmtId>
+          <Amt><InstdAmt Ccy="EUR">6097.71</InstdAmt></Amt>
+          <Cdtr><Nm>Example Payee 1 GmbH</Nm></Cdtr>
+          <CdtrAcct><Id><Othr><Id>PAYEE-ACCT-00001</Id></Othr></Id></CdtrAcct>
+          <RmtInf><Ustrd>Example payment 1</Ustrd></RmtInf>
+        </CdtTrfTxInf>
+        <CdtTrfTxInf>
+          <PmtId><InstrId>INSTR00002</InstrId><EndToEndId>E2E00000002</EndToEndId></PmtId>
+          <Amt><InstdAmt Ccy="EUR">443.81</InstdAmt></Amt>
+          <Cdtr><Nm>Example Payee 2 GmbH</Nm></Cdtr>
+          <CdtrAcct><Id><Othr><Id>PAYEE-ACCT-00002</Id></Othr></Id></CdtrAcct>
+          <RmtInf><Ustrd>Example payment 2</Ustrd></RmtInf>
+        </CdtTrfTxInf>
+        <CdtTrfTxInf>
+          <PmtId><InstrId>INSTR00003</InstrId><EndToEndId>E2E00000003</EndToEndId></PmtId>
+          <Amt><InstdAmt Ccy="EUR">273.58</InstdAmt></Amt>
+          <Cdtr><Nm>Example Payee 3 GmbH</Nm></Cdtr>
+          <CdtrAcct><Id><Othr><Id>PAYEE-ACCT-00003</Id></Othr></Id></CdtrAcct>
+          <RmtInf><Ustrd>Example payment 3</Ustrd></RmtInf>
+        </CdtTrfTxInf>
+        <CdtTrfTxInf>
+          <PmtId><InstrId>INSTR00004</InstrId><EndToEndId>E2E00000004</EndToEndId></PmtId>
+          <Amt><InstdAmt Ccy="EUR">5229.76</InstdAmt></Amt>
+          <Cdtr><Nm>Example Payee 4 GmbH</Nm></Cdtr>
+          <CdtrAcct><Id><Othr><Id>PAYEE-ACCT-00004</Id></Othr></Id></CdtrAcct>
+          <RmtInf><Ustrd>Example payment 4</Ustrd></RmtInf>
+        </CdtTrfTxInf>
+        <CdtTrfTxInf>
+          <PmtId><InstrId>INSTR00005</InstrId><EndToEndId>E2E00000005</EndToEndId></PmtId>
+          <Amt><InstdAmt Ccy="EUR">5871.68</InstdAmt></Amt>
+          <Cdtr><Nm>Example Payee 5 GmbH</Nm></Cdtr>
+          <CdtrAcct><Id><Othr><Id>PAYEE-ACCT-00005</Id></Othr></Id></CdtrAcct>
+          <RmtInf><Ustrd>Example payment 5</Ustrd></RmtInf>
+        </CdtTrfTxInf>
+        <CdtTrfTxInf>
+          <PmtId><InstrId>INSTR00006</InstrId><EndToEndId>E2E00000006</EndToEndId></PmtId>
+          <Amt><InstdAmt Ccy="EUR">5808.24</InstdAmt></Amt>
+          <Cdtr><Nm>Example Payee 6 GmbH</Nm></Cdtr>
+          <CdtrAcct><Id><Othr><Id>PAYEE-ACCT-00006</Id></Othr></Id></CdtrAcct>
+          <RmtInf><Ustrd>Example payment 6</Ustrd></RmtInf>
+        </CdtTrfTxInf>
+        <CdtTrfTxInf>
+          <PmtId><InstrId>INSTR00007</InstrId><EndToEndId>E2E00000007</EndToEndId></PmtId>
+          <Amt><InstdAmt Ccy="EUR">5172.36</InstdAmt></Amt>
+          <Cdtr><Nm>Example Payee 7 GmbH</Nm></Cdtr>
+          <CdtrAcct><Id><Othr><Id>PAYEE-ACCT-00007</Id></Othr></Id></CdtrAcct>
+          <RmtInf><Ustrd>Example payment 7</Ustrd></RmtInf>
+        </CdtTrfTxInf>
+        <CdtTrfTxInf>
+          <PmtId><InstrId>INSTR00008</InstrId><EndToEndId>E2E00000008</EndToEndId></PmtId>
+          <Amt><InstdAmt Ccy="EUR">4239.46</InstdAmt></Amt>
+          <Cdtr><Nm>Example Payee 8 GmbH</Nm></Cdtr>
+          <CdtrAcct><Id><Othr><Id>PAYEE-ACCT-00008</Id></Othr></Id></CdtrAcct>
+          <RmtInf><Ustrd>Example payment 8</Ustrd></RmtInf>
+        </CdtTrfTxInf>
+        <CdtTrfTxInf>
+          <PmtId><InstrId>INSTR00009</InstrId><EndToEndId>E2E00000009</EndToEndId></PmtId>
+          <Amt><InstdAmt Ccy="EUR">1933.96</InstdAmt></Amt>
+          <Cdtr><Nm>Example Payee 9 GmbH</Nm></Cdtr>
+          <CdtrAcct><Id><Othr><Id>PAYEE-ACCT-00009</Id></Othr></Id></CdtrAcct>
+          <RmtInf><Ustrd>Example payment 9</Ustrd></RmtInf>
+        </CdtTrfTxInf>
+        <CdtTrfTxInf>
+          <PmtId><InstrId>INSTR00010</InstrId><EndToEndId>E2E00000010</EndToEndId></PmtId>
+          <Amt><InstdAmt Ccy="EUR">6186.20</InstdAmt></Amt>
+          <Cdtr><Nm>Example Payee 10 GmbH</Nm></Cdtr>
+          <CdtrAcct><Id><Othr><Id>PAYEE-ACCT-00010</Id></Othr></Id></CdtrAcct>
+          <RmtInf><Ustrd>Example payment 10</Ustrd></RmtInf>
+        </CdtTrfTxInf>
+        <CdtTrfTxInf>
+          <PmtId><InstrId>INSTR00011</InstrId><EndToEndId>E2E00000011</EndToEndId></PmtId>
+          <Amt><InstdAmt Ccy="EUR">5078.41</InstdAmt></Amt>
+          <Cdtr><Nm>Example Payee 11 GmbH</Nm></Cdtr>
+          <CdtrAcct><Id><Othr><Id>PAYEE-ACCT-00011</Id></Othr></Id></CdtrAcct>
+          <RmtInf><Ustrd>Example payment 11</Ustrd></RmtInf>
+        </CdtTrfTxInf>
+        <CdtTrfTxInf>
+          <PmtId><InstrId>INSTR00012</InstrId><EndToEndId>E2E00000012</EndToEndId></PmtId>
+          <Amt><InstdAmt Ccy="EUR">2027.75</InstdAmt></Amt>
+          <Cdtr><Nm>Example Payee 12 GmbH</Nm></Cdtr>
+          <CdtrAcct><Id><Othr><Id>PAYEE-ACCT-00012</Id></Othr></Id></CdtrAcct>
+          <RmtInf><Ustrd>Example payment 12</Ustrd></RmtInf>
+        </CdtTrfTxInf>
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document>

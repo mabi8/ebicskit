@@ -7,8 +7,9 @@
  * 2. {@link EbicsClient.keys} sets up keys (INI / HIA / letter / HPB / activation).
  * 3. {@link EbicsClient.download} yields files; the caller stores each and calls
  *    {@link DownloadedFile.acknowledge} — the receipt is the caller's act.
- * 4. {@link EbicsClient.upload} sends a file with a transport signature only (class T): it can
- *    never release a payment on its own.
+ * 4. {@link EbicsClient.upload} sends a file with the subscriber's A006 signature, declared by
+ *    default as authorised outside EBICS. Whether that signature releases the order is the bank's
+ *    class for the subscriber, not the library's ({@link SignatureClass}).
  * 5. Every error is an {@link EbicsError} (see `errors.ts`) and says whether anything was `sent`.
  *
  * Design rules that the types encode:
@@ -19,11 +20,20 @@
  *   to {@link ClientOptions.onKeyringChange} and waits for that to finish before the next step.
  * - **The library moves bytes, not formats.** No ISO 20022 (pain / camt) builder or parser: an
  *   upload takes the caller's bytes, a download returns the bank's bytes (unzipped if a container).
- * - **No VEU (distributed signature) order in this version.** Nothing here lists, signs or cancels
- *   orders waiting for signatures. Uploads default to "authorised outside EBICS" in both protocols
- *   (H005 no `SignatureFlag`, H004 `DZHNN`). What a user signature authorises is the bank's class
- *   for the subscriber, not something the library controls: check HTD's
+ * - **No VEU (distributed signature) order in this entry point.** Nothing in `ebicskit` lists,
+ *   signs or cancels orders waiting for signatures. Uploads default to "authorised outside EBICS"
+ *   in both protocols (H005 no `SignatureFlag`, H004 `DZHNN`). What a user signature authorises is
+ *   the bank's class for the subscriber, not something the library controls: check HTD's
  *   `authorisationLevel` ({@link SignatureClass}).
+ * - **VEU lives in the subpath `ebicskit/veu`, and the library never signs a release there
+ *   either: it forwards a signature made somewhere else** (`src/veu/types.ts`). A VEU client is
+ *   made only from a keyring whose A006 key is *external* ({@link ExternalSignatureKey}: public
+ *   key and certificate, no private half); such a keyring cannot {@link EbicsClient.upload}
+ *   (`ClientError` `external_signature_key`) and cannot sign anything. So with such a keyring,
+ *   even with its passphrase and the process, nothing in the library can release an order. With a
+ *   keyring that holds its own A006 private key, an upload with `signatureFlag` `"present"` /
+ *   `"request-eds"` from a subscriber with E / A / B rights may release the order: that is the
+ *   bank's class, checked with HTD, not something this library prevents.
  *
  * @packageDocumentation
  */
@@ -185,9 +195,27 @@ export interface OrderTypeSpec {
  * - `HAC` — the customer protocol (order status report). Returned as bytes: it is ISO 20022
  *   (pain.002), which this library does not parse.
  *
- * Deliberately absent: every distributed-signature (VEU) order — none exists in this version.
+ * Deliberately absent: every distributed-signature (VEU) order. Those are not raw admin downloads
+ * of this entry point; they are reached only through `ebicskit/veu` ({@link VeuOrderType}).
  */
 export type AdminDownloadOrder = "HAA" | "HTD" | "HKD" | "HPD" | "HAC";
+
+/**
+ * The EBICS 3.0 distributed-signature (VEU) administrative order types, as `AdminOrderType`
+ * carries them (`ebics_orders_H005.xsd`: `HVUOrderParams`, `HVZOrderParams`, `HVDOrderParams`,
+ * `HVTOrderParams`, `HVEOrderParams`, `HVSOrderParams`, l. 158–193).
+ *
+ * - `HVU` / `HVZ` — the overview of orders waiting for signatures (HVZ with the order digest and
+ *   payment totals; HVU without the digest).
+ * - `HVD` — one order's status, digest, display file and signers.
+ * - `HVT` — one order's transaction details, or its original file.
+ * - `HVE` — adds a signature to an order. In this library only ever with a signature made outside
+ *   it (`ebicskit/veu`).
+ * - `HVS` — cancels an order. Not offered in this version (its signed content is not yet sourced).
+ *
+ * Reported by {@link HtdInfo.veuOrders}; never accepted by {@link EbicsClient.downloadRaw}.
+ */
+export type VeuOrderType = "HVU" | "HVZ" | "HVD" | "HVT" | "HVE" | "HVS";
 
 /** An administrative download order, for {@link EbicsClient.downloadRaw}. Valid with both protocols. */
 export interface AdminOrderSpec {
@@ -335,6 +363,13 @@ export interface SubscriberKeysState {
   readonly iniSentAt: string | null;
   /** When HIA was accepted by the bank (ISO 8601 timestamp), or `null`. */
   readonly hiaSentAt: string | null;
+  /**
+   * `true` when the A006 signature key is **external**: the keyring holds its public key and
+   * certificate only, and the private half lives with a signer outside the library
+   * ({@link ExternalSignatureKey}). Absent otherwise — so the state of every keyring that holds
+   * its own signature key (all version-1 keyrings) is exactly what it was before VEU.
+   */
+  readonly signatureExternal?: true;
 }
 
 /**
@@ -408,10 +443,75 @@ export interface Keyring {
 /** A passphrase for sealing a keyring. Strings are taken as UTF-8. */
 export type Passphrase = string | Uint8Array;
 
+/**
+ * A public key as the library accepts it: SPKI as PEM text (`-----BEGIN PUBLIC KEY-----`) or DER
+ * bytes. Never a private key.
+ */
+export type KeyInput = string | Uint8Array;
+
+/**
+ * The subscriber's A006 signature key when its private half is held **outside the library** — in
+ * a browser, a hardware token, another process. The keyring stores only these two public facts;
+ * no API of the library accepts, holds or returns the private half of such a key.
+ *
+ * - `publicKey` — the RSA public key (2048–4096 bits, as for every subscriber key).
+ * - `certificate` — its X.509 certificate (PEM or DER), self-signed by that same key
+ *   (`sha256WithRSAEncryption`) and holding `publicKey`. Made with
+ *   {@link EbicskitApi.signatureCertificateTbs} + the signer + {@link EbicskitApi.assembleSignatureCertificate},
+ *   so that no private key ever enters the library. H005 INI sends it as `ds:X509Data`.
+ */
+export interface ExternalSignatureKey {
+  readonly publicKey: KeyInput;
+  readonly certificate: string | Uint8Array;
+}
+
 /** Options of {@link EbicskitApi.createKeyring}. */
 export interface CreateKeyringOptions {
   /** The passphrase every later {@link Keyring.seal} uses. */
   readonly passphrase: Passphrase;
+  /**
+   * Makes a keyring whose A006 signature key is external (see {@link ExternalSignatureKey}).
+   * `createKeyring` then generates the X002 and E002 keys right away (see
+   * {@link CreateKeyringOptions.generate}) and stores the signature key as public facts only; the
+   * keyring is sealed in content version 2. Such a keyring:
+   *
+   * - can do key setup (INI from the public key and certificate, HIA, the letter, HPB, activation)
+   *   and every download, through `ebicskit`;
+   * - **cannot upload** — `upload` / `uploadRaw` refuse with `ClientError` `external_signature_key`,
+   *   `sent: false`, before any other check;
+   * - is the only kind of keyring `ebicskit/veu` accepts (any other: `veu_needs_external_signer`);
+   * - refuses {@link KeysApi.generate} (`keys_exist`): its keys exist from the start.
+   *
+   * The certificate must hold the public key and verify under it; otherwise `key_import_failed`.
+   */
+  readonly externalSignatureKey?: ExternalSignatureKey;
+  /**
+   * Only with {@link CreateKeyringOptions.externalSignatureKey} (refused otherwise,
+   * `invalid_options`): how the X002 and E002 keys are generated. Defaults as for
+   * {@link KeysApi.generate}, except `certificates` (default `true`: the external key has a
+   * certificate, so the keyring is set up for the certificate form) and `subject` (default: the
+   * subject common name of the external certificate).
+   */
+  readonly generate?: GenerateKeysOptions;
+}
+
+/**
+ * Input of {@link EbicskitApi.signatureCertificateTbs}: what goes into the self-signed certificate
+ * of an external A006 key. The fields mean what they mean for {@link KeysApi.generate}'s
+ * certificates, and the encoder is the same one (key usage `nonRepudiation`, as for every A006
+ * certificate the library makes).
+ */
+export interface SignatureCertificateInput {
+  /** The external A006 public key. */
+  readonly publicKey: KeyInput;
+  /** Certificate subject (also the issuer: the certificate is self-signed). */
+  readonly subject: CertificateSubject;
+  /** Start of validity, truncated to whole seconds. Default: now. */
+  readonly notBefore?: Date;
+  /** Validity in days. Default 1 826 (five years). */
+  readonly validityDays?: number;
+  /** Serial number bytes, 1–20. Default: 16 random bytes. Give it (and `notBefore`) for a reproducible TBS. */
+  readonly serial?: Uint8Array;
 }
 
 /** Options of {@link EbicskitApi.openKeyring}. */
@@ -675,6 +775,10 @@ export interface EbicsClient<P extends Profile = Profile> {
    *
    * The bytes are sent exactly as given: no parsing, no rewriting. Resolves when the bank has
    * accepted the last segment. A rejection says in `sent` whether the bank may have the order.
+   *
+   * A keyring whose signature key is external ({@link CreateKeyringOptions.externalSignatureKey})
+   * cannot upload: `ClientError` `external_signature_key`, `sent: false`, checked before anything
+   * else (the library holds no key to make the user signature with).
    */
   upload(role: RoleName<P, "upload">, data: Uint8Array, options?: UploadOptions): Promise<UploadResult>;
 
@@ -873,6 +977,20 @@ export interface HtdInfo {
   readonly accounts: readonly BankAccount[];
   /** Orders and this subscriber's permission for each. */
   readonly orders: readonly OfferedOrder[];
+  /**
+   * The distributed-signature (VEU) orders HTD / HKD list for this subscriber, so a caller can
+   * check "may this user list and sign" before trying (`ebicskit/veu`). Absent when the parser does
+   * not read them; an empty list when it does and the bank lists none.
+   */
+  readonly veuOrders?: readonly OfferedVeuOrder[];
+}
+
+/** A VEU order HTD / HKD lists for the subscriber. */
+export interface OfferedVeuOrder {
+  /** Which VEU order. */
+  readonly type: VeuOrderType;
+  /** The subscriber's authorisation level for it (`E`, `A`, `B`, `T`), where the bank gives one. */
+  readonly authorisationLevel?: string;
 }
 
 /** Parsed HPD: the bank's parameters. */
@@ -1019,6 +1137,25 @@ export interface EbicskitApi {
   openKeyring(sealed: Uint8Array, options: OpenKeyringOptions): Promise<Keyring>;
   /** Builds a keyring from existing keys (see {@link ImportKeyringOptions}). */
   importKeyring(options: ImportKeyringOptions): Promise<Keyring>;
+  /**
+   * Step 1 of a certificate for an external A006 key: the DER of the certificate's
+   * `TBSCertificate` (RFC 5280 4.1), signature algorithm `sha256WithRSAEncryption`. Pure; needs no
+   * private key.
+   *
+   * The external signer signs **these bytes** with the A006 private key using
+   * **RSASSA-PKCS1-v1_5 with SHA-256** (the certificate's algorithm — not the PSS of A006 order
+   * signatures). With WebCrypto that is `{ name: "RSASSA-PKCS1-v1_5" }` over a key imported for
+   * that algorithm: a `CryptoKey` imported for `RSA-PSS` cannot make this signature.
+   * Bad input: `ClientError` `invalid_options` (`sent: false`).
+   */
+  signatureCertificateTbs(input: SignatureCertificateInput): Uint8Array;
+  /**
+   * Step 2: the certificate's DER from the TBS of step 1 and the signer's signature over it.
+   * Verifies the signature under the public key inside the TBS first and refuses otherwise
+   * (`ClientError` `invalid_signature`, `sent: false`); a TBS that is not one this library's step 1
+   * could have made is `invalid_options`. The result is what {@link ExternalSignatureKey.certificate} takes.
+   */
+  assembleSignatureCertificate(tbs: Uint8Array, signature: Uint8Array): Uint8Array;
   /** The library's HTTPS transport with custom options. */
   createHttpsTransport(options?: HttpsTransportOptions): Transport;
   /** The shipped bank variants. */

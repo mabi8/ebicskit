@@ -21,6 +21,12 @@ const stubs: [pkg: string, module: string, exports: string[]][] = [
   ["P h004", "../../src/protocol/h004/index.js", ["createH004RequestBuilder", "createH004UserSignature", "createH004ResponseReader"]],
   ["Q client", "../../src/client.js", ["createClientFactory"]],
   ["Q client", "../../src/unpack.js", ["createUnpacker"]],
+  // VEU run (veu-plan § 6): V0 wrote these as stubs; each owner replaces its module, same exports.
+  ["VA keys", "../../src/keys/external-certificate.js", ["signatureCertificateTbs", "assembleSignatureCertificate"]],
+  ["VB requests", "../../src/protocol/h005/veu-request.js", ["createVeuRequestBuilder"]],
+  ["VC order data", "../../src/orders/veu.js", ["createVeuOrderDataReader"]],
+  ["VF transaction", "../../src/transaction/veu.js", ["createVeuTransactionRunner"]],
+  ["VQ client", "../../src/veu/client.js", ["createVeuClientFactory"]],
 ];
 
 describe("stub signature files", () => {
@@ -61,9 +67,26 @@ describe("public entry point", () => {
     expect(Object.keys(mod).sort()).toEqual(
       [
         "createClient", "createKeyring", "openKeyring", "importKeyring", "createHttpsTransport", "profiles",
+        "signatureCertificateTbs", "assembleSignatureCertificate",
         "validateProfile", "checkProfile", "describeReturnCode", "isEbicsError",
         "EbicsError", "TransportError", "TechnicalError", "FunctionalError", "VerificationError", "ClientError",
       ].sort(),
     );
+  });
+});
+
+describe("ebicskit/veu entry point", () => {
+  test("exports exactly the EbicskitVeuApi runtime members", async () => {
+    const mod = await import("../../src/veu/index.js");
+    expect(Object.keys(mod).sort()).toEqual(["createVeuClient"]);
+  });
+
+  test("package.json maps the ./veu subpath to the built entry point", async () => {
+    const { readFileSync } = await import("node:fs");
+    const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as {
+      readonly exports: Readonly<Record<string, unknown>>;
+    };
+    expect(pkg.exports["./veu"]).toEqual({ types: "./dist/veu/index.d.ts", import: "./dist/veu/index.js" });
+    expect(Object.keys(pkg.exports)).toEqual([".", "./veu", "./package.json"]);
   });
 });

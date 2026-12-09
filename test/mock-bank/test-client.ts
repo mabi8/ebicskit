@@ -54,7 +54,7 @@ export async function vectorBankKeys(bits: 2048 | 3072 | 4096 = 2048): Promise<{
 
 const nsOf = (p: ProtocolVersion) => (p === "H005" ? NS.H005 : NS.H004);
 
-function signRequest(root: Element, key: KeyObject): string {
+export function signRequest(root: Element, key: KeyObject): string {
   const sig = build(
     [
       "AuthSignature",
@@ -102,7 +102,7 @@ export interface Bank {
   readonly enc: KeyObject;
 }
 
-function bankDigests(protocol: ProtocolVersion, bank: Bank): Spec {
+export function bankDigests(protocol: ProtocolVersion, bank: Bank): Spec {
   const h = (k: KeyObject, cert: Buffer) => (protocol === "H005" ? certificateHash(cert) : publicKeyHash(k)).toString("base64");
   return [
     "BankPubKeyDigests",
@@ -156,7 +156,7 @@ function staticHeader(protocol: ProtocolVersion, bank: Bank, order: Order, direc
   ];
 }
 
-const rootAttrs = (p: ProtocolVersion) => ({ xmlns: nsOf(p), "xmlns:ds": NS.DS, Version: p, Revision: "1" });
+export const rootAttrs = (p: ProtocolVersion) => ({ xmlns: nsOf(p), "xmlns:ds": NS.DS, Version: p, Revision: "1" });
 
 export function downloadInit(protocol: ProtocolVersion, party: Party, bank: Bank, order: Order, user = USER): string {
   const root = build([

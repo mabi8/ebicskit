@@ -1,0 +1,321 @@
+{
+  "format": "ebicskit-vectors/1",
+  "command": "verify-a006",
+  "suite": "webcrypto",
+  "description": "A006 signatures made with WebCrypto (crypto.subtle RSA-PSS) over VEU order digests, as an external signer makes them; verdicts by PHP. The signatures are inputs pinned by this file (WebCrypto cannot be seeded); each is re-verified by WebCrypto on regeneration",
+  "generator": {
+    "tool": "test/oracle",
+    "reference": {
+      "name": "ebics-client-php",
+      "url": "https://github.com/ebics-api/ebics-client-php",
+      "commit": "6f6d430c4adb2d93fd485abe36f20767bc8444bd"
+    },
+    "image": "php:8.5-cli@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618",
+    "patch": {
+      "file": "test/oracle/docker/ebics-client-php.patch",
+      "sha256": "38893885d756fb7fba56ce4435397edaab3f01b2372e397350bdeb8b4a0617a6"
+    },
+    "regenerate": "EBICS_ORACLE_UPDATE=1 npm run test:ebics-oracle"
+  },
+  "cases": [
+    {
+      "name": "webcrypto-2048-V001",
+      "description": "subtle.sign RSA-PSS saltLength 32 by rsa-2048-a (WebCrypto) over the 32-byte DataDigest of V001 (SHA-256 of test/fixtures/veu/orders/V001.xml): valid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "N5CHrI8BKWsBGUb+ELavoqMW1HkVrqJQQraUPlCmFC5H5P4X6lFS27CSAmhs0VhdpDSesign3Rdqx4SFoQjpngMilAecJt8XrwL0wZX57yoZiQPH7iPUZoYuRRMWG9APU2G4XvSfS3KQtz1lvAq+JYlnxsbB5l89u3M7pBxUtfUO/5vqdD4Q+O2aGW2U+UGiWGYBLePhnpe5NZzcAHtV73v4MqjjNgpTdi0yC7I37Vcm9knVTRBcocdyVBrujStj0s8EAxpFbyHUPfNTeQi5ChIyjfnerXesSJ6aJXLk1oH3srNGxTRy5gcb1OqBhQom6lU/B2JMjBMh7Nf7jHYjJg=="
+      },
+      "output": {
+        "valid": true
+      }
+    },
+    {
+      "name": "webcrypto-2048-V002",
+      "description": "subtle.sign RSA-PSS saltLength 32 by rsa-2048-a (WebCrypto) over the 32-byte DataDigest of V002 (SHA-256 of test/fixtures/veu/orders/V002.xml): valid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-a",
+        "data": "bRZXuEBAEnEqzCDomxsd50wFr+BBt7F4MANvbVm/bgc=",
+        "signature": "oKE7SFHsr3jVVmA4bM5yxuKfh4V4QNeXU8fccBJzG9ICWnyjLT+4aDh6dsI/R6q3EvxnQ1NBkn4vua5d2PqtVyCSKrK1epdQW4XrsJvDCfSFmpIPxe4QE+b2sWN8zgKpnSKnIQQCBbJovnJalwm144+FuErFnvLu0TXvdUYDDhMND0dZ6d/QZHVTLT/EhD9zanyokmfxFfh77tilFgTISqxdBv87+NqIo9htcvz+3oX+tXPmvjpZ8tx8ovvJeCLRPBWEHibkXn1RfrF6fa+IViIRksqdN3oEdHcNJZ7IMhOpMRLTcF9F2VeKBUx970/hjGe8Fg7PMIo4/82teAZs4Q=="
+      },
+      "output": {
+        "valid": true
+      }
+    },
+    {
+      "name": "webcrypto-2048-V003",
+      "description": "subtle.sign RSA-PSS saltLength 32 by rsa-2048-a (WebCrypto) over the 32-byte DataDigest of V003 (SHA-256 of test/fixtures/veu/orders/V003.xml): valid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-a",
+        "data": "juzIGQbRYJ/CnLY3HQffCgAxSHMFwnEOR8dSdDM+sGA=",
+        "signature": "r9/ReyZeYwMI17T0LKA9Ovfo/XxWvQmjwpcTvlvC492XHDm2ygN2i4L/Fx3zP49cTQ+7lVkrOGBhCjpIFjFuivSDKcLeeXnyhGLS1tWsfKM72/AHjaoAMqLj9Xm819565iDscoJQl2L7Q8unKKAq7G4Iz8boyski41qnke1mXxM1SfGiMZYHpRzClTsG21ZJgF6X+obp56PSE82h/yfSRlAES8JSxB9wytErhxgA6oZAmHYFduvIRokR9/IpxWyBJClbkGyq4vKldv95KmlnZvoU/GyLs2SLr0ELx/FHBdnLQKVCfxhj7Gi8g1rSy6QFLHPYrInPJGiFd9BdffgVWg=="
+      },
+      "output": {
+        "valid": true
+      }
+    },
+    {
+      "name": "webcrypto-2048-tampered",
+      "description": "the valid WebCrypto signature with one bit flipped: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "N5CHrI8BKWsBGUb+ELavoqMW1HkVrqJQQraUPlCmFC5H5P4X6lFS27CSAmhs0VhdpDSesign3Rdqx4SFoQjpngMilAecJt8XrwL0wZX57yoZiQPH7iPUZoYuRRMWG9APU2G4XvSfS3KQtz1lvAq+JYlnxsbB5l89u3M7pBxUtfUe/5vqdD4Q+O2aGW2U+UGiWGYBLePhnpe5NZzcAHtV73v4MqjjNgpTdi0yC7I37Vcm9knVTRBcocdyVBrujStj0s8EAxpFbyHUPfNTeQi5ChIyjfnerXesSJ6aJXLk1oH3srNGxTRy5gcb1OqBhQom6lU/B2JMjBMh7Nf7jHYjJg=="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-2048-other-key",
+      "description": "the valid WebCrypto signature checked with rsa-2048-b: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-b",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "N5CHrI8BKWsBGUb+ELavoqMW1HkVrqJQQraUPlCmFC5H5P4X6lFS27CSAmhs0VhdpDSesign3Rdqx4SFoQjpngMilAecJt8XrwL0wZX57yoZiQPH7iPUZoYuRRMWG9APU2G4XvSfS3KQtz1lvAq+JYlnxsbB5l89u3M7pBxUtfUO/5vqdD4Q+O2aGW2U+UGiWGYBLePhnpe5NZzcAHtV73v4MqjjNgpTdi0yC7I37Vcm9knVTRBcocdyVBrujStj0s8EAxpFbyHUPfNTeQi5ChIyjfnerXesSJ6aJXLk1oH3srNGxTRy5gcb1OqBhQom6lU/B2JMjBMh7Nf7jHYjJg=="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-2048-over-order-data",
+      "description": "WebCrypto signed the order FILE instead of its digest; checked against the digest: invalid (A006 hashes the 32-byte digest once more, SHA-256 twice in total)",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "rdfTsElZRSeqRj3KKsL/rBtoz3YZYONPGveqORuPNA8ZnM3M2CkeqQIyikSu1fB8TvWTWkYfjI6aGpxrUrcdp1wmJq5cReM0ySRvcF/F0DCxmZx0FgWaQHYgSYJ9HcAflSjJ3b5GnTLcwEYgsOpQE/vDaMWvgtlpoGZYkYgC5MW1Kd2/OBThsn1IE04UKFqsARUQnhXQcenYwYNhqK+GyHZLttrp444pHbCsOg48O27mkHigMb93nVREgeDiqukVBqDGa7NlKHDJfXeZVUiFdfd/pCClKC+3WQ7m33nhjbBB6246CBlok2DD1Z46D8RaC+WyO4CTogHQKMocD7wgQA=="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-2048-pre-hashed-digest",
+      "description": "the signer hashed the digest itself before subtle.sign (SHA-256 three times); checked against the digest: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "opD00vshTRe7eyf9ZZgzL0vuxP1jzbTzYENk+g4MD/Wcvq0zsMJ+SIKdR8xmvMyvyRkhn7kEC2f38YurJ4Hgry+odC6uQ2PolofxoAP09ECGHfPda+WG06Lzr086UfI44PjNRTrEfTLEddv0HibxpZy7i+0kTy5aRNN7jTuXbOXXi+Ot/Ej4UtmjQNHpJi0Gr6f2ly5BLHx1LJO3BlViW8fCDEnE98cI8I2DozpQzED+Z/7OQgk9Phdl4sancs8NvfcFUc1gDFGLd07yYrceYEOUG+mwRgVd5Wrrco8BZc337VQIOioIYnXZCYamPf4OdJSUDaZYunnOboOK83+aww=="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-2048-salt-20",
+      "description": "subtle.sign RSA-PSS saltLength 20 over the digest (valid PSS, not A006): invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "Q+dHPNfLkIb6ZhIkKwJoISKbD0eWhxhCUacIVFyR85Ci6IpQgAQAn/5AnYRIwEDJVUJqFu8Qx6zfznS/k1RGrVz7wkY5sdwwAzV9rwr9JELp3uxaEojP+ekirx1oPo0fR3EiQEOtKNbM8XxRsKKD7jJT+vgmizZkFB6YBcDHlPDm6bs2TWCU6YSynPfHgh+z4TqOrulcWZ92+5Hp248hAVcOnDHRkq5etsGXdCqnQFF6hsf5YomWqPkt4U3IEIV6qCqWbga2tjLHGoWV45nXZUfYR7fAK/os/6Cnp9d00d4IPYM5nSUfxy7a5HZZL1imHf3Od+5YEKQO763IPKicJA=="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-2048-salt-0",
+      "description": "subtle.sign RSA-PSS saltLength 0 over the digest (valid PSS, not A006): invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-2048-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "UVhgCf0r9BKPgizJB2L04Gw4hdU2UyjNPIEf4k9JseyOGhwHkLlE7PZWRN3JLR4dGYhiBrOuUBxRgr5DggQxxrtVO/qsKPsVgwdt0YSncWqd5zJuiiPp9oOmdQOP8tY/P2usZiP1jovs+TJbu404aUC4QqPTDp92tIvXOIcji3efjb2HhqTBNMzAnbaF9oR8CgEu4Lx+UrumVLoG/uttZ8+CFlqVu+RwIDxjivoXulvs0D++PeDGme5N6JY4DGnfT6MIGio5KqEGkepnMJ+bfB6dIid04cvuG9pZj4zGY/YdTeYhPiC8KmvooNWrbxtjCjDI6yeIMh/10aFoDwPoFQ=="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-3072-V001",
+      "description": "subtle.sign RSA-PSS saltLength 32 by rsa-3072-a (WebCrypto) over the 32-byte DataDigest of V001 (SHA-256 of test/fixtures/veu/orders/V001.xml): valid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "dvKElLXIS9fHKmm2xZscqUoqtKBHSun5vywoRuaOH55MNGNbTRlvKg8rSS9iVAPiKB91wwP4K8iRoHisWsdgLKjI34dBC1cLSA2ARn0J8YjmMS+Jz2FcJM8TnQJHtD5I6eFzwrDNOpLWsAWKv+DxuUviuBZBJCGu1yxgkucfELmu0kcBwjqJrwFI3uBCav9qRbZk47F5MAoBbubHmjKSt/5QZl+YirU9FfvE332GFMGTp/g+9PywvvO+77MloQm9Q5PumfEPfUfGc+WjLo7/+QCUEmhfZ7PiKZQcc/ATRgNzJEAG4ShQsng1WlJ+dQJNzEtxQwzALnZAzUEij49PtHIyMOyx+pqxq7AGisgsvpDOqIS9zqB59ztmUQ85qVmgkUU1fQ7Lxsd6WGbSvHEO5cZLlU7sJcxWsSZTMzbtLM8x/N453yhpeY1UyPuU3LrK66dBI0YyOmtiMHjsBM/+RWiroYJkgDGGJJagf6I9g060P39DV+ud5iqtCLd4RlB3"
+      },
+      "output": {
+        "valid": true
+      }
+    },
+    {
+      "name": "webcrypto-3072-tampered",
+      "description": "the valid WebCrypto signature with one bit flipped: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "dvKElLXIS9fHKmm2xZscqUoqtKBHSun5vywoRuaOH55MNGNbTRlvKg8rSS9iVAPiKB91wwP4K8iRoHisWsdgLKjI34dBC1cLSA2ARn0J8YjmMS+Jz2FcJM8TnQJHtD5I6eFzwrDNOpLWsAWKv+DxuUviuBZBJCGu1yxgkucfELmu0kcBwjqJrwFI3uBCav9qRbZk47F5MAoBbubHmjKSt/5QZl+YirU9FfvE332GFMGTp/g+9PywvvO+77MloQm9U5PumfEPfUfGc+WjLo7/+QCUEmhfZ7PiKZQcc/ATRgNzJEAG4ShQsng1WlJ+dQJNzEtxQwzALnZAzUEij49PtHIyMOyx+pqxq7AGisgsvpDOqIS9zqB59ztmUQ85qVmgkUU1fQ7Lxsd6WGbSvHEO5cZLlU7sJcxWsSZTMzbtLM8x/N453yhpeY1UyPuU3LrK66dBI0YyOmtiMHjsBM/+RWiroYJkgDGGJJagf6I9g060P39DV+ud5iqtCLd4RlB3"
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-3072-other-key",
+      "description": "the valid WebCrypto signature checked with rsa-3072-b: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-b",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "dvKElLXIS9fHKmm2xZscqUoqtKBHSun5vywoRuaOH55MNGNbTRlvKg8rSS9iVAPiKB91wwP4K8iRoHisWsdgLKjI34dBC1cLSA2ARn0J8YjmMS+Jz2FcJM8TnQJHtD5I6eFzwrDNOpLWsAWKv+DxuUviuBZBJCGu1yxgkucfELmu0kcBwjqJrwFI3uBCav9qRbZk47F5MAoBbubHmjKSt/5QZl+YirU9FfvE332GFMGTp/g+9PywvvO+77MloQm9Q5PumfEPfUfGc+WjLo7/+QCUEmhfZ7PiKZQcc/ATRgNzJEAG4ShQsng1WlJ+dQJNzEtxQwzALnZAzUEij49PtHIyMOyx+pqxq7AGisgsvpDOqIS9zqB59ztmUQ85qVmgkUU1fQ7Lxsd6WGbSvHEO5cZLlU7sJcxWsSZTMzbtLM8x/N453yhpeY1UyPuU3LrK66dBI0YyOmtiMHjsBM/+RWiroYJkgDGGJJagf6I9g060P39DV+ud5iqtCLd4RlB3"
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-3072-over-order-data",
+      "description": "WebCrypto signed the order FILE instead of its digest; checked against the digest: invalid (A006 hashes the 32-byte digest once more, SHA-256 twice in total)",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "CCWIzHSgn2kFnaHupNkL+9Tq+LTRcWU6nvSmihzLLDi9yyS2L0X4boCZ5LFdXbPzhpSscrBv5VXt7cUtwqgvWIElbgoUr3qglZmyALERYWAY+/Vf9lWYGkl/5TOseHv2cgWJtWsACDZ2S+SU31f2+qsI3NnGR3m68Yo6dtVaDTJeph09vn+ygRvFkqpNxBjB4QKoFffQpHB51PeG8Wxx5JA9C1ibBqgoEEDgqVtMsAibKIDIGO7z0vmXzwnT6opmDCOxsGvCbK7Q5zwr9eEiqW7Sc5zDmIL+c8zKrnHXOSeM9Xsxdu16+lV3paP44Re0vxFc5yLpRG0iRm5ySUg5WRBReAzWbfkhHrpdIQFRvTFnaWvA/4XS9UeBhCkeYe81ewy79ZH+TE01lOu2Yh+FiXrHBlyLQPxnDNCBpnfTA8ZhJEtajITk8OrKM4FaOeyWco0lCnMQdJIngZSNpeu/wUwjSUq32iN4mDxmNSRU8u0+0yRPQdD/yXV701+I2L0h"
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-3072-pre-hashed-digest",
+      "description": "the signer hashed the digest itself before subtle.sign (SHA-256 three times); checked against the digest: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "ZBCzmI28fMLisitXCOzZut79DHyq5f5bFUx9lesdPYS7E3VIfpNWf6bbk1CoaOUs/gdOXzPwu57Ev0cNdfavcfxPM0hjy6WHugMbADEf7h2MpfB9BhHr9+n6aYXB+jGbsVm12R8bV+csYlFI/b1on6g9X9OiRoH20YZKO7oQK/fVU2ILDfO3NhCqypSO6rNWY2bqsUqoEdUdPW41C9gS1QPzR7dTw4NR6yowvPzhmQXxAAOXkzXYP/gwNLlTb6DlK8OwNC9NVHlLde0405C9zHEhljAxSPdYDQfRBs659g+c071KvLFOIGGEwc9R/1/V+PDOtZw7aEse98vQs9wGxZtzHmQRbadcLMicZ5JxlcY6u8RLGH3VJF4NzDiaDfyb1XnS4eO67fiUboGf0gZpbKVIvOd5Ckl8N9k6CIpRDTqkbBZ9dU/L5L/zhPd1u6eHDUmjD9IYgK2U1v/oGws1pNbnX86cVe2pvaMBFPdCB3FRwv3dUnpHgDuO1L/9AAuB"
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-3072-salt-20",
+      "description": "subtle.sign RSA-PSS saltLength 20 over the digest (valid PSS, not A006): invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "jI/GoreM59IxEbkvdZMXndABETyMaHJwfYwLnQMTgFRQ5582Lj9G6J3tWsdKBfNcrtZHgb3rvnal8yMumgsBbzu1/ZsVppCuUDhuiHEGQZKjMvOq7rHtJz/0pl4GIxYKnOdQzogifMRTwGGIPjAdoza/OndrFcjBiGx1c06hgzAKbb2/JCntASJ8TEsufIvjUVG+JOeolEvnspEHWxj2NcPW67lWQ014L66FijvxztShUKZlmauW1LEtqPxsboA7oCONlIfuoJGvlKe1xOXoTwktZoPE956M5fJt6CD7mnbdDibhKo0fqeKEXkLOlFW/4XZ+muIchUgBZj6iLQf/J+8u6QHWGkNjTvXR7OAoyA8/30rg7kBzr+v7nwIH/f323eOmuZ27Tfl/8c20hBF8bS4YgwyN4vIzSnWxp5F/Ee1pfFqlwqkDdxQ5FkuQShn240x5rma1XKRPoDiEOomoA50yqI477jfdaOxzZ9yGaVbl7OQ/qOFL8KqfAfOweJsv"
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-3072-salt-0",
+      "description": "subtle.sign RSA-PSS saltLength 0 over the digest (valid PSS, not A006): invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-3072-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "WRfaUCTAgxLdNi9eBVmVkqOkjPgYnxNmGtALVDG8AQHusBhOxENoP3RMmmPk1u53AS5x2aJJqzixqAJTd9Qtzz1yyM7zslv/b/IMZSJGX3owpBcJmtQicsSpexHia8PGb0+xgKU56F/tPQch0BqMECfb4sJ6ggOPYCBgN1oRtMFjT7DnlmC3h0VAUHhpk/SKCAOhIZkQB6cpjWT6ykFUNeR4sKj/5xdmFcJU1/sOEDLyrLNNiTkVmP23ygDSOGGPHqb4/CTMkiKSdejMD3NfkRO5JK8JK6o7jbcbCH27wrvJVNbJNlI0QKmx/TA8gQ4QbvlJcvEYJDSrxeYOTo7tBdMwEHTD7qeQ+tXlzUFJKDE4z5R++Glsu4jPaEDvW2VRLZKI1gaz7qXLnZNML0VtPPeSD2boh17c1C1KrpjnUIuZmgLyCa9L9qxCIFVAjCF5V8Ix3bPD7YI8p9y0eVvHrLpb+/IVkZetxXVQnbK691E29PZ66kzFB4QrbjcYrXUt"
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-4096-V001",
+      "description": "subtle.sign RSA-PSS saltLength 32 by rsa-4096-a (WebCrypto) over the 32-byte DataDigest of V001 (SHA-256 of test/fixtures/veu/orders/V001.xml): valid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "gj4AqhBCK2OdKtwmA5Av1Dx4u5Fpv4Je7235q6SxfByF8PuDxeQZpZTqzt5QIEu90soG/IWNZ2fqSXFcZ/OxRa328pWcNxrdKHGacDG6I01+8kgWnGqEvBrBCbk4r8lLaq7d+9JeSrDjkzUQDl9WI6cxkuBwEedntAvwF1HT9ws0VE3OA2XvwWNKQC0PHTY9fLocP+HKrWa3k11tVxOKcyf7tTFJwBUW44HRzEheKws2fM/VhintNnR6JautKUpUjmSZzIkd0OqSbXOjofb4WkuB7Wpi3fTtUWtIDmgg7LOcpPlrmG+i1drHGX7/WFQeRffCZ1xYG6RG/WapqMKrfARkw1TMltv7R0hwUBqYuGMr95wH+ODXThQh4ER2N8dYO0YrQUoRH0q37IxLeapJqrfzVtpOfn6Npc0eCJkzow0VZqpuNVGUHDIysTPABX+IraqU9okTEMUA6VOefgLyQbk1SSr4aIqmXxdEUchOE6ihoWBhKyptwQXziE2A6FOppLRJEg/RMf/KMOs3hSPDx7wyQ9WNyTK7Mguzaplg0w8msBlkeBwLcOpz8O28LxpoJA2I8rNNQW9BLsi2ONk92oFn+t0zfh7dwbzQpgd/0eAmZ9hgfJfdBrZJ6zXMi8GXgGuwUEtMY1fhXe+3bSI6QLxgL4XrU2MHlsj8UaQ38FM="
+      },
+      "output": {
+        "valid": true
+      }
+    },
+    {
+      "name": "webcrypto-4096-tampered",
+      "description": "the valid WebCrypto signature with one bit flipped: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "gj4AqhBCK2OdKtwmA5Av1Dx4u5Fpv4Je7235q6SxfByF8PuDxeQZpZTqzt5QIEu90soG/IWNZ2fqSXFcZ/OxRa328pWcNxrdKHGacDG6I01+8kgWnGqEvBrBCbk4r8lLaq7d+9JeSrDjkzUQDl9WI6cxkuBwEedntAvwF1HT9ws0VE3OA2XvwWNKQC0PHTY9fLocP+HKrWa3k11tVxOKcyf7tTFJwBUW44HRzEheKws2fM/VhintNnR6JautKUpUjmSZzIkd0OqSbXOjofb4WkuB7Wpi3fTtUWtIDmgg7LOcpPlrmG+i1drHGX7/WFQeRffCZ1xYG6RG/WapqMKrfBRkw1TMltv7R0hwUBqYuGMr95wH+ODXThQh4ER2N8dYO0YrQUoRH0q37IxLeapJqrfzVtpOfn6Npc0eCJkzow0VZqpuNVGUHDIysTPABX+IraqU9okTEMUA6VOefgLyQbk1SSr4aIqmXxdEUchOE6ihoWBhKyptwQXziE2A6FOppLRJEg/RMf/KMOs3hSPDx7wyQ9WNyTK7Mguzaplg0w8msBlkeBwLcOpz8O28LxpoJA2I8rNNQW9BLsi2ONk92oFn+t0zfh7dwbzQpgd/0eAmZ9hgfJfdBrZJ6zXMi8GXgGuwUEtMY1fhXe+3bSI6QLxgL4XrU2MHlsj8UaQ38FM="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-4096-other-key",
+      "description": "the valid WebCrypto signature checked with rsa-4096-b: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-b",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "gj4AqhBCK2OdKtwmA5Av1Dx4u5Fpv4Je7235q6SxfByF8PuDxeQZpZTqzt5QIEu90soG/IWNZ2fqSXFcZ/OxRa328pWcNxrdKHGacDG6I01+8kgWnGqEvBrBCbk4r8lLaq7d+9JeSrDjkzUQDl9WI6cxkuBwEedntAvwF1HT9ws0VE3OA2XvwWNKQC0PHTY9fLocP+HKrWa3k11tVxOKcyf7tTFJwBUW44HRzEheKws2fM/VhintNnR6JautKUpUjmSZzIkd0OqSbXOjofb4WkuB7Wpi3fTtUWtIDmgg7LOcpPlrmG+i1drHGX7/WFQeRffCZ1xYG6RG/WapqMKrfARkw1TMltv7R0hwUBqYuGMr95wH+ODXThQh4ER2N8dYO0YrQUoRH0q37IxLeapJqrfzVtpOfn6Npc0eCJkzow0VZqpuNVGUHDIysTPABX+IraqU9okTEMUA6VOefgLyQbk1SSr4aIqmXxdEUchOE6ihoWBhKyptwQXziE2A6FOppLRJEg/RMf/KMOs3hSPDx7wyQ9WNyTK7Mguzaplg0w8msBlkeBwLcOpz8O28LxpoJA2I8rNNQW9BLsi2ONk92oFn+t0zfh7dwbzQpgd/0eAmZ9hgfJfdBrZJ6zXMi8GXgGuwUEtMY1fhXe+3bSI6QLxgL4XrU2MHlsj8UaQ38FM="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-4096-over-order-data",
+      "description": "WebCrypto signed the order FILE instead of its digest; checked against the digest: invalid (A006 hashes the 32-byte digest once more, SHA-256 twice in total)",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "LTuh72pmOzuYHVGTyUwTysfqTZPs6rEjpNd4NlR7B3BICTsbYL2ddjCuRxhrVRBJZfP2DsZZWfVXpXjNmxoDzICmrS9bpHJXWOlhJ4GDc2ODGO/LKIbbR+cEl1fCYzDxGXU/YVlOgFRucnikx1+O2FJzP+yo0E6SM7PWl+pZTSzerOcql7I5kDmRt8rpiRD1KzKf3k2G9Xu4zki8CATR7mETzgeMAfOmfoaha6GViHKvAUbXpRVSl4EaTWkNRSi8PLmFsWOorbtIXW3N2l9scqIUtkv6JHPbOuwi5L2wdWv9/2WGjVbeTa9vT799ilck2nTqK43bEBixKO9tYX0bVFvpK1q11qjH5Y/HbsVTAOtG8hBpvBAEWX+IqIWvgbxBvfUcXhcJXYkMHQl8oJSAh0Ha/Bz5XabaQxRYSK0TG+GWBoYXBo2leUyhyhtM9RUz3ICBSuRMiqf4I2LckiEQEqcDaeY46h8sEv6DaRP73lMOdUmi76I/rXAPKYvWqWGAICtnrV7XpoT0pRDiOmBYlwGZqKfHdl195dKx/XHbLHrff90lZ93qDqFnAn1oq9eMayA+/uv9c8/xSv3NZHSendyu/QZcnu57ScZ+jz7/bmZ24eqiyvEWuRX4nfvXeDep6oujncAZpZ9IxvBJF4vOzpuEhIwBB9P+llquxB8lqeg="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-4096-pre-hashed-digest",
+      "description": "the signer hashed the digest itself before subtle.sign (SHA-256 three times); checked against the digest: invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "ttFun1rwn83kEgJqz9sc1ogwqvIXZKbGvHkrTVTUxCdB2Lm+kCx+e5gtQLmGI3HBaixksdZnQM6hupkvwJ2xrxDlGNp+83o0hhf8RmER2p6UJleOSSzOxBEPpkWEsc0L4VfoOnMwmOkz8QRGj+VNf4vYYz3B2weRE42b8QXl9GnUpOU2mEwQcvrHEDeXV7oz5SAxFF886tP5WomBAfwmSz1ElDjqxzdiS8MEp8n4AbU7fn/agk2K9R3DkNdY5BnQgH4USIExBsmY4r+pCE3811I5Cl+viC2ZXiz+s0W48IXTIOim8k3Ljjrq2Yfh5WwXEe1lopkzskyaehCVUZAbGQKI6wRzVKQdis+MIDJmoR7T28e7Y1rTI4n/0/QJR6fAsqydLFQ2L0J4sDUStYFxCMEqAiKQXqqE5eh7v7nTLge7Hw0eL49ZeUfpOduErWbmnsbghz8q8FoYEhPaJ/HG11v284mVh9yBfU/TpL3H0IyWCfhVituweNAdF1gNumVBl4xRqIV8+ToTcDg1Fquo8rZi6x+Vop/oXX395D2+kaqJrjVXQk0oWNkWTF58pWbr989jRFjMUUAACjLH6GcoD3GEQ6Qgoyj/ak2jHsCiple/U1lOVYsT5NqQJkv+zqeueHH4exhbEswzwCWjiy4ofia/iIAklTIvfZzB5HMx6HQ="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-4096-salt-20",
+      "description": "subtle.sign RSA-PSS saltLength 20 over the digest (valid PSS, not A006): invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "t5u+42PRTRoIudv9qN6ULHoiYHMIVWfGuK5aYIgl157rDIBgQZ7zvm7mf1insaMjT+dRBVLFYsOtSBww7xMF7hDTFQ9gZEhPi04qupbZ9t+XYNomKvcmskkLWFRvaTA45WdaVUbgBrh2VvBSPdT6Iq5kQTT9jshp9eKLYIOmCKF8xADMYOOlj4EDPlyiB94FXY70KiAipUAx1uTv9yqTw7i88WBbrWCS173GjEBdSz7cJg2vI3qj96+HKGWBE5YmuraUCpSJUKCh9camz+vd8WmV6tI10EcMnkLVNcGC98wOmf8Dv+1U5/Y3AnRveXJEPYQJPoip/Apag3zVu8TAB5IhSZvLVWPmUQ6q2ghY2vyyCbXB6WNRJBW8rXb7qKJIyuvQf6BdF2eaxftmW7PypP2M2zsByq7bhQAxoyIubgPYABjOqadUKI1XauGVrf4cBpgNVJnHLZQg7kJYd6qCPcvFoxFNhsKyfWsAK1TEZFDILEOXBouecpbIYlOyN3dtznrzU0gb3ZfBo8b4RXZ/l4+0JbUGCwGdNO/gYAE5Jrm+pNBWbfOvMrrkzfe5espPefMvuj1MAGB6xWcB8kt0QyKWm4Cj84WVbq8ahDh/kgaQmxmS3tPMw+FL5ff2gsbTbECmE+lZaBWnm5w28+lQ3LBt6Xzk8M3Y5zTxNdNzPM8="
+      },
+      "output": {
+        "valid": false
+      }
+    },
+    {
+      "name": "webcrypto-4096-salt-0",
+      "description": "subtle.sign RSA-PSS saltLength 0 over the digest (valid PSS, not A006): invalid",
+      "compare": "byte-equal",
+      "input": {
+        "publicKey": "rsa-4096-a",
+        "data": "SSsBxpMosVz4u1ZazgGiAXhIGJl1CoozrLyn/UWoVsk=",
+        "signature": "iKTRUj4lalfR06AfPBHkpecJD27270pWFF7cS5MmtfUvacKlKBw5bK+F65hkAghEVsSvUNPiwrKA2UHE09kVb/gQBZ3mN3CNxsZG/GuPvRtu10A0PPUvd6CXmCoSCLuMYmDglXaVzkNOLqB0gfHUnL1T5Hczu8l1BstfiROFZBFzZDq89fN9Z+AQ7EpPaVgCt2zzY2Y9s3QAbKQgs27ySvcTQ8NFbQfg1Ljazdicjd7BIXMRnwTnit69xvNuRoUQumCQeO7BkREmw2XI348QJMvFsd4cqiDf6YxuyCCTItDZG7hH48A9X1Wx4z47/8fbWzS2rvenVyO1Rhj918osoQUhUedXX6HLfnP9RB77cMKBPyoqSOXzR+0vkwym7WlXlU93av6LY3bZ3CLwqPemicC3ILJjb0vtbrk7kwfHa+2+OGY2D2wEigqYp5dN9w4C5R7AbTJjBW5gQPxgEkZIq8KVj0p813VJwHO215bU6uYZhY4uXT1giMPvNIMudKRQuX6uHDvkLnIRVywcN05jxGSmU/fvhNkrJnoKikRh81fQtlGUWGdM0F9diIux3BvCC7Rd1oQjodqDhXrIS0V3RF/B1XyCoob9KA31XTCWwlYuXUFkeJVAuaIes7ma3836Z0WjdAn8KZ1X8tPf87VClZdXPWgxGswfIx7YAARsnss="
+      },
+      "output": {
+        "valid": false
+      }
+    }
+  ]
+}

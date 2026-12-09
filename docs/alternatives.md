@@ -30,7 +30,8 @@ per EBICS user, and their source is closed or only partly open. They are not com
 - You want **MIT**, with no per-user licence and nothing you cannot read.
 - You want the dangerous parts to be impossible rather than merely discouraged. The bank's signature is always
   verified, and bank keys activate only on hashes you type from the bank's letter. Uploads carry a transport
-  signature (class T) and cannot release a payment.
+  signature by default; whether one can release a payment is the subscriber's class at the bank, which HTD shows. The experimental VEU subpath forwards a signature made
+  elsewhere and never signs one itself.
 - You work with **coding agents**. The repository is written for them ([AGENTS.md](../AGENTS.md)), the API
   is typed end to end, and every error says whether the request left your process.
 
@@ -39,7 +40,8 @@ per EBICS user, and their source is closed or only partly open. They are not com
 - **You need a library that has been run against real banks for years.** ebicskit is pre-1.0 and has not yet
   been run against a bank ([status](../README.md#status-pre-10-not-externally-reviewed)). The PHP, Ruby and Java
   clients have years of use behind them.
-- **You need VEU (distributed signatures) today**, or EBICS 2.4. ebicskit does not do either.
+- **You need VEU (distributed signatures) with a track record at real banks**, or EBICS 2.4. ebicskit's
+  [VEU subpath](veu.md) is experimental and not run against a bank, and it does not do EBICS 2.4.
 - **You need pain.001 builders or camt parsers bundled in.** ebicskit moves bytes. Pair it with an ISO 20022
   library ([FAQ](faq.md)).
 - **You work in PHP, Ruby, Java or .NET.** Use the library for your language from the table above.

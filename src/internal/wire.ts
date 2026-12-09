@@ -14,6 +14,12 @@
  * (Q) and the client facade (Q) are real; `createClient` builds a client from every real object
  * above. {@link LIBRARY_VERSION} is the default `Product` version and is kept equal to
  * `package.json`'s `version` (a test in `test/integration/` pins it).
+ *
+ * VEU (V0, ahead of Int): `realVeuClientDeps` and `createVeuClient` are wired over the VB / VC / VF
+ * / VQ factories from the start, so VQ's contract tests can turn green in wave 2 without VQ
+ * importing VB / VC / VF. Both are lazy: nothing VEU is built until the first `createVeuClient`.
+ * The VEU objects get {@link VeuCrypto} / {@link VeuProtocolKit} built WITHOUT `signA006` and
+ * `userSignature` (runtime, not only the type).
  */
 import { randomBytes } from "node:crypto";
 import { createClientFactory } from "../client.js";
@@ -27,6 +33,10 @@ import { createH005RequestBuilder } from "../protocol/h005/request.js";
 import { createH005ResponseReader } from "../protocol/h005/response.js";
 import { createH005UserSignature } from "../protocol/h005/user-signature.js";
 import { createTransactionRunner } from "../transaction/index.js";
+import { createVeuTransactionRunner } from "../transaction/veu.js";
+import { createVeuOrderDataReader } from "../orders/veu.js";
+import { createVeuRequestBuilder } from "../protocol/h005/veu-request.js";
+import { createVeuClientFactory } from "../veu/client.js";
 import { createHttpsTransport } from "../transport/index.js";
 import { createUnpacker } from "../unpack.js";
 import { createXmlCodec } from "../xml/index.js";
@@ -40,6 +50,9 @@ import type {
   LetterRenderer,
   ProtocolKit,
   Unpacker,
+  VeuClientDeps,
+  VeuCrypto,
+  VeuProtocolKit,
   WiredApi,
   XmlCodec,
 } from "./contracts.js";
@@ -59,6 +72,7 @@ let letter: LetterRenderer | undefined;
 let h004: ProtocolKit | undefined;
 let unpacker: Unpacker | undefined;
 let clientDeps: ClientDeps | undefined;
+let veuClientDeps: VeuClientDeps | undefined;
 
 /** The library's version: the default `Product` is `ebicskit <version>`. Equal to `package.json`'s. */
 export const LIBRARY_VERSION = "0.1.0";
@@ -152,3 +166,46 @@ export const createKeyring: WiredApi["createKeyring"] = (options) => realKeyStor
 export const openKeyring: WiredApi["openKeyring"] = (sealed, options) => realKeyStore().openKeyring(sealed, options);
 /** `importKeyring` with real dependencies. */
 export const importKeyring: WiredApi["importKeyring"] = (options) => realKeyStore().importKeyring(options);
+
+/**
+ * The crypto object VEU code gets: the real one minus `signA006`. A new frozen object without the
+ * member, so even a cast cannot reach the signing function through it.
+ */
+export function veuCrypto(crypto: Crypto): VeuCrypto {
+  const rest: Partial<Crypto> = { ...crypto };
+  delete rest.signA006;
+  return Object.freeze(rest as VeuCrypto);
+}
+
+/** The protocol kit VEU code gets: request builder and response reader, no user-signature builder. */
+export function veuProtocolKit(kit: ProtocolKit): VeuProtocolKit {
+  return Object.freeze({ request: kit.request, response: kit.response });
+}
+
+/**
+ * Every real object the VEU client (VQ) needs, built once on first use. Lazy on purpose: the VB /
+ * VC factories are called here, not at import, and VF's runner factory is handed over uncalled
+ * (VQ calls it lazily, see `VeuClientDeps`).
+ */
+export function realVeuClientDeps(): VeuClientDeps {
+  if (veuClientDeps) return veuClientDeps;
+  const crypto = veuCrypto(realCrypto());
+  const xml = realXml();
+  veuClientDeps = Object.freeze({
+    crypto,
+    xml,
+    protocols: Object.freeze({ H005: veuProtocolKit(realH005Kit()) }),
+    unpacker: realUnpacker(),
+    createDefaultTransport,
+    defaultRng,
+    defaultClock,
+    version: LIBRARY_VERSION,
+    veuRequest: createVeuRequestBuilder({ crypto, xml }),
+    veuOrderData: createVeuOrderDataReader({ xml }),
+    createVeuTransactionRunner,
+  });
+  return veuClientDeps;
+}
+
+/** `createVeuClient` with real dependencies (VQ's facade over VB, VC and VF). Re-exported by `src/veu/index.ts`. */
+export const createVeuClient: WiredApi["createVeuClient"] = (options) => createVeuClientFactory(realVeuClientDeps())(options);

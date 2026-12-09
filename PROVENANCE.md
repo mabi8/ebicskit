@@ -101,6 +101,41 @@ schema ZIPs (the download sits behind the site's terms-of-use form) and record t
 `SOURCES.json` → `status.comparedWithEbicsOrg`. Until then the copies are what `ebics-client-php`
 ships, and nothing here claims more.
 
+## VEU facts (H005) — what each claim of `ebicskit/veu` rests on
+
+Checked by the VEU contracts package (V0) on 2026-12-09 against the files below. Tags: **[XSD]** the
+vendored schema (`test/fixtures/xsd/H005/`, line numbers of those copies); **[code]** this
+repository or ebics-client-php at the pinned commit above; **[spec]** the EBICS 3.0 specification
+itself; **[bank]** only a test against a bank can settle it. **No copy of the EBICS 3.0
+specification was available when this table was written**: every [spec] cell below is
+**unresolved**, and code that depends on one says so in its header (`unverified`). Rows marked
+*indicative* record evidence from a neighbouring case; they are not a source for the fact and
+nothing may be built on them as if they were.
+
+| # | Fact | Status | Source checked |
+|---|---|---|---|
+| 1 | A006 = RSASSA-PSS, SHA-256, MGF1-SHA-256, salt 32; the PSS message is the 32-byte SHA-256 of the order data (SHA-256 twice in total) | **[code] resolved**; [spec] unresolved; [bank] open (consumer test T1) | `src/crypto/rsa.ts` `signA006`, `src/protocol/h005/user-signature.ts`; ebics-client-php `src/Services/CryptService.php` l. 130 (`encrypt`, A006 branch: PSS, `setHash('sha256')`, `setMGFHash('sha256')`; salt = phpseclib's PSS default, the hash length 32 — not set explicitly), l. 160–172 (`verify`), fed by `src/Handlers/UserSignatureHandlerV3.php` l. 46–51 with the order digest; golden vectors in `test/vectors/` cross-verify both ways |
+| 2 | No CR / LF / Ctrl-Z stripping before hashing A006 order data | **[code] resolved** for this library (it hashes the caller's bytes as given); [spec] unresolved | ebics-client-php `src/Models/XmlData.php` l. 27–33 strips `\r\n` from XML it serialised **itself** (its own formatting, not a protocol rule); binary uploads are hashed as given |
+| 3 | Upload initialisation carries `DataDigest SignatureVersion="A006"` = base64 SHA-256 of the order data | **[XSD] resolved** | orders XSD `DataTransferRequestType` l. 332–400 (`DataDigest` l. 373, "Hashvalue of the order data"); types XSD `DataDigestType` l. 1546–1557 (`SignatureVersion` required, `A\d{3}`, l. 34–42); `src/protocol/h005/request.ts` `uploadInit` |
+| 4 | HVZ / HVU request: `AdminOrderType` + `HVZOrderParams` / `HVUOrderParams` with optional repeated `ServiceFilter` (`ServiceType`, every field optional) | **[XSD] resolved** | orders XSD l. 182–193, 1232–1260; `ServiceType` l. 1976 |
+| 5 | HVZ answer per order: `Service`, `OrderID`, `DataDigest`, `OrderDataAvailable`, `OrderDataSize`, `OrderDetailsAvailable`, optional payment group (`TotalOrders`, `TotalAmount@isCredit`, `Currency`, `FirstOrderInfo`), `SigningInfo` (`readyToBeSigned`, `NumSigRequired` ≥ 1, `NumSigDone` ≥ 0), `SignerInfo*`, `OriginatorInfo`, `AdditionalOrderInfo?` | **[XSD] resolved** | orders XSD `HVZResponseOrderDataType` l. 1309, `HVZOrderDetailsType` l. 1327–1399, `HVZPaymentOrderDetailsStructure` l. 1400–, `HVUSigningInfoType` l. 1261–1280, `HVUOriginatorInfoType` l. 1281, `SignerInfoType` l. 1545 (`Permission@AuthorisationLevel`, attribute group l. 256) |
+| 5a | **HVU answer carries no `DataDigest`** (nor `OrderDataAvailable`, `OrderDetailsAvailable`, totals) | **[XSD] resolved** — differs from the plan's "HVU, same code path": `VeuOrder.dataDigest` is `null` for HVU | orders XSD `HVUOrderDetailsType` l. 1181–1231 |
+| 6 | HVD / HVT / HVE / HVS params: `PartnerID` (of the order's submitter), `Service` (`RestrictedServiceType`), `OrderID` (`[A-Z][A-Z0-9]{3}`); HVT adds `OrderFlags` (`completeOrderData`, `fetchLimit`, `fetchOffset`, all required) | **[XSD] resolved** | orders XSD `HVRequestStructure` l. 201–230, l. 937–966, `HVTOrderFlagsType` l. 1102–1136, `HVTOrderParamsType` l. 1137–1163; types XSD `OrderIDType` l. 971 |
+| 7 | HVD answer: `DataDigest`, `DisplayFile` (base64), `OrderDataAvailable`, `OrderDataSize`, `OrderDetailsAvailable`, `SignerInfo*` (`BankSignature` has `maxOccurs="0"`) | **[XSD] resolved** | orders XSD l. 886–936 |
+| 8 | HVT answer (`completeOrderData=false`): `NumOrderInfos`, `OrderInfo+` (`MsgName?`, 2–3 `AccountInfo`, `ExecutionDate?`, `Amount@isCredit@Currency`, ≤ 4 `Description@Type`) | **[XSD] resolved** | orders XSD l. 982–1101 |
+| 9 | HVS order data: `HVSRequestOrderData` / `CancelledDataDigest` | **[XSD] resolved** | orders XSD l. 109, 967–981 |
+| 10 | **HVE on the wire**: an upload initialisation that carries only `SignatureData`; whether `NumSegments` is 0, whether a transfer phase follows, what the initialisation's `DataDigest` holds | **[spec] unresolved**, then [bank] | Not settled by any source at hand. *Indicative only*: (a) types XSD `NumSegmentsType` l. 997–1004 is `nonNegativeInteger` (0 is schema-valid; `SegmentNumberType` is positive), request XSD l. 267–272 "`NumSegments` … mandatory for uploads only"; (b) orders XSD l. 340–347 documents the upload initialisation as "transfer of signature data (ESs) and transaction key"; (c) ebics-client-php's **SPR** (a different, signature-only order) sends `NumSegments` 0 (`src/Models/EmptyOrderData.php` l. 50 `getNumChunks()` = 0), a `DataDigest` over its own one-space placeholder data (`src/Orders/SPR.php` l. 49), and no transfer phase when `NumSegments` is 0 (`src/EbicsClient.php` l. 935); (d) ebics-client-php `doc/ebics-errors.md` l. 42 cites, for 091113, "IZV upload with UZHNN requires `NumSegments = 0`" — an EBICS 2.x signature-only upload. ebics-client-php has no HVE; `@kage0x3b/ebics-client` is a tests-only source and is not an oracle |
+| 11 | What the HVE signature covers: the order's `DataDigest` as HVZ / HVD report it, signed like an upload's (A006 over the 32-byte digest) | **[spec] unresolved**, [bank] T1 + T4 | *Indicative*: HVZ / HVD document `DataDigest` as "Hash value of the order data" (orders XSD l. 1344, 892), and an upload's A006 signature is over the SHA-256 of the order data (row 1) — consistent, not proof |
+| 12 | What the HVS signature covers (the hash of `HVSRequestOrderData`, or the cancelled digest) | **[spec] unresolved** | nothing at hand; HVS stays unbuilt (P2) until cited |
+| 13 | VEU return codes: 090006 `EBICS_UNSUPPORTED_REQUEST_FOR_ORDER_INSTANCE` (e.g. HVT details not offered), 091007 `EBICS_DISTRIBUTED_SIGNATURE_AUTHORISATION_FAILED`, 091112 `EBICS_INVALID_ORDER_PARAMS` (e.g. HVT `fetchOffset` beyond `NumOrderInfos`), 091113 `EBICS_INVALID_REQUEST_CONTENT`, 091114 `EBICS_ORDERID_UNKNOWN` (HVE / HVS / HVD / HVT), 091115 `EBICS_ORDERID_ALREADY_EXISTS`, 091301 `EBICS_SIGNATURE_VERIFICATION_FAILED`, 091304 `EBICS_SIGNER_UNKNOWN`, 091305 `EBICS_INVALID_SIGNER_STATE`, 091306 `EBICS_DUPLICATE_SIGNATURE` | **[code] resolved** for code ↔ name and short meaning; [spec] annex text unresolved; which ones a bank actually sends: [bank] | ebics-client-php `doc/ebics-errors.md` l. 22, 30, 41–45, 70–75 and `src/Exceptions/EbicsErrorCodeMapping.php` l. 30, 39, 40, 52, 55, 56, 76, 79–81; all ten are in `src/errors.ts` `RETURN_CODES` with the same names |
+| 14 | H005 INI carries the signature key as `ds:X509Data` with a self-signed certificate signed `sha256WithRSAEncryption`; INI / HIA are unsecured requests and need no signature by the key they register | **[code] resolved** | `src/keys/certificate.ts`, `src/orders/keymgmt.ts` |
+| 15 | The VoP report is an ordinary download role, not a VEU order | **[code] resolved** — nothing to build | `src/profiles/de.ts` (DK annex) |
+
+**Open, for whoever obtains the specification** (the PDF sits behind ebics.org's terms form): the
+A006 appendix (rows 1–2), the HVE chapter (rows 10–11), the HVS chapter (row 12), the return-code
+annex (row 13). Each answer replaces its *unresolved* cell here, in the same pull request as the
+code that relies on it.
+
 ## Tooling (not a source of protocol knowledge)
 
 Build and test tools (TypeScript, Vitest, ESLint, the PHP 8.5 container image of the oracle) are

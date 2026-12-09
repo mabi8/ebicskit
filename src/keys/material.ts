@@ -4,13 +4,23 @@
  */
 import { createHash, createPrivateKey, createPublicKey, X509Certificate, type KeyObject } from "node:crypto";
 import { ClientError, VerificationError } from "../errors.js";
-import type { BankKeyRecord, SubscriberKeyRecord } from "../internal/contracts.js";
+import type { BankKeyRecord, SignaturePublicKey, SubscriberKeyRecord } from "../internal/contracts.js";
 import type { KeyInfo } from "../types.js";
 
 /** Smallest RSA modulus accepted anywhere (EBICS 3.0 / 2.5 with A006, X002, E002). */
 export const MIN_BITS = 2048;
 /** Largest RSA modulus accepted on import. */
 export const MAX_IMPORT_BITS = 16384;
+/** Largest subscriber key whose private half the library does not hold (an external A006 key), as for generated keys. */
+export const MAX_SUBSCRIBER_BITS = 4096;
+
+/** Why an external A006 public key is unusable (not an RSA public key, or outside 2048–4096 bits), or `null`. */
+export function subscriberKeyProblem(key: KeyObject): string | null {
+  if (key.type !== "public" || key.asymmetricKeyType !== "rsa") return "not an RSA public key";
+  const bits = key.asymmetricKeyDetails?.modulusLength ?? 0;
+  if (bits < MIN_BITS || bits > MAX_SUBSCRIBER_BITS) return `RSA key of ${bits} bits; a subscriber key has ${MIN_BITS}–${MAX_SUBSCRIBER_BITS}`;
+  return null;
+}
 
 // PEM labels, built from parts so this file is not itself mistaken for a key by the provenance check.
 const label = (...words: string[]): string => words.join(" ");
@@ -160,7 +170,7 @@ export function certificateHash(certificateDer: Uint8Array): Uint8Array {
 const hex = (b: Uint8Array): string => Buffer.from(b).toString("hex");
 
 /** Public facts about a key. */
-export function keyInfo(key: SubscriberKeyRecord | BankKeyRecord): KeyInfo {
+export function keyInfo(key: SubscriberKeyRecord | BankKeyRecord | SignaturePublicKey): KeyInfo {
   return Object.freeze({
     version: key.version,
     bits: key.publicKey.asymmetricKeyDetails?.modulusLength ?? 0,

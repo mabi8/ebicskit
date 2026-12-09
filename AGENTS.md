@@ -35,7 +35,8 @@ npx changeset                 # add a changeset when behaviour or public API cha
 4. **Stay in your lane.** A pull request does one thing and touches only the paths that thing needs. If you
    find a second problem, open an issue for it rather than fixing it in the same PR.
 5. **Never weaken a guarantee to make a test pass.** The bank's signature is always verified; bank keys
-   activate only on typed hashes; uploads are transport-signed (class T) and cannot release a payment. A PR
+   activate only on typed hashes; uploads default to "authorised outside EBICS" (what a signature authorises is the bank's class); the
+   library never signs a release, it forwards a signature made somewhere else (`docs/veu.md`). A PR
    that adds an option to skip any of these is closed without review.
 6. **Docs must not overclaim.** `docs/docs.test.ts` fails on phrases like "production ready" or "tested
    against a bank". Every `ts` block in the docs is type-checked against the library.
@@ -53,14 +54,17 @@ npx changeset                 # add a changeset when behaviour or public API cha
   **compatibility reports** from people who hold an EBICS contract ([docs/doctor.md](docs/doctor.md)).
 - High-risk, maintainer-led: anything in `src/crypto/`, `src/keys/`, `src/protocol/` or
   `src/transaction/`. Proposals are welcome. Expect a slower review and a request for differential tests.
-- Out of scope for 0.x: orders that move money or change keys beyond INI/HIA/HPB, and VEU
-  (distributed signatures). See the [FAQ](docs/faq.md).
+- Out of scope for 0.x: orders that change keys beyond INI/HIA/HPB, and any signer that lives inside the
+  library. VEU (distributed signatures) exists only as the experimental subpath `ebicskit/veu`, which forwards a
+  signature made elsewhere and has not been run against a bank; changes there need a second reviewer and a
+  differential or mock-bank test. See [docs/veu.md](docs/veu.md) and the [FAQ](docs/faq.md).
 
 ## Where things live
 
 | Path | What |
 |---|---|
 | `src/client.ts`, `src/index.ts`, `src/types.ts` | public API; changing it needs a changeset |
+| `src/veu/` | the `ebicskit/veu` subpath: the VEU client (list, prepare, forward a signature); never signs |
 | `src/crypto/`, `src/keys/` | A005/A006, X002, E002, keyring sealing |
 | `src/xml/` | in-house XML reader/writer and canonicalisation, hardened against hostile input |
 | `src/protocol/h004/`, `src/protocol/h005/` | request builders and response readers per EBICS version |

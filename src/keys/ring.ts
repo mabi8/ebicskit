@@ -13,26 +13,56 @@
  *   "bank": { status: "pending" | "activated", fetchedAt: ISO, activatedAt: ISO | null,
  *             "authentication" | "encryption": { version, publicKey: base64 SPKI DER, certificate: base64 DER | null } } | null }
  * ```
+ *
+ * Content version 2 (VEU, F1) is written **only** for a keyring whose A006 signature key is
+ * external, and differs from version 1 in one place: `subscriber.signature` holds public facts and
+ * a marker instead of a private key, and `subscriber` is never `null`:
+ *
+ * ```
+ *   "subscriber": { "signature": { version: "A006", publicKey: base64 SPKI DER, certificate: base64 DER, external: true },
+ *                   "authentication" | "encryption": { version, privateKey: base64 PKCS#8 DER, certificate: base64 DER | null } }
+ * ```
+ *
+ * Every other keyring is written as version 1, byte for byte as before VEU. Opening refuses
+ * (`keyring_format`) any mix: a version-2 document with a private signature key or without the
+ * marker, a version-1 document without a private signature key. The seal around the content
+ * (`seal.ts`) is unchanged, format version 1.
  */
-import { createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
+import { createPrivateKey, createPublicKey, X509Certificate, type KeyObject } from "node:crypto";
 import { ClientError, VerificationError } from "../errors.js";
 import {
   attachKeyringInternals,
   type ActivatedBankKeySet,
   type BankKeyRecord,
   type BankKeySet,
+  type ExternalSignatureKeyRecord,
   type InternalKeyring,
   type KeyringInternals,
+  type SignatureKeyKind,
   type SubscriberKeyRecord,
   type SubscriberKeySet,
+  type TransportKeySet,
 } from "../internal/contracts.js";
 import type { LetterHashForm } from "../profiles/schema.js";
 import type { BankKeyHashes, BankKeysStatus, KeyInfo, KeyringBinding, KeyringState, KeyVersion, SubscriberKeyRole } from "../types.js";
-import { certificateHash, certificateHolds, keyInfo, MAX_IMPORT_BITS, MIN_BITS, pkcs8Der, publicKeyHash, samePublicKey, spkiDer } from "./material.js";
+import {
+  certificateHash,
+  certificateHolds,
+  keyInfo,
+  MAX_IMPORT_BITS,
+  MIN_BITS,
+  pkcs8Der,
+  publicKeyHash,
+  samePublicKey,
+  spkiDer,
+  subscriberKeyProblem,
+} from "./material.js";
 import { SEAL_FORMAT_VERSION, seal as sealBytes, type SealKey } from "./seal.js";
 
 const CONTENT = "ebicskit-keyring";
 const CONTENT_VERSION = 1;
+/** Content version of a keyring with an external signature key (F1). */
+const CONTENT_VERSION_EXTERNAL = 2;
 
 export const SUBSCRIBER_VERSIONS: Readonly<Record<SubscriberKeyRole, KeyVersion>> = {
   signature: "A006",
@@ -42,6 +72,7 @@ export const SUBSCRIBER_VERSIONS: Readonly<Record<SubscriberKeyRole, KeyVersion>
 const BANK_VERSIONS = { authentication: "X002", encryption: "E002" } as const;
 const SUBSCRIBER_ROLES = ["signature", "authentication", "encryption"] as const;
 const BANK_ROLES = ["authentication", "encryption"] as const;
+const TRANSPORT_ROLES = ["authentication", "encryption"] as const;
 const HASH_FORMS: readonly LetterHashForm[] = ["public-key", "certificate"];
 
 /** Bank-key slot: one set, pending or activated. */
@@ -52,16 +83,29 @@ interface BankSlot {
   readonly activatedAt: Date | null;
 }
 
+/**
+ * The subscriber side of a keyring whose A006 key is external (F1): the signature key as public
+ * facts, and the keyring's own X002 / E002 keys. Never present together with
+ * {@link KeyringModel.subscriber}.
+ */
+export interface ExternalSubscriber {
+  readonly signature: ExternalSignatureKeyRecord;
+  readonly transport: TransportKeySet;
+}
+
 /** Everything a keyring holds. */
 export interface KeyringModel {
   binding: KeyringBinding | null;
+  /** Subscriber keys with a private A006 key (version-1 content). */
   subscriber: SubscriberKeySet | null;
+  /** Subscriber keys with an external A006 key (version-2 content). Never both. */
+  external: ExternalSubscriber | null;
   iniSentAt: Date | null;
   hiaSentAt: Date | null;
   bank: BankSlot | null;
 }
 
-export const emptyModel = (): KeyringModel => ({ binding: null, subscriber: null, iniSentAt: null, hiaSentAt: null, bank: null });
+export const emptyModel = (): KeyringModel => ({ binding: null, subscriber: null, external: null, iniSentAt: null, hiaSentAt: null, bank: null });
 
 const clientError = (code: ConstructorParameters<typeof ClientError>[0], message: string): ClientError =>
   new ClientError(code, message, { sent: false });
@@ -81,15 +125,61 @@ const subscriberSet = (s: SubscriberKeySet): SubscriberKeySet =>
 const bankSet = (s: BankKeySet): BankKeySet =>
   Object.freeze({ authentication: bankRecord(s.authentication), encryption: bankRecord(s.encryption) });
 
+const transportSet = (s: TransportKeySet): TransportKeySet =>
+  Object.freeze({ authentication: subscriberRecord(s.authentication), encryption: subscriberRecord(s.encryption) });
+function externalRecord(r: ExternalSignatureKeyRecord): ExternalSignatureKeyRecord {
+  return Object.freeze({ version: "A006", publicKey: r.publicKey, certificate: Uint8Array.from(r.certificate), external: true });
+}
+
+function checkSubscriberRecord(role: SubscriberKeyRole, r: SubscriberKeyRecord): void {
+  if (r.version !== SUBSCRIBER_VERSIONS[role]) throw new TypeError(`subscriber ${role} key must be ${SUBSCRIBER_VERSIONS[role]}`);
+  if (r.privateKey.type !== "private" || r.privateKey.asymmetricKeyType !== "rsa") throw new TypeError(`subscriber ${role} key must be an RSA private key`);
+  if (!samePublicKey(r.privateKey, r.publicKey)) throw new TypeError(`subscriber ${role}: public key does not belong to the private key`);
+  if (r.certificate && !certificateHolds(r.certificate, r.publicKey)) throw new TypeError(`subscriber ${role}: certificate does not hold the key`);
+}
+
 /** A bug, not bank data: the caller passed keys of the wrong shape. */
 function checkSubscriberSet(s: SubscriberKeySet): void {
-  for (const role of SUBSCRIBER_ROLES) {
-    const r = s[role];
-    if (r.version !== SUBSCRIBER_VERSIONS[role]) throw new TypeError(`subscriber ${role} key must be ${SUBSCRIBER_VERSIONS[role]}`);
-    if (r.privateKey.type !== "private" || r.privateKey.asymmetricKeyType !== "rsa") throw new TypeError(`subscriber ${role} key must be an RSA private key`);
-    if (!samePublicKey(r.privateKey, r.publicKey)) throw new TypeError(`subscriber ${role}: public key does not belong to the private key`);
-    if (r.certificate && !certificateHolds(r.certificate, r.publicKey)) throw new TypeError(`subscriber ${role}: certificate does not hold the key`);
+  for (const role of SUBSCRIBER_ROLES) checkSubscriberRecord(role, s[role]);
+}
+
+/**
+ * Why an external A006 key's public facts are unusable, or `null`: not an RSA public key of
+ * 2048–4096 bits, or a certificate that does not hold the key or is not self-signed by it.
+ */
+export function externalSignatureKeyProblem(publicKey: KeyObject, certificate: Uint8Array): string | null {
+  const size = subscriberKeyProblem(publicKey);
+  if (size) return size;
+  let cert: X509Certificate;
+  try {
+    cert = new X509Certificate(Buffer.from(certificate));
+  } catch {
+    return "the certificate is not an X.509 certificate";
   }
+  if (!samePublicKey(cert.publicKey, publicKey)) return "the certificate does not hold the public key";
+  if (!cert.verify(publicKey)) return "the certificate is not signed by the key it holds";
+  return null;
+}
+
+/** A bug, not bank data: an external subscriber of the wrong shape (callers check the public facts first). */
+function checkExternal(e: ExternalSubscriber): void {
+  const sig: Record<string, unknown> = { ...e.signature };
+  if (sig.version !== "A006" || sig.external !== true || "privateKey" in sig) {
+    throw new TypeError("external signature key must be an A006 public key record");
+  }
+  const problem = externalSignatureKeyProblem(e.signature.publicKey, e.signature.certificate);
+  if (problem) throw new TypeError(`external signature key: ${problem}`);
+  for (const role of TRANSPORT_ROLES) checkSubscriberRecord(role, e.transport[role]);
+}
+
+/**
+ * Installs an external signature key and the keyring's X002 / E002 keys into an empty model
+ * (createKeyring, F1). Throws `keys_exist` if the model holds subscriber keys of either kind.
+ */
+export function setExternalSubscriber(m: KeyringModel, e: ExternalSubscriber): void {
+  if (m.subscriber || m.external) throw clientError("keys_exist", "the keyring already holds subscriber keys");
+  checkExternal(e);
+  m.external = Object.freeze({ signature: externalRecord(e.signature), transport: transportSet(e.transport) });
 }
 
 /**
@@ -134,21 +224,26 @@ function hashInForm(r: BankKeyRecord, form: LetterHashForm): string | null {
 const b64 = (b: Uint8Array): string => Buffer.from(b).toString("base64");
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
 
+const privateEntry = (r: SubscriberKeyRecord) => ({ version: r.version, privateKey: b64(pkcs8Der(r.privateKey)), certificate: r.certificate ? b64(r.certificate) : null });
+
 export function serialize(m: KeyringModel): Uint8Array {
   const sub = m.subscriber;
+  const ext = m.external;
   const bank = m.bank;
+  if (sub && ext) throw new TypeError("keyring holds a private and an external signature key"); // never: setters refuse
   const doc = {
     content: CONTENT,
-    version: CONTENT_VERSION,
+    version: ext ? CONTENT_VERSION_EXTERNAL : CONTENT_VERSION,
     binding: m.binding ? { hostId: m.binding.hostId, partnerId: m.binding.partnerId, userId: m.binding.userId } : null,
-    subscriber: sub
-      ? Object.fromEntries(
-          SUBSCRIBER_ROLES.map((role) => [
-            role,
-            { version: sub[role].version, privateKey: b64(pkcs8Der(sub[role].privateKey)), certificate: sub[role].certificate ? b64(sub[role].certificate) : null },
-          ]),
-        )
-      : null,
+    subscriber: ext
+      ? {
+          signature: { version: ext.signature.version, publicKey: b64(spkiDer(ext.signature.publicKey)), certificate: b64(ext.signature.certificate), external: true },
+          authentication: privateEntry(ext.transport.authentication),
+          encryption: privateEntry(ext.transport.encryption),
+        }
+      : sub
+        ? Object.fromEntries(SUBSCRIBER_ROLES.map((role) => [role, privateEntry(sub[role])]))
+        : null,
     initialisation: { iniSentAt: iso(m.iniSentAt), hiaSentAt: iso(m.hiaSentAt) },
     bank: bank
       ? {
@@ -197,7 +292,8 @@ export function deserialize(plaintext: Uint8Array): KeyringModel {
     throw contentError("not JSON");
   }
   if (!isObj(doc) || doc.content !== CONTENT) throw contentError("content tag");
-  if (doc.version !== CONTENT_VERSION) throw contentError(`content version ${String(doc.version)}`);
+  if (doc.version !== CONTENT_VERSION && doc.version !== CONTENT_VERSION_EXTERNAL) throw contentError(`content version ${String(doc.version)}`);
+  const externalContent = doc.version === CONTENT_VERSION_EXTERNAL;
 
   const m = emptyModel();
   try {
@@ -209,18 +305,38 @@ export function deserialize(plaintext: Uint8Array): KeyringModel {
         userId: str(doc.binding.userId, "binding.userId"),
       });
     }
+    if (externalContent && doc.subscriber === null) throw contentError("subscriber: version 2 needs the external signature key");
     if (doc.subscriber !== null) {
       const s = doc.subscriber;
       if (!isObj(s)) throw contentError("subscriber");
       const rec = (role: SubscriberKeyRole): SubscriberKeyRecord => {
         const r = s[role];
         if (!isObj(r) || r.version !== SUBSCRIBER_VERSIONS[role]) throw contentError(`subscriber.${role}`);
+        if ("external" in r) throw contentError(`subscriber.${role}: unexpected external marker`);
         const privateKey: KeyObject = createPrivateKey({ key: bytes(r.privateKey, `subscriber.${role}.privateKey`), format: "der", type: "pkcs8" });
         return { version: SUBSCRIBER_VERSIONS[role], privateKey, publicKey: createPublicKey(privateKey), certificate: optBytes(r.certificate, `subscriber.${role}.certificate`) };
       };
-      const set: SubscriberKeySet = { signature: rec("signature"), authentication: rec("authentication"), encryption: rec("encryption") };
-      checkSubscriberSet(set);
-      m.subscriber = subscriberSet(set);
+      if (externalContent) {
+        const r = s.signature;
+        // Exactly the four fields: no private key, whatever else the document says.
+        if (!isObj(r) || r.version !== "A006" || r.external !== true || Object.keys(r).sort().join() !== "certificate,external,publicKey,version") {
+          throw contentError("subscriber.signature: not an external A006 key");
+        }
+        const publicKey = createPublicKey({ key: bytes(r.publicKey, "subscriber.signature.publicKey"), format: "der", type: "spki" });
+        const certificate = new Uint8Array(bytes(r.certificate, "subscriber.signature.certificate"));
+        const problem = externalSignatureKeyProblem(publicKey, certificate);
+        if (problem) throw contentError(`subscriber.signature: ${problem}`);
+        const e: ExternalSubscriber = {
+          signature: { version: "A006", publicKey, certificate, external: true },
+          transport: { authentication: rec("authentication"), encryption: rec("encryption") },
+        };
+        checkExternal(e);
+        m.external = Object.freeze({ signature: externalRecord(e.signature), transport: transportSet(e.transport) });
+      } else {
+        const set: SubscriberKeySet = { signature: rec("signature"), authentication: rec("authentication"), encryption: rec("encryption") };
+        checkSubscriberSet(set);
+        m.subscriber = subscriberSet(set);
+      }
     }
     const init = doc.initialisation;
     if (!isObj(init)) throw contentError("initialisation");
@@ -300,9 +416,11 @@ export function makeKeyring(model: KeyringModel, sealKey: SealKey, deps: Keyring
         );
       }
     },
+    // `null` for an external keyring: a SubscriberKeySet promises a private A006 key (contract).
     subscriberKeys: () => (m.subscriber ? subscriberSet(m.subscriber) : null),
     setSubscriberKeys(keys) {
       if (m.subscriber) throw clientError("keys_exist", "the keyring already holds subscriber keys");
+      if (m.external) throw clientError("keys_exist", "the keyring already holds subscriber keys (its signature key is external)");
       checkSubscriberSet(keys);
       m.subscriber = subscriberSet(keys);
     },
@@ -351,23 +469,32 @@ export function makeKeyring(model: KeyringModel, sealKey: SealKey, deps: Keyring
     },
     keyInfo: (key) => keyInfo(key),
     seal: doSeal,
+    signatureKeyKind: (): SignatureKeyKind => (m.external ? "external" : m.subscriber ? "private" : "none"),
+    externalSignatureKey: () => (m.external ? externalRecord(m.external.signature) : null),
+    transportKeys(): TransportKeySet | null {
+      const from = m.external?.transport ?? m.subscriber;
+      return from ? transportSet({ authentication: from.authentication, encryption: from.encryption }) : null;
+    },
   };
 
-  const info = (r: SubscriberKeyRecord | BankKeyRecord | undefined): KeyInfo | null => (r ? keyInfo(r) : null);
+  const info = (r: SubscriberKeyRecord | BankKeyRecord | ExternalSignatureKeyRecord | undefined): KeyInfo | null => (r ? keyInfo(r) : null);
 
   const keyring = {
     get state(): KeyringState {
       const sub = m.subscriber;
+      const ext = m.external;
       const bank = m.bank;
       return Object.freeze({
         formatVersion: SEAL_FORMAT_VERSION,
         binding: m.binding,
         subscriber: Object.freeze({
-          signature: info(sub?.signature),
-          authentication: info(sub?.authentication),
-          encryption: info(sub?.encryption),
+          signature: info(ext?.signature ?? sub?.signature),
+          authentication: info(ext?.transport.authentication ?? sub?.authentication),
+          encryption: info(ext?.transport.encryption ?? sub?.encryption),
           iniSentAt: iso(m.iniSentAt),
           hiaSentAt: iso(m.hiaSentAt),
+          // Only for an external key, so a version-1 keyring's state is exactly what it was.
+          ...(ext ? { signatureExternal: true as const } : {}),
         }),
         bank: Object.freeze({
           status: status(),

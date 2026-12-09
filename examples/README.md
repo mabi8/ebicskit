@@ -11,6 +11,7 @@ CI against the in-process [mock bank](../docs/mock-bank.md), so none needs a ban
 | [`write-a-profile.ts`](write-a-profile.ts) | spread a shipped profile, add a role, validate | [Profiles](../docs/profiles.md) |
 | [`doctor.ts`](doctor.ts) | the read-only report for a compatibility issue | [Reporting a bank](../docs/doctor.md) |
 | [`run-mock.ts`](run-mock.ts) | all of the above against the mock bank | |
+| [`veu-external-signer.ts`](veu-external-signer.ts) | **experimental, not run against a bank:** list an order waiting for a signature, let a WebCrypto signer (`veu-signer.ts`) sign it, forward the signature | [VEU](../docs/veu.md) |
 
 ## Against the mock bank
 
@@ -37,3 +38,13 @@ npx tsx --tsconfig examples/tsconfig.json examples/fetch-statements.ts 2027-01-0
 ```
 
 Put the passphrase in a secret store, not in your shell history. **Nothing here has been run against a real bank.**
+
+The VEU example has its own command, because it needs the `ebicskit/veu` path as well:
+
+```sh
+npx tsx --tsconfig examples/tsconfig.json examples/veu-external-signer.ts
+```
+
+It runs against the mock bank only. The signer is `veu-signer.ts`, which does not import ebicskit: it stands for
+whatever holds your A006 key (a browser, a token, another service). The library gets the public key, the
+certificate and, per order, one signature. It never gets the key.

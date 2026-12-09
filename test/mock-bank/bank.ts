@@ -21,7 +21,12 @@ import { TransportError } from "../../src/errors.js";
 import { NS, ALGORITHMS, orderLabel } from "../../src/internal/contracts.js";
 import type { BtfSpec, Clock, OrderSpec, ProtocolVersion, Rng, Transport, TransportRequest, TransportResponse } from "../../src/types.js";
 import type {
-  MockBank,
+  MockBankVeuScenario,
+  MockBankWithVeu,
+  MockExchangeVeu,
+  MockVeuOrderType,
+} from "../harness/mock-bank-veu.js";
+import type {
   MockBankOptions,
   MockBankScenario,
   MockDownload,
@@ -52,6 +57,7 @@ import {
 } from "./crypto.js";
 import { resolveKey, resolvePayload, type BankKey } from "./keys.js";
 import { buildZip } from "./zip.js";
+import { isVeuType, readService, validateVeu, VEU_CODES, VeuDesk, type DeskAnswer, type FiredVeuFault, type VeuRef } from "./veu.js";
 import {
   attr,
   build,
@@ -99,10 +105,14 @@ export interface MockBankScenarioExt extends Omit<MockBankScenario, "faults" | "
     readonly next?: { readonly authentication: MockKeySource; readonly encryption: MockKeySource };
   };
   readonly faults?: readonly { readonly when: MockFaultTrigger; readonly fault: MockFaultExt }[];
+  /** VEU (package VD, `test/harness/mock-bank-veu.d.ts`). */
+  readonly veu?: MockBankVeuScenario["veu"];
+  readonly veuFaults?: MockBankVeuScenario["veuFaults"];
 }
 
 /** The running bank, with the extension methods. */
-export interface MockBankExt extends MockBank {
+export interface MockBankExt extends Omit<MockBankWithVeu, "scenario"> {
+  readonly scenario: MockBankScenario & Pick<MockBankVeuScenario, "veu" | "veuFaults">;
   /**
    * The bank changes its keys to `bankKeys.next`: HPB answers the new keys, responses are signed
    * with the new X002 key, and requests whose `BankPubKeyDigests` name the old keys are answered
@@ -135,7 +145,7 @@ const CODES: Readonly<Record<string, string>> = {
   "091112": "EBICS_INVALID_ORDER_PARAMS",
   "091201": "EBICS_KEYMGMT_UNSUPPORTED_VERSION_SIGNATURE",
 };
-const reportText = (code: string, text?: string): string => `[${CODES[code] ?? "EBICS_UNKNOWN"}] ${text ?? (code === "000000" ? "OK" : "")}`.trim();
+const reportText = (code: string, text?: string): string => `[${CODES[code] ?? VEU_CODES[code] ?? "EBICS_UNKNOWN"}] ${text ?? (code === "000000" ? "OK" : "")}`.trim();
 const isOkCode = (code: string): boolean => /^(00|01|03)/.test(code);
 
 // ---------------------------------------------------------------------------------------------
@@ -143,6 +153,8 @@ const isOkCode = (code: string): boolean => /^(00|01|03)/.test(code);
 // ---------------------------------------------------------------------------------------------
 
 type Phase = MockExchange["phase"];
+/** A log entry while it is being written. */
+type Entry = { -readonly [K in keyof MockExchangeVeu]: MockExchangeVeu[K] };
 type KeyMgmtName = "HEV" | "INI" | "HIA" | "HPB";
 
 /** What a request is about, for matching. */
@@ -150,7 +162,9 @@ type OrderInfo =
   | { readonly kind: "keymgmt"; readonly name: KeyMgmtName }
   | { readonly kind: "btf"; readonly spec: BtfSpec }
   | { readonly kind: "orderType"; readonly orderType: string }
-  | { readonly kind: "admin"; readonly type: "HAA" | "HTD" | "HKD" | "HPD" | "HAC" };
+  | { readonly kind: "admin"; readonly type: "HAA" | "HTD" | "HKD" | "HPD" | "HAC" }
+  /** A VEU order (H005, only when the scenario has `veu`). `params` is its `…OrderParams`. */
+  | { readonly kind: "veu"; readonly type: MockVeuOrderType; readonly params: Element | undefined; readonly orderId?: string };
 
 interface ClientKey {
   readonly publicKey: KeyObject;
@@ -199,13 +213,18 @@ function infoToSpec(info: OrderInfo): OrderSpec | KeyMgmtName {
     case "btf": return info.spec;
     case "orderType": return { kind: "orderType", orderType: info.orderType };
     case "admin": return { kind: "admin", type: info.type };
+    case "veu": return { kind: "orderType", orderType: info.type };
   }
 }
 
 function matchesOrder(m: MockOrderMatch, info: OrderInfo): boolean {
   if ("admin" in m) return info.kind === "admin" && info.type === m.admin;
   if ("orderType" in m) {
-    return (info.kind === "orderType" && info.orderType === m.orderType) || (info.kind === "admin" && info.type === m.orderType);
+    return (
+      (info.kind === "orderType" && info.orderType === m.orderType) ||
+      (info.kind === "admin" && info.type === m.orderType) ||
+      (info.kind === "veu" && info.type === m.orderType)
+    );
   }
   if (info.kind !== "btf") return false;
   const s = info.spec as unknown as Record<string, unknown>;
@@ -231,6 +250,8 @@ interface ReqCtx {
   info: OrderInfo | null;
   phase: Phase;
   segment?: number;
+  /** VEU faults that fired for this request. */
+  veuFaults?: FiredVeuFault[];
 }
 
 class Faults {
@@ -273,6 +294,8 @@ function validate(s: MockBankScenarioExt): void {
     throw new Error(`invalid mock-bank scenario "${s.name}": ${m}`);
   };
   if ((s.format as string) !== "ebicskit-mock-bank/1") fail(`format must be "ebicskit-mock-bank/1"`);
+  if (s.veu) validateVeu(s.name, s.protocols, s.subscribers, s.veu);
+  else if ((s.veuFaults ?? []).length > 0) fail("veuFaults need a veu scenario");
   if (s.protocols.length === 0 || s.protocols.some((p) => p !== "H005" && p !== "H004")) fail("protocols must be H005 and/or H004");
   if (!/^[A-Z0-9]{1,35}$/i.test(s.hostId)) fail("hostId");
   const ids = new Set<string>();
@@ -305,7 +328,9 @@ interface Outcome {
 }
 
 class Bank {
-  readonly log: MockExchange[] = [];
+  readonly log: MockExchangeVeu[] = [];
+  /** The VEU desk, when the scenario has `veu`. */
+  readonly veu: VeuDesk | null;
   private counter = 0;
   private orderCounter = 0;
   private readonly subs = new Map<string, Sub>();
@@ -320,6 +345,17 @@ class Bank {
     private readonly clock: Clock | undefined,
   ) {
     this.faults = new Faults(scenario.faults ?? []);
+    this.veu = scenario.veu
+      ? new VeuDesk(
+          scenario.veu,
+          scenario.veuFaults ?? [],
+          {
+            nextOrderId: () => `A${String(++this.orderCounter).padStart(3, "0")}`,
+            registeredSignatureKey: (partnerId, userId) => this.subs.get(`${partnerId}/${userId}`)?.signature?.publicKey,
+          },
+          clock,
+        )
+      : null;
   }
 
   get bankKeys(): { authentication: BankKey; encryption: BankKey } {
@@ -345,6 +381,7 @@ class Bank {
       }
       this.subs.set(`${def.partnerId}/${def.userId}`, sub);
     }
+    await this.veu?.init();
   }
 
   async nextKeys(): Promise<{ authentication: BankKey; encryption: BankKey }> {
@@ -392,15 +429,27 @@ class Bank {
     }
     if (doc) this.classify(doc, ctx);
     const fired = this.faults.fire(ctx);
-    const entry: {
-      -readonly [K in keyof MockExchange]: MockExchange[K];
-    } = {
+    if (this.veu) {
+      const veuType = ctx.info?.kind === "veu" ? ctx.info.type : undefined;
+      const orderId = ctx.info?.kind === "veu" ? ctx.info.orderId : undefined;
+      const v = this.veu.fire({
+        request: ctx.request,
+        phase: ctx.phase,
+        ...(ctx.segment !== undefined ? { segment: ctx.segment } : {}),
+        ...(veuType ? { veu: veuType } : {}),
+        ...(orderId !== undefined ? { orderId } : {}),
+      });
+      fired.push(...v.core);
+      ctx.veuFaults = v.veu;
+    }
+    const entry: Entry = {
       request: ctx.request,
       order: ctx.info ? orderLabel(infoToSpec(ctx.info), this.direction(ctx.info)) : "unknown",
       phase: ctx.phase,
     };
     if (ctx.segment !== undefined) entry.segment = ctx.segment;
     if (fired[0]) entry.fault = fired[0].kind as MockFault["kind"];
+    if (ctx.info?.kind === "veu") entry.veu = { order: ctx.info.type, ...(ctx.info.orderId ? { orderId: ctx.info.orderId } : {}), businessCode: "" };
     this.log.push(entry);
 
     if (has(fired, "refuse-connection")) return { outcome: null, connection: "refuse", delayMs: 0 };
@@ -414,8 +463,9 @@ class Bank {
       return { outcome: { status: 200, body: Buffer.from(html), contentType: "text/html; charset=UTF-8" }, connection: null, delayMs: 0 };
     }
 
-    const xml = doc ? this.dispatch(doc, ctx, fired, entry) : this.invalidXml(entry);
-    const out: Outcome = { status: 200, body: Buffer.from(await xml, "utf8"), contentType: "text/xml; charset=UTF-8" };
+    const xml = await (doc ? this.dispatch(doc, ctx, fired, entry) : this.invalidXml(entry));
+    if (entry.veu) entry.veu = { ...entry.veu, businessCode: entry.businessCode ?? "" };
+    const out: Outcome = { status: 200, body: Buffer.from(xml, "utf8"), contentType: "text/xml; charset=UTF-8" };
     const delay = has(fired, "delay");
     return { outcome: out, connection: has(fired, "drop-after-request") ? "drop" : null, delayMs: delay?.ms ?? 0 };
   }
@@ -508,6 +558,11 @@ class Bank {
         return { kind: "btf", spec };
       }
       if (ADMIN.has(t)) return { kind: "admin", type: t as "HAA" };
+      if (this.veu && isVeuType(t)) {
+        const params = child(od, `${t}OrderParams`);
+        const orderId = textOf(child(params, "OrderID"))?.trim();
+        return { kind: "veu", type: t, params, ...(orderId ? { orderId } : {}) };
+      }
       return t ? { kind: "orderType", orderType: t } : null;
     }
     const t = textOf(child(od, "OrderType"))?.trim() ?? "";
@@ -519,7 +574,7 @@ class Bank {
   // Dispatch
   // -------------------------------------------------------------------------------------------
 
-  private async dispatch(doc: Document, ctx: ReqCtx, faults: MockFaultExt[], entry: { -readonly [K in keyof MockExchange]: MockExchange[K] }): Promise<string> {
+  private async dispatch(doc: Document, ctx: ReqCtx, faults: MockFaultExt[], entry: Entry): Promise<string> {
     const root = doc.root;
     if (root.local === "ebicsHEVRequest" && root.ns === NS.H000) return this.hev(root, entry, faults);
     const protocol = this.protocolOf(root);
@@ -543,7 +598,7 @@ class Bank {
     }
   }
 
-  private invalidXml(entry: { -readonly [K in keyof MockExchange]: MockExchange[K] }): Promise<string> {
+  private invalidXml(entry: Entry): Promise<string> {
     return this.keyMgmtResponse(this.scenario.protocols[0] ?? "H005", "091010", entry, []);
   }
 
@@ -641,7 +696,7 @@ class Bank {
     return this.keyMgmtResponse(protocol, "000000", entry, faults);
   }
 
-  private async hpb(protocol: ProtocolVersion, doc: Document, entry: { -readonly [K in keyof MockExchange]: MockExchange[K] }, faults: MockFaultExt[]): Promise<string> {
+  private async hpb(protocol: ProtocolVersion, doc: Document, entry: Entry, faults: MockFaultExt[]): Promise<string> {
     const st = path(doc.root, "header", "static");
     const sub = this.subs.get(`${textOf(child(st, "PartnerID"))?.trim() ?? ""}/${textOf(child(st, "UserID"))?.trim() ?? ""}`);
     if (!sub) return this.keyMgmtResponse(protocol, "091003", entry, faults);
@@ -777,7 +832,7 @@ class Bank {
     protocol: ProtocolVersion,
     doc: Document,
     ctx: ReqCtx,
-    entry: { -readonly [K in keyof MockExchange]: MockExchange[K] },
+    entry: Entry,
     faults: MockFaultExt[],
   ): Promise<string> {
     const root = doc.root;
@@ -805,6 +860,7 @@ class Bank {
     if (!this.bankDigestsOk(protocol, root)) return this.txError(protocol, "091008", "000000", entry, faults, null);
     const info = ctx.info;
     if (!info || info.kind === "keymgmt") return this.txError(protocol, "091005", "000000", entry, faults, null);
+    if (info.kind === "veu") return this.veuInit(protocol, root, info, sub, ctx, entry, faults);
     const perm = this.permission(sub, info);
     if (!perm.allowed) return this.txError(protocol, "000000", "090003", entry, faults, null);
 
@@ -859,7 +915,8 @@ class Bank {
         return t ? ["Permission", { AuthorisationLevel: p.level }, ["OrderTypes", {}, t]] : null;
       });
       const state = s.state === "ready" ? "1" : s.state === "locked" ? "4" : "2";
-      return ["UserInfo", {}, ["UserID", { Status: state }, s.def.userId], ["Name", {}, `Mock subscriber ${s.def.userId}`], ...perms];
+      const veuPerms = protocol === "H005" && this.veu ? this.veu.htdPermissions(s.def.partnerId, s.def.userId) : [];
+      return ["UserInfo", {}, ["UserID", { Status: state }, s.def.userId], ["Name", {}, `Mock subscriber ${s.def.userId}`], ...perms, ...veuPerms];
     };
     const partnerInfo: Spec = [
       "PartnerInfo",
@@ -923,13 +980,16 @@ class Bank {
     root: Element,
     info: OrderInfo,
     sub: Sub,
-    entry: { -readonly [K in keyof MockExchange]: MockExchange[K] },
+    entry: Entry,
     faults: MockFaultExt[],
+    preset?: Buffer,
   ): Promise<string> {
-    const download = (this.scenario.downloads ?? []).find((d) => matchesOrder(d.order, info));
-    let data: Buffer | null = null;
+    const download = preset ? undefined : (this.scenario.downloads ?? []).find((d) => matchesOrder(d.order, info));
+    let data: Buffer | null = preset ?? null;
     let source: Tx["source"] = null;
-    if (download) {
+    if (preset) {
+      // VEU order data, built by the desk.
+    } else if (download) {
       const pending = sub.pending.get(download) ?? download.files.map((_f, i) => i);
       sub.pending.set(download, pending);
       const hasRange = descendants(path(root, "header", "static", "OrderDetails") ?? root).some((e) => e.local === "DateRange");
@@ -986,7 +1046,7 @@ class Bank {
     return this.finish(protocol, el, entry, faults, tx, 1);
   }
 
-  private downloadTransfer(protocol: ProtocolVersion, ctx: ReqCtx, tx: Tx, entry: { -readonly [K in keyof MockExchange]: MockExchange[K] }, faults: MockFaultExt[]): Promise<string> {
+  private downloadTransfer(protocol: ProtocolVersion, ctx: ReqCtx, tx: Tx, entry: Entry, faults: MockFaultExt[]): Promise<string> {
     const segs = tx.segments ?? [];
     const n = ctx.segment ?? 0;
     if (!Number.isInteger(n) || n < 2 || n > segs.length) return this.txError(protocol, "091104", "000000", entry, faults, tx);
@@ -1001,7 +1061,7 @@ class Bank {
     return this.finish(protocol, el, entry, faults, tx, n);
   }
 
-  private receipt(protocol: ProtocolVersion, root: Element, tx: Tx, entry: { -readonly [K in keyof MockExchange]: MockExchange[K] }, faults: MockFaultExt[]): Promise<string> {
+  private receipt(protocol: ProtocolVersion, root: Element, tx: Tx, entry: Entry, faults: MockFaultExt[]): Promise<string> {
     if (tx.direction !== "download") return this.txError(protocol, "091101", "000000", entry, faults, tx);
     const code = textOf(path(root, "body", "TransferReceipt", "ReceiptCode"))?.trim();
     const positive = code === "0";
@@ -1023,6 +1083,115 @@ class Bank {
     return this.finish(protocol, el, entry, faults, tx, null);
   }
 
+  // --- VEU (package VD; the desk is ./veu.ts) ------------------------------------------------
+
+  /** Reads an `HVRequestStructure` (orders XSD l. 201–230), or `null` when it is incomplete. */
+  private readRef(params: Element | undefined): VeuRef | null {
+    const partnerId = textOf(child(params, "PartnerID"))?.trim() ?? "";
+    const orderId = textOf(child(params, "OrderID"))?.trim() ?? "";
+    const service = readService(child(params, "Service"));
+    if (!partnerId || !/^[A-Z][A-Z0-9]{3}$/.test(orderId) || !service?.service || !service.msgName) return null;
+    return { partnerId, service, orderId };
+  }
+
+  private veuInit(
+    protocol: ProtocolVersion,
+    root: Element,
+    info: Extract<OrderInfo, { kind: "veu" }>,
+    sub: Sub,
+    ctx: ReqCtx,
+    entry: Entry,
+    faults: MockFaultExt[],
+  ): Promise<string> {
+    const desk = this.veu;
+    if (!desk || protocol !== "H005") return this.txError(protocol, "091005", "000000", entry, faults, null);
+    const vf = ctx.veuFaults ?? [];
+    const requester = { partnerId: sub.def.partnerId, userId: sub.def.userId };
+    const deny = desk.authorise(requester.partnerId, requester.userId, info.type, vf);
+    if (deny) return this.txError(protocol, "000000", deny, entry, faults, null);
+    const answer = (a: DeskAnswer): Promise<string> =>
+      "code" in a ? this.txError(protocol, "000000", a.code, entry, faults, null) : this.downloadInit(protocol, root, info, sub, entry, faults, a.data);
+    switch (info.type) {
+      case "HVZ":
+      case "HVU": {
+        if (!info.params) return this.txError(protocol, "000000", "091112", entry, faults, null);
+        const filters = info.params.children
+          .filter((n): n is Element => n.type === "element" && n.local === "ServiceFilter")
+          .map((e) => readService(e) ?? { service: "", msgName: "" });
+        return answer(desk.overview(info.type, requester, filters, vf));
+      }
+      case "HVD":
+      case "HVT": {
+        const ref = this.readRef(info.params);
+        if (!ref) return this.txError(protocol, "000000", "091112", entry, faults, null);
+        return answer(info.type === "HVD" ? desk.status(ref, vf) : desk.details(ref, child(info.params, "OrderFlags"), vf));
+      }
+      case "HVE":
+        return this.hve(protocol, root, info, sub, ctx, entry, faults);
+      case "HVS":
+        // P2: what an HVS signature covers is [spec] unresolved (PROVENANCE.md VEU facts row 12).
+        return this.txError(protocol, "000000", "090003", entry, faults, null);
+    }
+  }
+
+  /** HVE as the mock reads it (see the header of ./veu.ts): NumSegments 0, no transfer phase. */
+  private hve(
+    protocol: ProtocolVersion,
+    root: Element,
+    info: Extract<OrderInfo, { kind: "veu" }>,
+    sub: Sub,
+    ctx: ReqCtx,
+    entry: Entry,
+    faults: MockFaultExt[],
+  ): Promise<string> {
+    const desk = this.veu;
+    if (!desk) return this.txError(protocol, "091005", "000000", entry, faults, null);
+    const ref = this.readRef(info.params);
+    if (!ref) return this.txError(protocol, "000000", "091112", entry, faults, null);
+    const numSegments = textOf(path(root, "header", "static", "NumSegments"))?.trim();
+    const dt = path(root, "body", "DataTransfer");
+    const tkB64 = textOf(path(dt, "DataEncryptionInfo", "TransactionKey"))?.replace(/\s+/g, "");
+    const sigB64 = textOf(child(dt, "SignatureData"))?.replace(/\s+/g, "");
+    const digestEl = child(dt, "DataDigest");
+    if (numSegments !== String(desk.api.wireReading.numSegments) || !tkB64 || !sigB64 || !digestEl || child(dt, "OrderData")) {
+      return this.txError(protocol, "000000", "091113", entry, faults, null);
+    }
+    let transactionKey: Buffer;
+    try {
+      transactionKey = rsaDecryptKey(this.keys.encryption.privateKey, Buffer.from(tkB64, "base64"));
+    } catch {
+      return this.txError(protocol, "000000", "090004", entry, faults, null);
+    }
+    let userSignature: Element | null;
+    try {
+      userSignature = parse(inflateSync(aesDecrypt(transactionKey, Buffer.from(sigB64, "base64")))).root;
+    } catch {
+      userSignature = null;
+    }
+    const result = desk.sign({
+      request: ctx.request,
+      requester: { partnerId: sub.def.partnerId, userId: sub.def.userId },
+      ref,
+      userSignature,
+      dataDigest: { version: attr(digestEl, "SignatureVersion"), value: Buffer.from((textOf(digestEl) ?? "").replace(/\s+/g, ""), "base64") },
+      faults: ctx.veuFaults ?? [],
+    });
+    entry.veu = {
+      order: "HVE",
+      orderId: ref.orderId,
+      signer: { partnerId: sub.def.partnerId, userId: sub.def.userId },
+      ...(result.signatureValid !== undefined ? { signatureValid: result.signatureValid } : {}),
+      businessCode: result.code,
+    };
+    const id = this.draw(16).toString("hex").toUpperCase();
+    // No transfer phase follows: the transaction is finished with this answer.
+    const tx: Tx = { id, protocol, sub, info, label: entry.order, direction: "upload", received: [], responses: new Map(), done: true };
+    this.txs.set(id, tx);
+    entry.transactionId = id;
+    const el = this.responseTree(protocol, { id, phase: "Initialisation", orderId: ref.orderId, code: "000000", business: result.code });
+    return this.finish(protocol, el, entry, faults, tx, 1);
+  }
+
   // --- uploads -----------------------------------------------------------------------------
 
   private uploadInit(
@@ -1031,7 +1200,7 @@ class Bank {
     info: OrderInfo,
     sub: Sub,
     level: "T" | "E" | "A" | "B",
-    entry: { -readonly [K in keyof MockExchange]: MockExchange[K] },
+    entry: Entry,
     faults: MockFaultExt[],
   ): Promise<string> {
     const dt = path(root, "body", "DataTransfer");
@@ -1085,7 +1254,7 @@ class Bank {
     root: Element,
     ctx: ReqCtx,
     tx: Tx,
-    entry: { -readonly [K in keyof MockExchange]: MockExchange[K] },
+    entry: Entry,
     faults: MockFaultExt[],
   ): Promise<string> {
     const n = ctx.segment ?? 0;
@@ -1118,6 +1287,19 @@ class Bank {
         entry.upload = { data: new Uint8Array(data), signatureValid: valid, signatureClass: this.uploadLevels.get(tx) ?? "T" };
         // A bank does not accept an order whose user signature does not verify (EBICS_SIGNATURE_VERIFICATION_FAILED).
         business = valid ? (tx.upload?.businessCode ?? "000000") : "091301";
+        // VEU: a transport-signed upload that verified enters the queue instead of being executed.
+        if (valid && this.veu && tx.protocol === "H005" && tx.info.kind === "btf" && tx.orderId) {
+          const { kind: _kind, signatureFlag: _flag, ...service } = tx.info.spec;
+          const held = this.veu.holdUpload({
+            orderId: tx.orderId,
+            service,
+            data,
+            partnerId: tx.sub.def.partnerId,
+            userId: tx.sub.def.userId,
+            level: this.uploadLevels.get(tx) ?? "T",
+          });
+          if (held !== null) business = held;
+        }
       }
     }
     const el = this.responseTree(protocol, {
@@ -1193,7 +1375,7 @@ class Bank {
     protocol: ProtocolVersion,
     technical: string,
     business: string,
-    entry: { -readonly [K in keyof MockExchange]: MockExchange[K] },
+    entry: Entry,
     faults: MockFaultExt[],
     tx: Tx | null,
   ): Promise<string> {
@@ -1253,7 +1435,7 @@ class Bank {
   private finish(
     _protocol: ProtocolVersion,
     el: Element,
-    entry: { -readonly [K in keyof MockExchange]: MockExchange[K] },
+    entry: Entry,
     faults: MockFaultExt[],
     tx: Tx | null,
     segment: number | null,
@@ -1330,6 +1512,7 @@ const DEFAULT_URL = "https://mock-bank.invalid/ebics";
 
 /** Starts a mock bank for a scenario (contract: `CreateMockBank`; accepts the extensions). */
 export async function createMockBankImpl(scenario: MockBankScenarioExt, options: MockBankOptions = {}): Promise<MockBankExt> {
+  // Overload-free: a scenario with `veu` gives a bank whose `veu` member is live.
   validate(scenario);
   const form = scenario.bankKeys.form;
   const [a, e] = await Promise.all([
@@ -1368,7 +1551,7 @@ export async function createMockBankImpl(scenario: MockBankScenarioExt, options:
   };
 
   const self: MockBankExt = {
-    scenario: scenario as MockBankScenario,
+    scenario: scenario as MockBankExt["scenario"],
     transport,
     url,
     hostId: scenario.hostId,
@@ -1386,6 +1569,10 @@ export async function createMockBankImpl(scenario: MockBankScenarioExt, options:
     },
     rotateBankKeys(): Promise<void> {
       return bank.rotate();
+    },
+    get veu() {
+      if (!bank.veu) throw new Error("mock bank: this scenario has no veu part");
+      return bank.veu.api;
     },
     listen(port = 0): Promise<string> {
       if (server) return Promise.reject(new Error("already listening"));
@@ -1433,5 +1620,7 @@ export async function createMockBankImpl(scenario: MockBankScenarioExt, options:
       return new Promise((resolve, reject) => srv.close((err) => (err ? reject(err) : resolve())));
     },
   };
+  // Not enumerable: printing a bank without VEU must not hit the throwing getter.
+  Object.defineProperty(self, "veu", { enumerable: false });
   return self;
 }

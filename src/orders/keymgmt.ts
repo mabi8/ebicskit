@@ -34,6 +34,7 @@ import {
   type KeyManagementOrders,
   type KeyOrderDataInput,
   type KeyStore,
+  type SignaturePublicKey,
   type SubscriberKeyRecord,
   type XmlCodec,
   type XmlElement,
@@ -96,51 +97,68 @@ export const createKeyManagementOrders: CreateKeyManagementOrders = ({ crypto, x
     },
 
     iniOrderData(input, signatureKey) {
-      checkForm(input);
-      expectVersion(signatureKey, "A006", "INI signature key");
-      const ns = SIGNATURE_NS[input.protocol];
-      const el = (name: string, children: (XmlElement | string)[]) => xml.element(name, { namespaceUri: ns, children });
-      const root = xml.element("SignaturePubKeyOrderData", {
-        namespaceUri: ns,
-        namespaces: [
-          { prefix: null, uri: ns },
-          { prefix: "ds", uri: NS.DS },
-        ],
-        children: [
-          el("SignaturePubKeyInfo", [...keyParts(xml, crypto, input, ns, signatureKey), el("SignatureVersion", ["A006"])]),
-          el("PartnerID", [input.partnerId]),
-          el("UserID", [input.userId]),
-        ],
-      });
-      return orderDataBytes(xml, root);
+      return iniDocument(input, signatureKey);
+    },
+
+    // VEU F3 (VQ): INI never needed the private half, so a key held as public facts only goes
+    // through the same function and yields the same bytes for the same public key + certificate.
+    iniOrderDataFromPublicKey(input, signatureKey) {
+      return iniDocument(input, signatureKey);
     },
 
     hiaOrderData(input, pair) {
-      checkForm(input);
-      expectVersion(pair.authentication, "X002", "HIA authentication key");
-      expectVersion(pair.encryption, "E002", "HIA encryption key");
-      const ns = ORDER_NS[input.protocol];
-      const el = (name: string, children: (XmlElement | string)[]) => xml.element(name, { namespaceUri: ns, children });
-      const root = xml.element("HIARequestOrderData", {
-        namespaceUri: ns,
-        namespaces: [
-          { prefix: null, uri: ns },
-          { prefix: "ds", uri: NS.DS },
-        ],
-        children: [
-          el("AuthenticationPubKeyInfo", [...keyParts(xml, crypto, input, ns, pair.authentication), el("AuthenticationVersion", ["X002"])]),
-          el("EncryptionPubKeyInfo", [...keyParts(xml, crypto, input, ns, pair.encryption), el("EncryptionVersion", ["E002"])]),
-          el("PartnerID", [input.partnerId]),
-          el("UserID", [input.userId]),
-        ],
-      });
-      return orderDataBytes(xml, root);
+      return hiaDocument(input, pair);
     },
 
     parseHpbOrderData(protocol, data) {
       return parseHpb(xml, crypto, keys, protocol, data);
     },
   };
+
+  /** `SignaturePubKeyOrderData` for the A006 key; reads its `version`, `publicKey` and `certificate` only. */
+  function iniDocument(input: KeyOrderDataInput, signatureKey: PublicKeyFacts): Uint8Array {
+    checkForm(input);
+    expectVersion(signatureKey, "A006", "INI signature key");
+    const ns = SIGNATURE_NS[input.protocol];
+    const el = (name: string, children: (XmlElement | string)[]) => xml.element(name, { namespaceUri: ns, children });
+    const root = xml.element("SignaturePubKeyOrderData", {
+      namespaceUri: ns,
+      namespaces: [
+        { prefix: null, uri: ns },
+        { prefix: "ds", uri: NS.DS },
+      ],
+      children: [
+        el("SignaturePubKeyInfo", [...keyParts(xml, crypto, input, ns, signatureKey), el("SignatureVersion", ["A006"])]),
+        el("PartnerID", [input.partnerId]),
+        el("UserID", [input.userId]),
+      ],
+    });
+    return orderDataBytes(xml, root);
+  }
+
+  /** `HIARequestOrderData` for the X002 and E002 keys. */
+  function hiaDocument(input: KeyOrderDataInput, pair: { readonly authentication: SubscriberKeyRecord; readonly encryption: SubscriberKeyRecord }): Uint8Array {
+    checkForm(input);
+    expectVersion(pair.authentication, "X002", "HIA authentication key");
+    expectVersion(pair.encryption, "E002", "HIA encryption key");
+    const ns = ORDER_NS[input.protocol];
+    const el = (name: string, children: (XmlElement | string)[]) => xml.element(name, { namespaceUri: ns, children });
+    const root = xml.element("HIARequestOrderData", {
+      namespaceUri: ns,
+      namespaces: [
+        { prefix: null, uri: ns },
+        { prefix: "ds", uri: NS.DS },
+      ],
+      children: [
+        el("AuthenticationPubKeyInfo", [...keyParts(xml, crypto, input, ns, pair.authentication), el("AuthenticationVersion", ["X002"])]),
+        el("EncryptionPubKeyInfo", [...keyParts(xml, crypto, input, ns, pair.encryption), el("EncryptionVersion", ["E002"])]),
+        el("PartnerID", [input.partnerId]),
+        el("UserID", [input.userId]),
+      ],
+    });
+    return orderDataBytes(xml, root);
+  }
+
   return Object.freeze(orders);
 };
 
@@ -158,13 +176,19 @@ function checkForm(input: KeyOrderDataInput): void {
   }
 }
 
+/**
+ * What INI / HIA read of a key — never its private half. A {@link SubscriberKeyRecord} and an
+ * external {@link SignaturePublicKey} are both one.
+ */
+type PublicKeyFacts = Pick<SubscriberKeyRecord, "version" | "publicKey" | "certificate"> | SignaturePublicKey;
+
 /** A key in the wrong slot is a bug of the caller, not a condition: a plain Error. */
-function expectVersion(key: SubscriberKeyRecord, version: SubscriberKeyRecord["version"], what: string): void {
+function expectVersion(key: PublicKeyFacts, version: SubscriberKeyRecord["version"], what: string): void {
   if (key.version !== version) throw new Error(`${what} must be an ${version} key, got ${key.version}`);
 }
 
 /** The key's presentation inside its `…PubKeyInfo`, per form. */
-function keyParts(xml: XmlCodec, crypto: Crypto, input: KeyOrderDataInput, ns: string, key: SubscriberKeyRecord): XmlElement[] {
+function keyParts(xml: XmlCodec, crypto: Crypto, input: KeyOrderDataInput, ns: string, key: PublicKeyFacts): XmlElement[] {
   const parts: XmlElement[] = [];
   if (input.form !== "rsa-key-value") {
     if (key.certificate === null) {

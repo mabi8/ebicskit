@@ -7,6 +7,8 @@
  */
 export { createClient, createKeyring, openKeyring, importKeyring } from "./internal/wire.js";
 export { createHttpsTransport } from "./transport/index.js";
+// VEU F2 (VA implements; V0 added the export line so the list equals EbicskitApi from the start).
+export { signatureCertificateTbs, assembleSignatureCertificate } from "./keys/external-certificate.js";
 export { profiles } from "./profiles/index.js";
 export { validateProfile, checkProfile } from "./profiles/schema.js";
 export {
