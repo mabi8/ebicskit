@@ -39,6 +39,12 @@ For an upload: the file is signed (A006) over its SHA-256, compressed (zlib), en
 key, and that key is encrypted with the bank's E002 key. The `DataDigest` and the encrypted signature data
 travel in the initialisation request; the order data follows in segments.
 
+The hash that is signed, and sent as `DataDigest`, leaves out the bytes CR, LF and Ctrl-Z: EBICS 3.0 §14 says
+"the characters restricted to the operating system (CR, LF and Ctrl-Z) are not included in the calculation of
+hash values of the A005/A006 ES". The file itself is uploaded unchanged, line breaks included, and the
+`sha256` an upload returns is the hash of the file as you passed it. For a file without line breaks the two
+hashes are the same.
+
 For a download: the transaction key arrives encrypted for **your** E002 key; the data is decrypted, unpadded
 strictly (a malformed block is a `decryption_failed`, with one message for every cause), decompressed with a size
 limit and, if the order's container is ZIP, unzipped with limits.

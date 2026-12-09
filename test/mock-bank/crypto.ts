@@ -43,14 +43,26 @@ export function verifyX002(publicKey: KeyObject, data: Uint8Array, signature: Ui
 }
 
 /**
- * A006 user signature: RSASSA-PSS (SHA-256, MGF1-SHA-256, salt 32) whose message is the SHA-256
- * hash of the order data — the hash EBICS also sends as `DataDigest`.
+ * The bytes an A005/A006 ES hash is taken over. EBICS 3.0 §14 (requirements of the ES, before
+ * §14.1): "The characters restricted to the operating system (CR, LF and Ctrl-Z) are not included
+ * in the calculation of hash values of the A005/A006 ES." So 0x0D, 0x0A and 0x1A are left out.
+ */
+export function esHashBytes(orderData: Uint8Array): Buffer {
+  return Buffer.from(Buffer.from(orderData).filter((x) => x !== 0x0d && x !== 0x0a && x !== 0x1a));
+}
+
+/** The A005/A006 ES hash of the order data: SHA-256 without CR, LF, Ctrl-Z — what `DataDigest` carries. */
+export const esDigest = (orderData: Uint8Array): Buffer => sha256(esHashBytes(orderData));
+
+/**
+ * A006 user signature: RSASSA-PSS (SHA-256, MGF1-SHA-256, salt 32) whose message is the ES hash
+ * of the order data ({@link esDigest}) — the hash EBICS also sends as `DataDigest`.
  */
 export function verifyA006(publicKey: KeyObject, orderData: Uint8Array, signature: Uint8Array): boolean {
   try {
     return verify(
       "sha256",
-      sha256(orderData),
+      esDigest(orderData),
       { key: publicKey, padding: constants.RSA_PKCS1_PSS_PADDING, saltLength: 32 },
       signature,
     );
@@ -59,9 +71,9 @@ export function verifyA006(publicKey: KeyObject, orderData: Uint8Array, signatur
   }
 }
 
-/** Signs like a client would (for the mock bank's own tests): A006 over SHA-256(order data). */
+/** Signs like a client would (for the mock bank's own tests): A006 over the ES hash of the order data. */
 export function signA006(privateKey: KeyObject, orderData: Uint8Array): Buffer {
-  return sign("sha256", sha256(orderData), { key: privateKey, padding: constants.RSA_PKCS1_PSS_PADDING, saltLength: 32 });
+  return sign("sha256", esDigest(orderData), { key: privateKey, padding: constants.RSA_PKCS1_PSS_PADDING, saltLength: 32 });
 }
 
 // ---------------------------------------------------------------------------------------------

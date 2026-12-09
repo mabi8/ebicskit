@@ -50,6 +50,8 @@ import {
   rsaComponents,
   rsaDecryptKey,
   rsaEncryptKey,
+  esDigest,
+  esHashBytes,
   sha256,
   signX002,
   verifyA006,
@@ -197,6 +199,8 @@ interface Tx {
   /** Upload. */
   transactionKey?: Buffer;
   userSignature?: Document | null;
+  /** H005: the `DataDigest` text sent at initialisation, whitespace removed; `null` when absent. */
+  dataDigest?: string | null;
   numSegments?: number;
   received: string[];
   orderId?: string;
@@ -1234,6 +1238,7 @@ class Bank {
       direction: "upload",
       transactionKey,
       userSignature,
+      dataDigest: textOf(child(dt, "DataDigest"))?.replace(/\s+/g, "") ?? null,
       numSegments,
       received: [],
       orderId,
@@ -1282,9 +1287,12 @@ class Bank {
         let valid = false;
         if (key && sv) {
           const sig = Buffer.from(sv, "base64");
-          valid = version === "A005" ? verifyX002(key, data, sig) : version === "A006" ? verifyA006(key, data, sig) : false;
+          // EBICS 3.0 §14: CR, LF and Ctrl-Z are not included in the hash of an A005/A006 ES.
+          valid = version === "A005" ? verifyX002(key, esHashBytes(data), sig) : version === "A006" ? verifyA006(key, data, sig) : false;
         }
-        entry.upload = { data: new Uint8Array(data), signatureValid: valid, signatureClass: this.uploadLevels.get(tx) ?? "T" };
+        // DataDigest is "the hash value of the order data that has been signed": the same ES hash.
+        const dataDigestValid = tx.dataDigest == null ? null : tx.dataDigest === esDigest(data).toString("base64");
+        entry.upload = { data: new Uint8Array(data), signatureValid: valid, dataDigestValid, signatureClass: this.uploadLevels.get(tx) ?? "T" };
         // A bank does not accept an order whose user signature does not verify (EBICS_SIGNATURE_VERIFICATION_FAILED).
         business = valid ? (tx.upload?.businessCode ?? "000000") : "091301";
         // VEU: a transport-signed upload that verified enters the queue instead of being executed.

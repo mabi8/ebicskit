@@ -228,6 +228,23 @@ describe("byte-equal and verify cases agree with node:crypto", () => {
   });
 });
 
+describe("order data the oracle and ebicskit hash alike", () => {
+  // EBICS 3.0 §14: "The characters restricted to the operating system (CR, LF and Ctrl-Z) are not
+  // included in the calculation of hash values of the A005/A006 ES." ebicskit leaves them out of
+  // the A006 hash and DataDigest; ebics-client-php (the oracle) hashes the raw bytes. A BTU vector
+  // whose order data held one of them would encode the oracle's gap, not the specification, and
+  // ebicskit deliberately deviates from it there. So the vectors carry none; a regenerated vector
+  // that does must come with a note here, not be accepted silently.
+  test.each(["h005", "h004"])("build-request/%s: no upload's order data holds CR, LF or Ctrl-Z", async (suite) => {
+    const withData = (await loadVectors("build-request", suite)).cases.filter((c) => typeof c.input.params?.data === "string");
+    expect(withData.length).toBeGreaterThan(0);
+    for (const c of withData) {
+      const bytes = Buffer.from(c.input.params?.data ?? "", "base64");
+      expect([0x0d, 0x0a, 0x1a].filter((b) => bytes.includes(b)), c.name).toEqual([]);
+    }
+  });
+});
+
 describe("synthetic only", () => {
   test("no vector file names anything but the synthetic IDs", () => {
     const text = [...suites.map(([c, s]) => `${c}/${s}.json`), "veu/external-certificates.json"].map((p) => readFileSync(new URL(p, dir), "utf8")).join("\n");

@@ -23,6 +23,7 @@ import { ClientError, VerificationError } from "../../src/errors.js";
 import {
   keyringInternals,
   joinOrderDataSegments,
+  orderSignatureDigest,
   type BankKeySet,
   type RequestContext,
   type ResponseExpectation,
@@ -51,6 +52,18 @@ describe("seam: A006 signs SHA-256(orderData)", () => {
     expect(mc.verifyA006(pub, data, crypto.signA006(priv, data))).toBe(false);
     expect(crypto.verifyA006(pub, crypto.sha256(data), mc.signA006(priv, data))).toBe(true);
     expect(crypto.verifyA006(pub, data, mc.signA006(priv, data))).toBe(false);
+  });
+
+  test("multi-line data: library and mock agree on SHA-256 without CR, LF and Ctrl-Z (EBICS 3.0 §14)", async () => {
+    const priv = createPrivateKey(await loadKeyPem("rsa-2048-a"));
+    const pub = createPublicKey(priv);
+    const lines = Buffer.from("<?xml version=\"1.0\"?>\r\n<Document>\n</Document>\x1a");
+    expect(Buffer.from(orderSignatureDigest(crypto, lines))).toEqual(mc.esDigest(lines));
+    expect(Buffer.from(orderSignatureDigest(crypto, lines))).toEqual(Buffer.from(crypto.sha256(Buffer.from('<?xml version="1.0"?><Document></Document>'))));
+    expect(mc.verifyA006(pub, lines, crypto.signA006(priv, orderSignatureDigest(crypto, lines)))).toBe(true);
+    expect(mc.verifyA006(pub, lines, crypto.signA006(priv, crypto.sha256(lines)))).toBe(false);
+    expect(crypto.verifyA006(pub, orderSignatureDigest(crypto, lines), mc.signA006(priv, lines))).toBe(true);
+    expect(Buffer.from(orderSignatureDigest(crypto, data))).toEqual(Buffer.from(crypto.sha256(data)));
   });
 
   async function uploadWith(signature: Uint8Array) {

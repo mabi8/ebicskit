@@ -378,6 +378,9 @@ function req(protocol: "H005" | "H004", order: BR["order"], name: string, bits: 
   };
 }
 
+// No CR, LF or Ctrl-Z: ebics-client-php hashes the raw order data for its A006 signature, while
+// EBICS 3.0 §14 leaves those bytes out of the ES hash (ebicskit follows the spec). The two agree
+// only on data without them; vectors.test.ts checks every BTU input for it.
 const ORDER_DATA = (label: string, n: number): string =>
   b64(Buffer.from(`<?xml version="1.0" encoding="UTF-8"?><Document xmlns="urn:example:synthetic">${stream(label, n).toString("hex")}</Document>`));
 

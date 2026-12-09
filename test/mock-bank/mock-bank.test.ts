@@ -9,11 +9,11 @@
  * ReturnCode, an HTML page with HTTP 200, a non-200 status. The cases are re-stated here as
  * mock-bank behaviour; nothing is copied, and the requests are built by `./test-client.ts`.
  */
-import { createPublicKey, type KeyObject } from "node:crypto";
+import { constants, createPublicKey, sign as nodeSign, type KeyObject } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { TransportError } from "../../src/errors.js";
 import type { MockBankScenario, MockFault, MockFaultTrigger } from "../harness/mock-bank.js";
-import { publicKeyHash, rsaDecryptKey, certificateHash } from "./crypto.js";
+import { certificateHash, esHashBytes, publicKeyHash, rsaDecryptKey, sha256 } from "./crypto.js";
 import { createMockBank, type MockBankScenarioExt, type MockFaultExt } from "./index.js";
 import { seededBytes } from "./keys.js";
 import {
@@ -180,6 +180,33 @@ describe("normal operation", () => {
     expect(Buffer.from(ex?.upload?.data ?? []).equals(data)).toBe(true);
     expect(ex?.upload?.signatureValid).toBe(true);
     expect(ex?.upload?.signatureClass).toBe("T");
+  });
+
+  // EBICS 3.0 §14: "The characters restricted to the operating system (CR, LF and Ctrl-Z) are not
+  // included in the calculation of hash values of the A005/A006 ES."
+  test("uploads: a multi-line document verifies over the hash without CR/LF/Ctrl-Z, and only over that", async () => {
+    const order = { btf: { service: "SCT", msgName: "pain.001" } };
+    const bank = await bankWith([], { uploads: [{ order }] });
+    const data = Buffer.from('<?xml version="1.0" encoding="UTF-8"?>\r\n<Document>\n  <CstmrCdtTrfInitn/>\r\n</Document>\n\x1a');
+    const stripped = Buffer.from('<?xml version="1.0" encoding="UTF-8"?><Document>  <CstmrCdtTrfInitn/></Document>');
+    expect(esHashBytes(data).equals(stripped)).toBe(true);
+    const run = async (signature?: Uint8Array) => {
+      const u = upload("H005", me, BANK, order, data, 1, signature ? { signature } : {});
+      expect(u.init).toContain(`>${sha256(stripped).toString("base64")}</DataDigest>`);
+      const i = await send(bank, u.init);
+      const t = await send(bank, transfer("H005", me, i.txId ?? "", 1, true, u.segments[0]));
+      return { business: t.business, up: bank.log.filter((e) => e.upload).at(-1)?.upload };
+    };
+    const ok = await run();
+    expect(ok.business).toBe("000000");
+    expect(Buffer.from(ok.up?.data ?? []).equals(data)).toBe(true);
+    expect(ok.up?.signatureValid).toBe(true);
+    expect(ok.up?.dataDigestValid).toBe(true);
+    // Signed over SHA-256 of the raw bytes, CR/LF included: not the ES hash, refused.
+    const pss = { key: me.signature, padding: constants.RSA_PKCS1_PSS_PADDING, saltLength: 32 };
+    const raw = await run(nodeSign("sha256", sha256(data), pss));
+    expect(raw.business).toBe("091301");
+    expect(raw.up?.signatureValid).toBe(false);
   });
 
   test("uploads: a signature by another key is refused (091301) and recorded as invalid; H004 works too", async () => {

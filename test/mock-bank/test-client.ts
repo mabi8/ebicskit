@@ -14,6 +14,7 @@ import {
   pemToDer,
   publicKeyHash,
   rsaDecryptKey,
+  esDigest,
   sha256,
   signA006,
   signX002,
@@ -265,7 +266,7 @@ export function upload(
           ["TransactionKey", {}, sigWrap.encryptedKey.toString("base64")],
         ],
         ["SignatureData", { authenticate: "true" }, sigWrap.encryptedData.toString("base64")],
-        protocol === "H005" ? ["DataDigest", { SignatureVersion: "A006" }, sha256(data).toString("base64")] : null,
+        protocol === "H005" ? ["DataDigest", { SignatureVersion: "A006" }, esDigest(data).toString("base64")] : null,
       ],
     ],
   ]);
