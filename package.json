@@ -70,13 +70,13 @@
     "check": "npm run typecheck && npm run lint && npm test && npm run provenance"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.1.0",
+    "@changesets/cli": "^3.2.0",
     "@eslint/js": "^10.0.0",
-    "@types/node": "^22.20.7",
-    "eslint": "^10.0.0",
-    "tsx": "^4.23.15",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.75.0",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "tsx": "^4.23.16",
+    "typescript": "~7.1.2",
+    "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2",
     "xmllint-wasm": "^5.3.0"
   },
